@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+
+#[Fillable(['name_ar', 'name_en', 'level_order', 'is_active'])]
+class GradeLevel extends Model
+{
+    protected $table = 'public.grade_levels';
+
+    protected function casts(): array
+    {
+        return [
+            'educational_stage_id' => 'integer',
+            'level_order' => 'integer',
+            'is_active' => 'boolean',
+        ];
+    }
+}

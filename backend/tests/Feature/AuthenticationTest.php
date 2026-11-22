@@ -1,0 +1,208 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Contracts\Encryption\Encrypter;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class AuthenticationTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private const PASSWORD = 'school-platform-auth-test-password';
+
+    public function test_valid_login_rotates_the_session_and_returns_only_safe_fields(): void
+    {
+        $user = $this->createUser();
+        $session = $this->app['session.store'];
+        $this->withSession(['_token' => Str::random(40)]);
+        $oldId = $session->getId();
+        $oldToken = $session->token();
+        $session->save();
+
+        $this->withCredentials()
+            ->withCookie($session->getName(), $oldId)
+            ->postJson('/api/auth/login', $this->credentials($user))
+            ->assertOk()
+            ->assertExactJson([
+                'data' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email],
+            ])
+            ->assertHeaderContains('Cache-Control', 'no-store');
+
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->assertNotSame($oldId, $session->getId());
+        $this->assertNotSame($oldToken, $session->token());
+        $this->assertSame('', $session->getHandler()->read($oldId));
+    }
+
+    public function test_wrong_password_and_unknown_email_have_the_same_response(): void
+    {
+        $user = $this->createUser();
+        $error = ['message' => 'Invalid email or password.'];
+
+        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'wrong-password'])
+            ->assertUnauthorized()
+            ->assertExactJson($error);
+
+        $this->postJson('/api/auth/login', [
+            'email' => 'missing-'.Str::uuid().'@example.test',
+            'password' => self::PASSWORD,
+        ])->assertUnauthorized()->assertExactJson($error);
+
+        $this->assertGuest('web');
+    }
+
+    public function test_login_requires_an_email_and_password_without_an_accept_header(): void
+    {
+        $this->post('/api/auth/login')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['email', 'password']);
+    }
+
+    public function test_login_rejects_an_invalid_email(): void
+    {
+        $this->postJson('/api/auth/login', ['email' => 'invalid-email', 'password' => self::PASSWORD])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('email');
+    }
+
+    public function test_a_username_does_not_substitute_for_the_email(): void
+    {
+        $this->postJson('/api/auth/login', ['username' => 'someone@example.test', 'password' => self::PASSWORD])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('email');
+    }
+
+    public function test_current_user_requires_a_session_without_redirecting_to_html(): void
+    {
+        $this->get('/api/auth/me')
+            ->assertUnauthorized()
+            ->assertExactJson(['message' => 'Unauthenticated.']);
+    }
+
+    public function test_current_user_returns_only_safe_fields_from_the_session(): void
+    {
+        $user = $this->createUser();
+        $this->postJson('/api/auth/login', $this->credentials($user))->assertOk();
+        $session = $this->app['session.store'];
+        $sessionId = $session->getId();
+
+        $session->flush();
+        Auth::forgetGuards();
+
+        $this->withCredentials()
+            ->withCookie($session->getName(), $sessionId)
+            ->getJson('/api/auth/me')
+            ->assertOk()
+            ->assertExactJson([
+                'data' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email],
+            ]);
+    }
+
+    public function test_logout_requires_authentication(): void
+    {
+        $this->postJson('/api/auth/logout')
+            ->assertUnauthorized()
+            ->assertExactJson(['message' => 'Unauthenticated.']);
+    }
+
+    public function test_logout_invalidates_the_session_and_regenerates_the_csrf_token(): void
+    {
+        $user = $this->createUser();
+        $this->postJson('/api/auth/login', $this->credentials($user))->assertOk();
+        $session = $this->app['session.store'];
+        $oldId = $session->getId();
+        $oldToken = $session->token();
+        $session->put('private_session_data', 'present-before-logout');
+        $session->save();
+
+        $session->flush();
+        Auth::forgetGuards();
+
+        $this->withCredentials()
+            ->withCookie($session->getName(), $oldId)
+            ->postJson('/api/auth/logout')
+            ->assertNoContent()
+            ->assertSessionMissing('private_session_data');
+
+        $this->assertGuest('web');
+        $this->assertNotSame($oldId, $session->getId());
+        $this->assertNotSame($oldToken, $session->token());
+        $this->assertSame('', $session->getHandler()->read($oldId));
+
+        $session->flush();
+        Auth::forgetGuards();
+
+        $this->getJson('/api/auth/me')->assertUnauthorized();
+    }
+
+    public function test_login_is_throttled_after_five_failures_regardless_of_email_casing(): void
+    {
+        $user = $this->createUser();
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->postJson('/api/auth/login', [
+                'email' => Str::upper($user->email),
+                'password' => 'wrong-password',
+            ])->assertUnauthorized();
+        }
+
+        $this->postJson('/api/auth/login', $this->credentials($user))
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After')
+            ->assertExactJson(['message' => 'Too many login attempts.']);
+
+        $this->assertGuest('web');
+    }
+
+    public function test_login_and_logout_require_csrf_protection(): void
+    {
+        $this->app->instance(
+            PreventRequestForgery::class,
+            new class($this->app, $this->app->make(Encrypter::class)) extends PreventRequestForgery {
+                protected function runningUnitTests(): bool
+                {
+                    return false;
+                }
+            },
+        );
+
+        $user = $this->createUser();
+
+        $this->postJson('/api/auth/login', $this->credentials($user))
+            ->assertStatus(419)
+            ->assertJsonPath('message', 'CSRF token mismatch.');
+        $this->postJson('/api/auth/logout')
+            ->assertStatus(419)
+            ->assertJsonPath('message', 'CSRF token mismatch.');
+
+        $session = $this->app['session.store'];
+        $token = Str::random(40);
+        $this->withSession(['_token' => $token]);
+        $session->save();
+
+        $this->withCredentials()
+            ->withCookie($session->getName(), $session->getId())
+            ->postJson('/api/auth/login', $this->credentials($user), ['X-CSRF-TOKEN' => $token])
+            ->assertOk();
+    }
+
+    private function createUser(): User
+    {
+        return User::query()->create([
+            'name' => 'Authentication test user',
+            'email' => 'auth-'.Str::uuid().'@example.test',
+            'password' => self::PASSWORD,
+        ]);
+    }
+
+    private function credentials(User $user): array
+    {
+        return ['email' => $user->email, 'password' => self::PASSWORD];
+    }
+}

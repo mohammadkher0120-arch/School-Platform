@@ -1,0 +1,424 @@
+<?php
+
+namespace App\Console\Commands;
+
+use Illuminate\Console\Command;
+use Illuminate\Console\ManuallyFailedException;
+use Illuminate\Database\Connection;
+use Illuminate\Database\Migrations\Migrator;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\DatabaseSafetyGuard;
+use Throwable;
+
+class SchoolTestMigrateIncrementalCommand extends Command
+{
+    protected $signature = 'school:test-migrate-incremental {bundle : Approved incremental migration bundle}';
+
+    protected $description = 'Apply an approved migration bundle to the isolated PostgreSQL test database';
+
+    private const CORE_TABLES = [
+        'academic_terms', 'academic_years', 'cache', 'cache_locks', 'class_sections', 'curriculum_subjects',
+        'educational_stages', 'failed_jobs', 'grade_levels', 'guardian_student', 'guardians', 'job_batches', 'jobs',
+        'migrations', 'password_reset_tokens', 'permission_role', 'permissions', 'role_user', 'roles',
+        'school_profile', 'school_settings', 'sessions', 'student_enrollments', 'student_section_transfers',
+        'students', 'subjects', 'teacher_class_assignments', 'teachers', 'users',
+    ];
+
+    private const BUNDLES = [
+        'timetables-v1' => [
+            'files' => [
+                '2026_11_13_000001_create_school_periods_table.php',
+                '2026_11_13_000002_create_weekly_timetable_entries_table.php',
+            ],
+            'tables' => ['school_periods', 'weekly_timetable_entries'],
+            'extensions' => [],
+            'alter' => ['academic_terms', 'teacher_class_assignments'],
+            'prerequisites' => ['academic_terms.uq_academic_terms_id_year' => 'u'],
+            'constraints' => [
+                'academic_terms.uq_timetable_term_dates' => 'u',
+                'school_periods.chk_school_period_times' => 'c',
+                'school_periods.ex_school_period_times' => 'x',
+                'school_periods.fk_school_period_term' => 'f',
+                'school_periods.uq_school_period_number' => 'u',
+                'school_periods.uq_school_period_scope_times' => 'u',
+                'teacher_class_assignments.uq_timetable_teacher_assignment' => 'u',
+                'weekly_timetable_entries.chk_timetable_weekday_occurs' => 'c',
+                'weekly_timetable_entries.ex_timetable_section_slot' => 'x',
+                'weekly_timetable_entries.ex_timetable_teacher_slot' => 'x',
+                'weekly_timetable_entries.fk_timetable_assignment' => 'f',
+                'weekly_timetable_entries.fk_timetable_period' => 'f',
+                'weekly_timetable_entries.fk_timetable_term' => 'f',
+            ],
+            'indexes' => ['idx_timetable_assignment', 'idx_timetable_period', 'idx_timetable_section_week'],
+            'trigger' => ['weekly_timetable_entries', 'trg_weekly_timetable_assignment'],
+            'function' => 'check_weekly_timetable_assignment',
+        ],
+        'attendance-v1' => [
+            'files' => ['2026_11_13_000003_create_student_attendance_tables.php'],
+            'tables' => ['attendance_sessions', 'student_attendance_records', 'student_attendance_corrections'],
+            'extensions' => [],
+            'alter' => ['student_section_transfers'],
+            'prerequisites' => [
+                'academic_terms.uq_academic_terms_id_year' => 'u',
+                'class_sections.uq_class_sections_id_year' => 'u',
+                'student_enrollments.uq_student_enrollments_ref' => 'u',
+            ],
+            'constraints' => [
+                'attendance_sessions.fk_attendance_session_term' => 'f',
+                'attendance_sessions.fk_attendance_session_section' => 'f',
+                'attendance_sessions.uq_attendance_session_lesson_date' => 'u',
+                'attendance_sessions.uq_attendance_session_section_slot' => 'u',
+                'attendance_sessions.uq_attendance_session_scope' => 'u',
+                'student_attendance_records.chk_student_attendance_status' => 'c',
+                'student_attendance_records.fk_student_attendance_session' => 'f',
+                'student_attendance_records.fk_student_attendance_enrollment' => 'f',
+                'student_attendance_records.uq_student_attendance_session_student' => 'u',
+                'student_attendance_corrections.fk_attendance_correction_record' => 'f',
+                'student_attendance_corrections.chk_attendance_correction_status' => 'c',
+            ],
+            'indexes' => ['idx_attendance_record_enrollment', 'idx_attendance_correction_record'],
+            'trigger' => ['student_section_transfers', 'trg_protect_attendance_on_transfer'],
+            'function' => 'protect_attendance_on_transfer',
+        ],
+        'assessments-v1' => [
+            'files' => ['2026_11_13_000004_create_assessments_table.php'],
+            'tables' => ['assessments'],
+            'extensions' => [],
+            'alter' => ['curriculum_subjects'],
+            'references' => ['academic_terms', 'class_sections'],
+            'prerequisites' => [
+                'academic_terms.uq_timetable_term_dates' => 'u',
+                'class_sections.uq_class_sections_id_year_grade' => 'u',
+                'curriculum_subjects.uq_curriculum_subjects_year_grade_subject' => 'u',
+            ],
+            'constraints' => [
+                'curriculum_subjects.uq_curriculum_subjects_assessment_scope' => 'u',
+                'assessments.assessments_pkey' => 'p',
+                'assessments.fk_assessments_term' => 'f',
+                'assessments.fk_assessments_section' => 'f',
+                'assessments.fk_assessments_curriculum' => 'f',
+                'assessments.chk_assessments_mandatory_subject' => 'c',
+                'assessments.chk_assessments_term_date' => 'c',
+                'assessments.chk_assessments_title' => 'c',
+                'assessments.chk_assessments_maximum_score' => 'c',
+            ],
+            'indexes' => ['idx_assessments_term_section_date', 'idx_assessments_curriculum'],
+        ],
+        'marks-v1' => [
+            'files' => ['2026_11_13_000005_create_student_marks_tables.php'],
+            'tables' => ['student_marks', 'student_mark_corrections'],
+            'extensions' => [],
+            'alter' => ['assessments', 'student_section_transfers'],
+            'references' => ['student_enrollments', 'users'],
+            'prerequisites' => [
+                'assessments.assessments_pkey' => 'p',
+                'student_enrollments.uq_student_enrollments_ref' => 'u',
+            ],
+            'constraints' => [
+                'assessments.uq_assessments_mark_scope' => 'u',
+                'student_marks.student_marks_pkey' => 'p',
+                'student_marks.fk_student_marks_assessment' => 'f',
+                'student_marks.fk_student_marks_enrollment' => 'f',
+                'student_marks.fk_student_marks_recorder' => 'f',
+                'student_marks.uq_student_marks_assessment_student' => 'u',
+                'student_marks.chk_student_marks_score' => 'c',
+                'student_mark_corrections.student_mark_corrections_pkey' => 'p',
+                'student_mark_corrections.fk_student_mark_corrections_mark' => 'f',
+                'student_mark_corrections.fk_student_mark_corrections_actor' => 'f',
+                'student_mark_corrections.chk_student_mark_corrections_previous' => 'c',
+                'student_mark_corrections.chk_student_mark_corrections_new' => 'c',
+                'student_mark_corrections.chk_student_mark_corrections_reason' => 'c',
+                'student_mark_corrections.chk_student_mark_corrections_change' => 'c',
+            ],
+            'indexes' => ['idx_student_marks_enrollment_date', 'idx_student_mark_corrections_mark'],
+            'triggers' => [
+                ['student_section_transfers', 'trg_protect_marks_on_transfer', 'protect_marks_on_transfer'],
+                ['student_mark_corrections', 'trg_protect_student_mark_corrections', 'prevent_student_mark_history_mutation'],
+                ['student_marks', 'trg_preserve_student_marks', 'prevent_student_mark_history_mutation'],
+            ],
+        ],
+    ];
+
+    public function handle(Migrator $migrator): int
+    {
+        $name = $this->argument('bundle');
+        $bundle = self::BUNDLES[$name] ?? null;
+        if ($bundle === null || ! $this->input->isInteractive()) {
+            $this->error('Select an approved bundle and run the command interactively.');
+
+            return self::FAILURE;
+        }
+        if (! class_exists(DatabaseSafetyGuard::class)) {
+            $this->error('DatabaseSafetyGuard is unavailable. Use the test installation.');
+
+            return self::FAILURE;
+        }
+
+        // Bundle declaration order is also the order in which bundles must be applied.
+        $prior = array_slice(self::BUNDLES, 0, array_search($name, array_keys(self::BUNDLES), true));
+        $phase = 'preflight';
+        try {
+            $files = $this->migrationFiles($bundle['files']);
+            $connection = $this->verifiedConnection();
+            $phase = 'read-only schema and history inspection';
+            $complete = $connection->transaction(function () use ($connection, $prior, $bundle): bool {
+                $connection->statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+                $connection->statement('SET LOCAL row_security = off');
+                $this->lockBundleExecution($connection);
+                $complete = $this->completed($connection, $prior, $bundle);
+                if (! $complete) {
+                    $this->verifyPrerequisites($connection, $bundle);
+                }
+
+                return $complete;
+            });
+            if ($complete) {
+                $this->info("Bundle {$name} is already applied. Read-only verification passed.");
+
+                return self::SUCCESS;
+            }
+
+            $this->line('Verified PostgreSQL target: school_test_runner@127.0.0.1:5432/school_platform_test, schema public.');
+            foreach ($bundle['files'] as $file) {
+                $this->line($file);
+            }
+            if (! $this->confirm("Apply {$name} to school_platform_test?", false)) {
+                $this->error('Migration was not confirmed.');
+
+                return self::FAILURE;
+            }
+
+            $phase = 'guarded migration transaction';
+            $this->requireCondition($connection === $this->verifiedConnection(), 'The database connection changed.');
+            $connection->transaction(function () use ($connection, $migrator, $prior, $bundle, $files): void {
+                $connection->statement('SET TRANSACTION ISOLATION LEVEL READ COMMITTED, READ WRITE');
+                $connection->statement('SET LOCAL row_security = off');
+                $this->lockBundleExecution($connection);
+                $connection->statement('LOCK TABLE ONLY public.migrations IN SHARE ROW EXCLUSIVE MODE NOWAIT');
+                $this->requireCondition(! $this->completed($connection, $prior, $bundle), 'The bundle state changed during confirmation.');
+                $this->verifyPrerequisites($connection, $bundle);
+                foreach ($bundle['alter'] as $table) {
+                    // Table names are declared in the allowlist. Take DDL locks before running either migration.
+                    $connection->statement("LOCK TABLE ONLY public.{$table} IN ACCESS EXCLUSIVE MODE NOWAIT");
+                }
+                $connection->statement("SET LOCAL lock_timeout = '5s'");
+                $this->requireCondition($files === $this->migrationFiles($bundle['files']), 'The migration files changed during confirmation.');
+                $migrator->usingConnection('pgsql', function () use ($migrator, $connection, $files): void {
+                    $this->requireCondition(
+                        $migrator->resolveConnection(null) === $connection && $migrator->getRepository()->getConnection() === $connection,
+                        'Laravel resolved a different migration connection.',
+                    );
+                    $ran = $migrator->setOutput($this->output)->run(array_keys($files));
+                    $this->requireCondition(array_values($ran) === array_keys($files), 'Laravel did not select the exact approved files.');
+                });
+                $this->requireCondition($this->completed($connection, $prior, $bundle), 'Post-migration verification failed.');
+            });
+        } catch (QueryException $exception) {
+            $this->error("Stopped during {$phase}. PostgreSQL SQLSTATE: ".($exception->errorInfo[0] ?? 'unknown').'.');
+
+            return self::FAILURE;
+        } catch (ManuallyFailedException $exception) {
+            throw $exception;
+        } catch (Throwable) {
+            $this->error("Stopped during {$phase}. Check the testing environment and database identity.");
+
+            return self::FAILURE;
+        }
+
+        $this->info("Bundle {$name} was applied and verified.");
+
+        return self::SUCCESS;
+    }
+
+    private function verifiedConnection(): Connection
+    {
+        DatabaseSafetyGuard::validateEnvironment($this->laravel->environment());
+        $this->requireCondition(! $this->laravel->configurationIsCached() && config('database.default') === 'pgsql', 'Expected uncached testing configuration with pgsql as default.');
+        $config = config('database.connections.pgsql', []);
+        $supported = ['driver', 'url', 'host', 'port', 'database', 'username', 'password', 'charset',
+            'prefix', 'prefix_indexes', 'search_path', 'sslmode', 'name'];
+        $this->requireCondition(
+            is_array($config) && array_diff(array_keys($config), $supported) === []
+                && ($config['search_path'] ?? null) === 'public' && ($config['prefix'] ?? null) === ''
+                && config('database.migrations.table') === 'migrations'
+                && array_all(['PGHOSTADDR', 'PGSERVICE', 'PGSERVICEFILE', 'PGOPTIONS'], fn (string $key): bool => in_array(getenv($key), [false, ''], true)),
+            'Unsafe PostgreSQL or migration repository configuration.',
+        );
+        DatabaseSafetyGuard::validateConfiguration($config);
+        unset($config['url']); // Laravel removes the URL key when resolving a connection.
+        $connection = DB::connection('pgsql');
+        $this->requireCondition(
+            $connection->getConfig() === ($config + ['name' => 'pgsql'])
+                && $connection->getNameWithReadWriteType() === 'pgsql'
+                && $connection->transactionLevel() === 0 && ! $connection->hasDirectConnection(),
+            'An unexpected PostgreSQL connection or transaction is active.',
+        );
+        DatabaseSafetyGuard::check($this->laravel, force: true);
+        $verified = $connection->scalar(<<<'SQL'
+            SELECT host(inet_server_addr()) = '127.0.0.1'
+                AND session_user = current_user AND current_schemas(false) = ARRAY['public']::name[]
+                AND pg_my_temp_schema() = 0
+                AND current_setting('is_superuser') = 'off'
+                AND current_setting('server_version_num')::integer BETWEEN 180000 AND 189999
+                AND NOT pg_is_in_recovery()
+            SQL, [], false);
+        $this->requireCondition($verified === true, 'Unexpected PostgreSQL 18 session or schema.');
+
+        return $connection;
+    }
+
+    private function lockBundleExecution(Connection $connection): void
+    {
+        // Use the same transaction-scoped key for every incremental bundle.
+        $locked = $connection->scalar('SELECT pg_try_advisory_xact_lock(184926221, 2301)', [], false);
+        $this->requireCondition($locked === true, 'Another incremental migration is running.');
+    }
+
+    private function migrationFiles(array $names): array
+    {
+        $directory = realpath(database_path('migrations'));
+        $this->requireCondition($directory !== false, 'The migration directory is missing.');
+        $files = [];
+        foreach ($names as $name) {
+            $path = $directory.DIRECTORY_SEPARATOR.$name;
+            $this->requireCondition(is_file($path) && realpath($path) === $path && ! is_link($path), 'An approved migration file is missing or redirected.');
+            $hash = hash_file('sha256', $path);
+            $this->requireCondition($hash !== false, 'An approved migration file could not be read.');
+            $files[$path] = $hash;
+        }
+
+        return $files;
+    }
+
+    private function completed(Connection $connection, array $prior, array $bundle): bool
+    {
+        $batches = [SchoolTestMigrateCommand::EXPECTED_MIGRATION_FILES, ...array_column($prior, 'files')];
+        $pendingHistory = [];
+        foreach ($batches as $index => $files) {
+            foreach ($files as $file) {
+                $pendingHistory[] = [basename($file, '.php'), $index + 1];
+            }
+        }
+        $appliedHistory = [...$pendingHistory, ...array_map(fn (string $file): array => [basename($file, '.php'), count($batches) + 1], $bundle['files'])];
+        $history = $connection->table('public.migrations')->useWritePdo()->orderBy('id')->get(['migration', 'batch'])
+            ->map(fn (object $row): array => [$row->migration, (int) $row->batch])->all();
+        $this->requireCondition($history === $pendingHistory || $history === $appliedHistory, 'Unexpected or partial migration history.');
+        $complete = $history === $appliedHistory;
+
+        $tables = $connection->selectFromWriteConnection(<<<'SQL'
+            SELECT c.relname FROM pg_catalog.pg_class c
+            JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+            ORDER BY c.relname
+            SQL);
+        $expectedTables = [...self::CORE_TABLES, ...array_merge(...array_column($prior, 'tables')), ...($complete ? $bundle['tables'] : [])];
+        $actualTables = array_column($tables, 'relname');
+        sort($actualTables, SORT_STRING);
+        sort($expectedTables, SORT_STRING);
+        $this->requireCondition($actualTables === $expectedTables, 'The public tables do not match the migration history.');
+        foreach ($prior as $applied) {
+            $this->verifyBundleObjects($connection, $applied, true);
+        }
+        $this->verifyBundleObjects($connection, $bundle, $complete);
+
+        return $complete;
+    }
+
+    private function verifyBundleObjects(Connection $connection, array $bundle, bool $complete): void
+    {
+        $constraints = $connection->selectFromWriteConnection(<<<'SQL'
+            SELECT r.relname || '.' || c.conname AS name, c.contype, c.convalidated AND c.conenforced
+                AND (c.contype NOT IN ('u', 'x') OR (i.indisvalid AND i.indisready)) AS valid
+            FROM pg_catalog.pg_constraint c
+            JOIN pg_catalog.pg_class r ON r.oid = c.conrelid
+            JOIN pg_catalog.pg_namespace n ON n.oid = r.relnamespace
+            LEFT JOIN pg_catalog.pg_index i ON i.indexrelid = c.conindid
+            WHERE n.nspname = 'public'
+            SQL);
+        $allowed = $bundle['prerequisites'] + $bundle['constraints'];
+        $observed = array_intersect_key(array_column($constraints, null, 'name'), $allowed);
+        $types = array_map(fn (object $constraint): ?string => $constraint->valid === true ? $constraint->contype : null, $observed);
+        $expected = $complete ? $allowed : $bundle['prerequisites'];
+        ksort($types);
+        ksort($expected);
+        $this->requireCondition($types === $expected, 'The bundle constraints do not match the migration history.');
+
+        $indexes = $connection->selectFromWriteConnection(<<<'SQL'
+            SELECT c.relname, c.relkind, i.indisvalid AND i.indisready AS valid
+            FROM pg_catalog.pg_class c
+            JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+            LEFT JOIN pg_catalog.pg_index i ON i.indexrelid = c.oid
+            WHERE n.nspname = 'public'
+            SQL);
+        $relations = array_column($indexes, null, 'relname');
+        foreach ($bundle['tables'] as $relation) {
+            $this->requireCondition(
+                $complete ? ($relations[$relation]->relkind ?? null) === 'r' : ! isset($relations[$relation]),
+                'Unexpected bundle relation.',
+            );
+        }
+        foreach ($bundle['indexes'] as $index) {
+            $this->requireCondition(
+                $complete ? ($relations[$index]->valid ?? null) === true : ! isset($relations[$index]),
+                'Unexpected or invalid bundle index.',
+            );
+        }
+        $triggers = $bundle['triggers'] ?? [];
+        if (isset($bundle['trigger'])) {
+            $triggers[] = [...$bundle['trigger'], $bundle['function']];
+        }
+        foreach ($triggers as [$table, $triggerName, $functionName]) {
+            $this->verifyBundleTrigger($connection, $table, $triggerName, $functionName, $complete);
+        }
+    }
+
+    private function verifyBundleTrigger(Connection $connection, string $table, string $triggerName, string $functionName, bool $complete): void
+    {
+        $signature = 'public.'.$functionName.'()';
+        $function = $connection->scalar('SELECT to_regprocedure(?) IS NOT NULL', [$signature], false);
+        $trigger = $connection->scalar(<<<'SQL'
+            SELECT EXISTS (
+                SELECT FROM pg_catalog.pg_trigger
+                WHERE tgrelid = to_regclass(?) AND tgfoid = to_regprocedure(?) AND tgname = ? AND tgenabled = 'O' AND NOT tgisinternal
+            )
+            SQL, ['public.'.$table, $signature, $triggerName], false);
+        $this->requireCondition($function === $complete && $trigger === $complete, 'The bundle function or trigger does not match the migration history.');
+    }
+
+    private function verifyPrerequisites(Connection $connection, array $bundle): void
+    {
+        $extensions = array_column($connection->selectFromWriteConnection('SELECT extname FROM pg_catalog.pg_extension'), 'extname');
+        $this->requireCondition(array_diff($bundle['extensions'], $extensions) === [], 'A required PostgreSQL extension is missing.');
+        $allowed = $connection->scalar(<<<'SQL'
+            SELECT has_database_privilege(current_database(), 'CONNECT')
+                AND has_schema_privilege('public', 'USAGE')
+                AND has_schema_privilege('public', 'CREATE')
+                AND has_language_privilege('plpgsql', 'USAGE')
+                AND has_table_privilege('public.migrations', 'SELECT')
+                AND has_table_privilege('public.migrations', 'INSERT')
+                AND has_table_privilege('public.migrations', 'MAINTAIN,UPDATE,DELETE,TRUNCATE')
+                AND has_sequence_privilege(pg_get_serial_sequence('public.migrations', 'id'), 'USAGE,UPDATE')
+                AND NOT current_setting('default_transaction_read_only')::boolean
+            SQL, [], false);
+        $this->requireCondition($allowed === true, 'Required schema, language or migration repository privileges are unavailable.');
+        foreach ($bundle['alter'] as $table) {
+            $allowed = $connection->scalar(<<<'SQL'
+                SELECT pg_has_role(c.relowner, 'USAGE') AND has_table_privilege(c.oid, 'REFERENCES')
+                FROM pg_catalog.pg_class c WHERE c.oid = to_regclass(?)
+                SQL, ['public.'.$table], false);
+            $this->requireCondition($allowed === true, "Required ownership or REFERENCES privilege is unavailable for {$table}.");
+        }
+        foreach ($bundle['references'] ?? [] as $table) {
+            $allowed = $connection->scalar("SELECT has_table_privilege(CAST(? AS text), 'REFERENCES')", ['public.'.$table], false);
+            $this->requireCondition($allowed === true, "Required REFERENCES privilege is unavailable for {$table}.");
+        }
+    }
+
+    private function requireCondition(bool $condition, string $message): void
+    {
+        if (! $condition) {
+            $this->fail($message);
+        }
+    }
+}

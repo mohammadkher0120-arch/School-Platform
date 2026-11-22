@@ -1,0 +1,228 @@
+<?php
+
+use App\Http\Controllers\AcademicTermController;
+use App\Http\Controllers\AcademicYearController;
+use App\Http\Controllers\AssessmentController;
+use App\Http\Controllers\ClassSectionController;
+use App\Http\Controllers\CurriculumSubjectController;
+use App\Http\Controllers\EducationalStageController;
+use App\Http\Controllers\GradeLevelController;
+use App\Http\Controllers\GuardianController;
+use App\Http\Controllers\SchoolProfileController;
+use App\Http\Controllers\SchoolSettingsController;
+use App\Http\Controllers\SchoolTimetableController;
+use App\Http\Controllers\StudentAttendanceController;
+use App\Http\Controllers\StudentController;
+use App\Http\Controllers\StudentEnrollmentController;
+use App\Http\Controllers\StudentMarkController;
+use App\Http\Controllers\StudentSectionTransferController;
+use App\Http\Controllers\SubjectController;
+use App\Http\Controllers\TeacherClassAssignmentController;
+use App\Http\Controllers\TeacherController;
+use Illuminate\Support\Facades\Route;
+
+// Laravel starts the web session before auth. Permission denials precede CSRF validation.
+Route::get('/api/school/profile', [SchoolProfileController::class, 'show'])
+    ->middleware(["can:has-permission,'school.profile.view'", 'web']);
+
+Route::put('/api/school/profile', [SchoolProfileController::class, 'update'])
+    ->middleware(["can:has-permission,'school.profile.update'", 'web']);
+
+Route::get('/api/school/settings', [SchoolSettingsController::class, 'show'])
+    ->middleware(["can:has-permission,'school.settings.view'", 'web']);
+
+Route::put('/api/school/settings', [SchoolSettingsController::class, 'update'])
+    ->middleware(["can:has-permission,'school.settings.update'", 'web']);
+
+Route::prefix('api/academic/years')->controller(AcademicYearController::class)->group(function (): void {
+    Route::middleware(["can:has-permission,'academic.years.view'", 'web'])->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{id}', 'show')->whereNumber('id');
+    });
+
+    Route::middleware(["can:has-permission,'academic.years.manage'", 'web'])->group(function (): void {
+        Route::post('/', 'store');
+        Route::patch('/{id}', 'update')->whereNumber('id');
+        Route::put('/{id}/current', 'setCurrent')->whereNumber('id');
+    });
+});
+
+Route::prefix('api/academic/years/{year}/terms')->where(['year' => '[0-9]+'])->controller(AcademicTermController::class)->group(function (): void {
+    Route::middleware(["can:has-permission,'academic.terms.view'", 'web'])->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{term}', 'show')->whereNumber('term');
+    });
+
+    Route::middleware(["can:has-permission,'academic.terms.manage'", 'web'])->group(function (): void {
+        Route::post('/', 'store');
+        Route::patch('/{term}', 'update')->whereNumber('term');
+        Route::put('/{term}/current', 'setCurrent')->whereNumber('term');
+    });
+});
+
+Route::prefix('api/academic/years/{year}/terms/{term}')->where(['year' => '[0-9]+', 'term' => '[0-9]+'])
+    ->controller(SchoolTimetableController::class)->group(function (): void {
+        Route::middleware(["can:has-permission,'academic.timetables.view'", 'web'])->group(function (): void {
+            Route::get('/periods', 'periods');
+            Route::get('/sections/{section}/timetable', 'timetable')->whereNumber('section');
+        });
+        Route::middleware(["can:has-permission,'academic.timetables.manage'", 'web'])->group(function (): void {
+            Route::post('/periods', 'storePeriod');
+            Route::patch('/periods/{period}', 'updatePeriod')->whereNumber('period');
+            Route::post('/sections/{section}/timetable', 'storeLesson')->whereNumber('section');
+            Route::patch('/sections/{section}/timetable/{entry}', 'updateLesson')->whereNumber(['section', 'entry']);
+        });
+    });
+
+Route::prefix('api/academic/years/{year}/sections')->where(['year' => '[0-9]+'])->controller(ClassSectionController::class)->group(function (): void {
+    Route::middleware(["can:has-permission,'academic.sections.view'", 'web'])->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{section}', 'show')->whereNumber('section');
+    });
+
+    Route::middleware(["can:has-permission,'academic.sections.manage'", 'web'])->group(function (): void {
+        Route::post('/', 'store');
+        Route::patch('/{section}', 'update')->whereNumber('section');
+    });
+});
+
+Route::prefix('api/academic/years/{year}/terms/{term}/sections/{section}/attendance/{date}')
+    ->whereNumber(['year', 'term', 'section'])->controller(StudentAttendanceController::class)->group(function (): void {
+        Route::get('/', 'index')->middleware(["can:has-permission,'academic.attendance.view'", 'web']);
+        Route::middleware(["can:has-permission,'academic.attendance.manage'", 'web'])->group(function (): void {
+            Route::post('/lessons/{lesson}', 'store')->whereNumber('lesson');
+            Route::patch('/records/{record}', 'update')->whereNumber('record');
+        });
+    });
+
+Route::prefix('api/academic/years/{year}/terms/{term}/sections/{section}/assessments')
+    ->whereNumber(['year', 'term', 'section'])->controller(AssessmentController::class)->group(function (): void {
+        Route::get('/', 'index')->middleware(["can:has-permission,'academic.assessments.view'", 'web']);
+        Route::middleware(["can:has-permission,'academic.assessments.manage'", 'web'])->group(function (): void {
+            Route::post('/', 'store');
+            Route::patch('/{assessment}', 'update')->whereNumber('assessment');
+        });
+    });
+
+Route::prefix('api/academic/years/{year}/terms/{term}/sections/{section}/assessments/{assessment}/marks')
+    ->whereNumber(['year', 'term', 'section', 'assessment'])->controller(StudentMarkController::class)->group(function (): void {
+        Route::middleware(["can:has-permission,'academic.marks.view'", 'web'])->group(function (): void {
+            Route::get('/', 'index');
+            Route::get('/{mark}/corrections', 'corrections')->whereNumber('mark');
+        });
+        Route::middleware(["can:has-permission,'academic.marks.manage'", 'web'])->group(function (): void {
+            Route::post('/', 'store');
+            Route::patch('/{mark}', 'update')->whereNumber('mark');
+        });
+    });
+
+Route::prefix('api/academic/years/{year}/grades/{grade}/curriculum-subjects')
+    ->where(['year' => '[0-9]+', 'grade' => '[0-9]+'])->controller(CurriculumSubjectController::class)->group(function (): void {
+        Route::middleware(["can:has-permission,'academic.curriculum.view'", 'web'])->group(function (): void {
+            Route::get('/', 'index');
+            Route::get('/{assignment}', 'show')->whereNumber('assignment');
+        });
+
+        Route::middleware(["can:has-permission,'academic.curriculum.manage'", 'web'])->group(function (): void {
+            Route::post('/', 'store');
+            Route::patch('/{assignment}', 'update')->whereNumber('assignment');
+        });
+    });
+
+Route::prefix('api/academic/years/{year}/sections/{section}/teacher-assignments')
+    ->where(['year' => '[0-9]+', 'section' => '[0-9]+'])->controller(TeacherClassAssignmentController::class)->group(function (): void {
+        Route::middleware(["can:has-permission,'academic.teacher_assignments.view'", 'web'])->group(function (): void {
+            Route::get('/', 'index');
+            Route::get('/{assignment}', 'show')->whereNumber('assignment');
+        });
+
+        Route::middleware(["can:has-permission,'academic.teacher_assignments.manage'", 'web'])->group(function (): void {
+            Route::post('/', 'store');
+            Route::patch('/{assignment}', 'update')->whereNumber('assignment');
+        });
+    });
+
+Route::prefix('api/academic/years/{year}/enrollments')->where(['year' => '[0-9]+'])->controller(StudentEnrollmentController::class)->group(function (): void {
+    Route::middleware(["can:has-permission,'academic.enrollments.view'", 'web'])->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{enrollment}', 'show')->whereNumber('enrollment');
+    });
+
+    Route::post('/', 'store')->middleware(["can:has-permission,'academic.enrollments.manage'", 'web']);
+    Route::post('/{enrollment}/transfer', [StudentSectionTransferController::class, 'store'])->whereNumber('enrollment')
+        ->middleware(["can:has-permission,'academic.enrollments.manage'", 'web']);
+});
+
+Route::prefix('api/academic/stages')->controller(EducationalStageController::class)->group(function (): void {
+    Route::middleware(["can:has-permission,'academic.stages.view'", 'web'])->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{id}', 'show')->whereNumber('id');
+    });
+
+    Route::middleware(["can:has-permission,'academic.stages.manage'", 'web'])->group(function (): void {
+        Route::post('/', 'store');
+        Route::patch('/{id}', 'update')->whereNumber('id');
+    });
+});
+
+Route::prefix('api/academic/stages/{stage}/grades')->where(['stage' => '[0-9]+'])->controller(GradeLevelController::class)->group(function (): void {
+    Route::middleware(["can:has-permission,'academic.grades.view'", 'web'])->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{grade}', 'show')->whereNumber('grade');
+    });
+
+    Route::middleware(["can:has-permission,'academic.grades.manage'", 'web'])->group(function (): void {
+        Route::post('/', 'store');
+        Route::patch('/{grade}', 'update')->whereNumber('grade');
+    });
+});
+
+Route::prefix('api/academic/students')->controller(StudentController::class)->group(function (): void {
+    Route::middleware(["can:has-permission,'academic.students.view'", 'web'])->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{student}', 'show')->whereNumber('student');
+    });
+
+    Route::middleware(["can:has-permission,'academic.students.manage'", 'web'])->group(function (): void {
+        Route::post('/', 'store');
+        Route::patch('/{student}', 'update')->whereNumber('student');
+    });
+});
+
+Route::prefix('api/academic/guardians')->controller(GuardianController::class)->group(function (): void {
+    Route::middleware(["can:has-permission,'academic.guardians.view'", 'web'])->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{guardian}', 'show')->whereNumber('guardian');
+        Route::get('/{guardian}/students', 'students')->whereNumber('guardian');
+    });
+
+    Route::middleware(["can:has-permission,'academic.guardians.manage'", 'web'])->group(function (): void {
+        Route::post('/', 'store');
+        Route::patch('/{guardian}', 'update')->whereNumber('guardian');
+        Route::post('/{guardian}/students', 'linkStudent')->whereNumber('guardian');
+    });
+});
+
+Route::prefix('api/academic/teachers')->controller(TeacherController::class)->group(function (): void {
+    Route::middleware(["can:has-permission,'academic.teachers.view'", 'web'])->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{teacher}', 'show')->whereNumber('teacher');
+    });
+
+    Route::middleware(["can:has-permission,'academic.teachers.manage'", 'web'])->group(function (): void {
+        Route::post('/', 'store');
+        Route::patch('/{teacher}', 'update')->whereNumber('teacher');
+    });
+});
+
+Route::prefix('api/academic/subjects')->controller(SubjectController::class)->group(function (): void {
+    Route::middleware(["can:has-permission,'academic.subjects.view'", 'web'])->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{subject}', 'show')->whereNumber('subject');
+    });
+
+    Route::middleware(["can:has-permission,'academic.subjects.manage'", 'web'])->group(function (): void {
+        Route::post('/', 'store');
+        Route::patch('/{subject}', 'update')->whereNumber('subject');
+    });
+});
