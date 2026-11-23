@@ -241,6 +241,9 @@ Route::prefix('api/academic/guardians')->controller(GuardianController::class)->
     });
 });
 
+Route::get('/api/academic/teachers/{teacher}/assignments', [TeacherClassAssignmentController::class, 'forTeacher'])->whereNumber('teacher')
+    ->middleware(["can:has-permission,'academic.teacher_assignments.view'", 'web']);
+
 Route::prefix('api/academic/teachers')->controller(TeacherController::class)->group(function (): void {
     Route::middleware(["can:has-permission,'academic.teachers.view'", 'web'])->group(function (): void {
         Route::get('/', 'index');

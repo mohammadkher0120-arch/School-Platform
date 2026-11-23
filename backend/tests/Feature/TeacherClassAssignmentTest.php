@@ -73,7 +73,10 @@ class TeacherClassAssignmentTest extends PostgresSchemaInvariantTestCase
         $this->postJson($path, $payload + ['academic_term_id' => null])->assertConflict()
             ->assertExactJson(['message' => 'This teacher class assignment already exists.'])
             ->assertHeader('Cache-Control', 'no-store, private');
-        $this->postJson($path, [...$payload, 'teacher_id' => $this->createTeacher()])->assertCreated();
+        $colleague = $this->createTeacher();
+        $this->postJson($path, [...$payload, 'teacher_id' => $colleague])->assertConflict()
+            ->assertExactJson(['message' => 'The section already has an active lead teacher for this subject in those dates.']);
+        $this->postJson($path, [...$payload, 'teacher_id' => $colleague, 'role_in_class' => 'co_teacher'])->assertCreated();
         $termPayload = $payload + ['academic_term_id' => $fixture['term'], 'role_in_class' => 'co_teacher'];
         $this->postJson($path, $termPayload)->assertCreated();
         $this->postJson($path, $termPayload)->assertConflict();

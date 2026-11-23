@@ -211,6 +211,158 @@ class SchoolTestMigrateIncrementalCommand extends Command
             'constraints' => ['guardian_student.chk_guardian_student_relationship' => 'c'],
             'indexes' => [],
         ],
+        'admissions-v1' => [
+            'files' => [
+                '2026_11_24_000002_create_admission_tables.php',
+            ],
+            'tables' => [
+                'admission_applications',
+                'admission_documents',
+            ],
+            'extensions' => [],
+            'alter' => [],
+            'references' => [
+                'academic_years',
+                'grade_levels',
+                'users',
+                'students',
+                'student_enrollments',
+            ],
+            'prerequisites' => [],
+            'constraints' => [
+                'admission_applications.uq_admission_application_number' => 'u',
+                'admission_applications.uq_admission_student' => 'u',
+                'admission_applications.uq_admission_enrollment' => 'u',
+                'admission_applications.fk_admission_year' => 'f',
+                'admission_applications.fk_admission_grade' => 'f',
+                'admission_applications.fk_admission_decider' => 'f',
+                'admission_applications.fk_admission_student' => 'f',
+                'admission_applications.fk_admission_enrollment' => 'f',
+                'admission_applications.fk_admission_creator' => 'f',
+                'admission_applications.chk_admission_status' => 'c',
+                'admission_applications.chk_admission_gender' => 'c',
+                'admission_applications.chk_admission_relationship' => 'c',
+                'admission_applications.chk_admission_enrolled_links' => 'c',
+                'admission_documents.uq_admission_document_path' => 'u',
+                'admission_documents.fk_admission_document_application' => 'f',
+                'admission_documents.fk_admission_document_uploader' => 'f',
+                'admission_documents.chk_admission_document_type' => 'c',
+                'admission_documents.chk_admission_document_size' => 'c',
+            ],
+            'indexes' => [
+                'idx_admission_status',
+                'idx_admission_year_grade',
+                'idx_admission_grade',
+                'idx_admission_decider',
+                'idx_admission_creator',
+                'idx_admission_document_application',
+                'idx_admission_document_uploader',
+            ],
+        ],
+        'staff-v1' => [
+            'files' => [
+                '2026_11_24_000003_create_staff_tables.php',
+            ],
+            'tables' => [
+                'departments',
+                'staff_positions',
+                'staff_members',
+            ],
+            'extensions' => [],
+            'alter' => [],
+            'references' => [
+                'users',
+            ],
+            'prerequisites' => [],
+            'constraints' => [
+                'departments.uq_departments_code' => 'u',
+                'staff_positions.uq_staff_positions_code' => 'u',
+                'staff_positions.fk_staff_positions_department' => 'f',
+                'staff_members.uq_staff_members_employee_number' => 'u',
+                'staff_members.uq_staff_members_national_id' => 'u',
+                'staff_members.uq_staff_members_user_id' => 'u',
+                'staff_members.fk_staff_members_user' => 'f',
+                'staff_members.fk_staff_members_department' => 'f',
+                'staff_members.fk_staff_members_position' => 'f',
+                'staff_members.chk_staff_members_gender' => 'c',
+            ],
+            'indexes' => [
+                'idx_staff_positions_department',
+                'idx_staff_members_department',
+                'idx_staff_members_position',
+            ],
+        ],
+        'rooms-v1' => [
+            'files' => [
+                '2026_11_24_000004_create_rooms_and_timetable_room_exclusion.php',
+            ],
+            'tables' => [
+                'rooms',
+            ],
+            'extensions' => [],
+            'alter' => [
+                'class_sections',
+                'weekly_timetable_entries',
+            ],
+            'prerequisites' => [],
+            'constraints' => [
+                'rooms.uq_rooms_code' => 'u',
+                'rooms.chk_rooms_type' => 'c',
+                'rooms.chk_rooms_capacity' => 'c',
+                'class_sections.fk_class_sections_room' => 'f',
+                'weekly_timetable_entries.fk_timetable_room' => 'f',
+                'weekly_timetable_entries.ex_timetable_room_slot' => 'x',
+            ],
+            'indexes' => [
+                'idx_class_sections_room',
+                'idx_timetable_room',
+            ],
+        ],
+        'holidays-v1' => [
+            'files' => [
+                '2026_11_24_000005_create_school_holidays_table.php',
+            ],
+            'tables' => [
+                'school_holidays',
+            ],
+            'extensions' => [],
+            'alter' => [],
+            'references' => [
+                'academic_years',
+            ],
+            'prerequisites' => [],
+            'constraints' => [
+                'school_holidays.fk_holiday_year' => 'f',
+                'school_holidays.chk_holiday_type' => 'c',
+                'school_holidays.chk_holiday_dates' => 'c',
+                'school_holidays.ex_holidays_no_overlap' => 'x',
+            ],
+            'indexes' => [
+                'idx_holiday_dates',
+            ],
+            'triggers' => [
+                ['school_holidays', 'trg_holiday_within_year', 'check_holiday_within_year'],
+            ],
+        ],
+        'assignment-integrity-v1' => [
+            'files' => [
+                '2026_11_24_000006_harden_teacher_class_assignments.php',
+            ],
+            'tables' => [],
+            'extensions' => [],
+            'alter' => [
+                'teacher_class_assignments',
+            ],
+            'prerequisites' => [],
+            'constraints' => [
+                'teacher_class_assignments.ex_tca_single_active_lead' => 'x',
+            ],
+            'indexes' => [],
+            'triggers' => [
+                ['teacher_class_assignments', 'trg_tca_calendar_bounds', 'check_tca_calendar_bounds'],
+                ['teacher_class_assignments', 'trg_tca_timetable_coverage', 'check_tca_timetable_coverage'],
+            ],
+        ],
     ];
 
     public function handle(Migrator $migrator): int

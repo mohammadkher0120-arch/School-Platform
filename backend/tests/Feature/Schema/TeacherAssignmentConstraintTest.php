@@ -224,7 +224,7 @@ class TeacherAssignmentConstraintTest extends PostgresSchemaInvariantTestCase
                 'teacher_id' => $teacherId,
                 'academic_term_id' => null,
                 'role_in_class' => 'lead',
-                'start_date' => '2026-09-01',
+                'start_date' => (string) DB::table('academic_years')->where('id', $otherYearId)->value('start_date'),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

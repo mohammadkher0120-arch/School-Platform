@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\RespondsWithJson;
 use App\Http\Requests\StoreTeacherClassAssignmentRequest;
 use App\Http\Requests\UpdateTeacherClassAssignmentRequest;
 use App\Models\AcademicTerm;
@@ -15,11 +16,19 @@ use App\Models\Teacher;
 use App\Models\TeacherClassAssignment;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class TeacherClassAssignmentController extends Controller
 {
+    use RespondsWithJson;
+
+    public function handlesContentionGenerically(): bool
+    {
+        return false;
+    }
+
     public function index(string $year, string $section): JsonResponse
     {
         $parent = $this->findSection($this->recordId($year), $this->recordId($section));
@@ -47,6 +56,7 @@ class TeacherClassAssignmentController extends Controller
             $termId = $data['academic_term_id'] ?? null;
             $this->requireWritableTerm($yearId, $termId);
             $this->validateDates($data['start_date'], $data['end_date'] ?? null);
+            $this->validateWithinCalendar($yearId, $termId, $data['start_date'], $data['end_date'] ?? null);
             $this->requireActiveContext($stage, $grade, $section, $data['subject_id'], $data['teacher_id']);
 
             $record = new TeacherClassAssignment(['end_date' => $data['end_date'] ?? null]);
@@ -85,6 +95,8 @@ class TeacherClassAssignmentController extends Controller
             $this->rejectConflictIf(! $wasActive, 'Inactive teacher assignments are historical records.');
             $this->requireWritableTerm($yearId, $record->academic_term_id);
             $this->validateDates($record->start_date->toDateString(), $record->end_date?->toDateString());
+            $this->validateWithinCalendar($yearId, $record->academic_term_id, $record->start_date->toDateString(), $record->end_date?->toDateString());
+            $this->rejectConflictIf($this->leavesLessonsUncovered($record), 'The change would leave scheduled lessons without a covering assignment.');
             if ($record->is_active) {
                 $this->requireActiveContext($stage, $grade, $section, $record->subject_id, $record->teacher_id);
             }
@@ -155,6 +167,68 @@ class TeacherClassAssignmentController extends Controller
         if ($end !== null && $end < $start) {
             throw ValidationException::withMessages(['end_date' => 'The end date must be on or after the start date.']);
         }
+    }
+
+    /**
+     * The assignment must lie inside its term, or inside its academic year when it spans the year.
+     */
+    private function validateWithinCalendar(int $yearId, ?int $termId, string $start, ?string $end): void
+    {
+        $bounds = $termId === null
+            ? DB::table('public.academic_years')->where('id', $yearId)->first(['start_date', 'end_date'])
+            : DB::table('public.academic_terms')->where('id', $termId)->where('academic_year_id', $yearId)->first(['start_date', 'end_date']);
+        $scope = $termId === null ? 'academic year' : 'academic term';
+        if ($bounds === null) {
+            return;
+        }
+        if ($start < $bounds->start_date || $start > $bounds->end_date) {
+            throw ValidationException::withMessages(['start_date' => "The start date must fall within the {$scope}."]);
+        }
+        if ($end !== null && $end > $bounds->end_date) {
+            throw ValidationException::withMessages(['end_date' => "The end date must fall within the {$scope}."]);
+        }
+    }
+
+    /**
+     * Whether the changed assignment would stop covering a weekly lesson already scheduled on it.
+     * The database trigger enforces the same rule. This check gives the caller a precise message first.
+     */
+    private function leavesLessonsUncovered(TeacherClassAssignment $record): bool
+    {
+        if (! $record->isDirty(['is_active', 'end_date'])) {
+            return false;
+        }
+        $lessons = DB::table('public.weekly_timetable_entries as lesson')->where('lesson.teacher_class_assignment_id', $record->getKey());
+        if (! $record->is_active) {
+            return $lessons->exists();
+        }
+        if ($record->end_date === null) {
+            return false;
+        }
+
+        return $lessons->whereRaw(
+            '? < lesson.term_end_date - ((EXTRACT(ISODOW FROM lesson.term_end_date)::integer - lesson.weekday + 7) % 7)',
+            [$record->end_date->toDateString()],
+        )->exists();
+    }
+
+    public function forTeacher(Request $request, string $teacher): JsonResponse
+    {
+        $filters = $this->listQuery($request, ['academic_year_id' => 'id', 'is_active' => ['true', 'false']]);
+        $this->identifier($teacher);
+        abort_unless(Teacher::query()->whereKey($teacher)->exists(), 404);
+        $query = TeacherClassAssignment::query()->where('teacher_id', $teacher)->orderBy('id')->limit(self::PAGE_SIZE + 1);
+        if ($filters['after_id'] !== null) {
+            $query->where('id', '>', $filters['after_id']);
+        }
+        if ($filters['academic_year_id'] !== null) {
+            $query->where('academic_year_id', $filters['academic_year_id']);
+        }
+        if ($filters['is_active'] !== null) {
+            $query->where('is_active', $filters['is_active'] === 'true');
+        }
+
+        return $this->page($query->get(), $this->assignmentData(...));
     }
 
     private function findSection(int $year, int $id, bool $lock = false): ClassSection

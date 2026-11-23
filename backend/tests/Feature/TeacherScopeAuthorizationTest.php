@@ -94,6 +94,9 @@ class TeacherScopeAuthorizationTest extends PostgresSchemaInvariantTestCase
         $this->actingAs($world['teacherUser'], 'web');
         $this->getJson($this->attendance($world, $world['section']))->assertOk();
 
+        // An assignment that still covers scheduled lessons cannot be deactivated, so the lessons go first.
+        $this->assertThrowsSqlState(fn () => DB::table('teacher_class_assignments')->where('id', $world['assignment'])->update(['is_active' => false]), '23514');
+        DB::table('weekly_timetable_entries')->where('id', $world['ownLesson'])->delete();
         DB::table('teacher_class_assignments')->where('id', $world['assignment'])->update(['is_active' => false]);
         $this->getJson($this->attendance($world, $world['section']))->assertForbidden();
         DB::table('teacher_class_assignments')->where('id', $world['assignment'])->update(['is_active' => true]);

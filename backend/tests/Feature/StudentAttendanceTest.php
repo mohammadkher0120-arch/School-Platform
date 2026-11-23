@@ -194,7 +194,7 @@ class StudentAttendanceTest extends PostgresSchemaInvariantTestCase
         $term = DB::table('academic_terms')->find($context['term']);
         $assignment = DB::table('teacher_class_assignments')->insertGetId([
             'academic_year_id' => $context['year'], 'grade_level_id' => $context['grade'], 'class_section_id' => $section,
-            'subject_id' => $context['subject'], 'teacher_id' => $teacher, 'start_date' => '2026-09-01',
+            'subject_id' => $context['subject'], 'teacher_id' => $teacher, 'start_date' => '2026-09-01', 'role_in_class' => 'co_teacher',
         ]);
 
         return DB::table('weekly_timetable_entries')->insertGetId([

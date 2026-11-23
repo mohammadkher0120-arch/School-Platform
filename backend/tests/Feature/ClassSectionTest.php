@@ -718,9 +718,10 @@ class ClassSectionTest extends TestCase
         $subject = DB::table('subjects')->insertGetId(['code' => 'subject', 'name_ar' => 'مادة']);
         $teacher = DB::table('teachers')->insertGetId(['employee_number' => 'employee', 'name_ar' => 'معلم']);
         DB::table('curriculum_subjects')->insert(['academic_year_id' => $year, 'grade_level_id' => $grade, 'subject_id' => $subject]);
+        $start = (string) DB::table('academic_years')->where('id', $year)->value('start_date');
         DB::table('teacher_class_assignments')->insert([
             'academic_year_id' => $year, 'grade_level_id' => $grade, 'class_section_id' => $section, 'subject_id' => $subject,
-            'teacher_id' => $teacher, 'start_date' => '2025-09-01', 'end_date' => '2025-12-01', 'is_active' => $active,
+            'teacher_id' => $teacher, 'start_date' => $start, 'end_date' => date('Y-m-d', strtotime($start.' +90 days')), 'is_active' => $active,
         ]);
     }
 

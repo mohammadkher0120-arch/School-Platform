@@ -35,7 +35,7 @@ class EnrollmentLifecycleTest extends PostgresSchemaInvariantTestCase
             $this->postJson($path, $body)->assertUnprocessable();
         }
         $this->postJson($path, ['end_date' => $yearEnd])->assertOk();
-        $this->assertSame('active', DB::table('students')->where('id', $world['student'])->value('status') === 'withdrawn' ? 'active' : 'x');
+        $this->assertSame('withdrawn', DB::table('students')->where('id', $world['student'])->value('status'));
     }
 
     public function test_withdrawal_cannot_precede_recorded_attendance(): void

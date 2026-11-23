@@ -13,6 +13,18 @@ final class ConstraintConflicts
 {
     public const MAP = [
         'students_national_id_unique' => 'A student with that identification already exists.',
+        'ex_tca_single_active_lead' => 'The section already has an active lead teacher for this subject in those dates.',
+        'The assignment dates must fall within the academic year or term.' => 'The assignment dates must fall within the academic year or term.',
+        'The assignment change would leave scheduled lessons uncovered.' => 'The change would leave scheduled lessons without a covering assignment.',
+        'ex_timetable_room_slot' => 'The room is already booked for another lesson at that time.',
+        'ex_holidays_no_overlap' => 'The holiday overlaps another holiday of this academic year.',
+        'The holiday must fall within its academic year.' => 'The holiday must fall within its academic year.',
+        'uq_rooms_code' => 'A room with that code already exists.',
+        'uq_departments_code' => 'A department with that code already exists.',
+        'uq_staff_positions_code' => 'A staff position with that code already exists.',
+        'uq_staff_members_employee_number' => 'A staff member with that employee number already exists.',
+        'uq_staff_members_national_id' => 'A staff member with that identification already exists.',
+        'uq_staff_members_user_id' => 'That user account is already linked to a staff member.',
         'chk_guardian_student_relationship' => 'The relationship type is not supported.',
         'uq_teachers_user_id' => 'That user account is already linked to a teacher.',
         'teachers_user_id_unique' => 'That user account is already linked to a teacher.',
@@ -50,7 +62,8 @@ final class ConstraintConflicts
         }
         $detail = (string) ($exception->errorInfo[2] ?? '');
         foreach (self::MAP as $name => $message) {
-            if (str_contains($detail, '"'.$name.'"') || str_contains($detail, '['.$name.']')) {
+            // Constraint names appear quoted in PostgreSQL diagnostics. Trigger messages are matched as text.
+            if (str_contains($detail, '"'.$name.'"') || (str_contains($name, ' ') && str_contains($detail, $name))) {
                 return $message;
             }
         }

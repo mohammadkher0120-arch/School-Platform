@@ -100,7 +100,7 @@ class SchoolTimetableTest extends PostgresSchemaInvariantTestCase
         $this->assertDatabaseCount('weekly_timetable_entries', 0);
 
         // The same insert succeeds when only the assignment's term is corrected.
-        DB::table('teacher_class_assignments')->where('id', $assignment)->update(['academic_term_id' => $term]);
+        DB::table('teacher_class_assignments')->where('id', $assignment)->update(['academic_term_id' => $term, 'start_date' => $context->start_date]);
         $this->assertTrue(DB::table('weekly_timetable_entries')->insert($entry));
         $this->assertDatabaseCount('weekly_timetable_entries', 1);
     }
@@ -180,9 +180,14 @@ class SchoolTimetableTest extends PostgresSchemaInvariantTestCase
 
     private function assignment(int $year, int $grade, int $section, int $subject, int $teacher, array $overrides = []): int
     {
+        // A term assignment starts inside its term unless the test says otherwise.
+        if (isset($overrides['academic_term_id']) && ! isset($overrides['start_date'])) {
+            $overrides['start_date'] = (string) DB::table('academic_terms')->where('id', $overrides['academic_term_id'])->value('start_date');
+        }
+
         return DB::table('teacher_class_assignments')->insertGetId([
             'academic_year_id' => $year, 'grade_level_id' => $grade, 'class_section_id' => $section,
-            'subject_id' => $subject, 'teacher_id' => $teacher, 'start_date' => '2026-09-01', ...$overrides,
+            'subject_id' => $subject, 'teacher_id' => $teacher, 'start_date' => '2026-09-01', 'role_in_class' => 'co_teacher', ...$overrides,
         ]);
     }
 
