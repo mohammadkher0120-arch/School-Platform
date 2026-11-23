@@ -4,12 +4,16 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable(['name_ar', 'name_en', 'national_id', 'primary_phone', 'secondary_phone', 'email', 'occupation', 'address'])]
 class Guardian extends Model
 {
     use SoftDeletes;
+
+    public const LINK_COLUMNS = ['relationship_type', 'is_primary_contact', 'is_emergency_contact', 'has_custody', 'can_pickup', 'is_active'];
 
     protected $table = 'public.guardians';
 
@@ -19,8 +23,22 @@ class Guardian extends Model
             && (strlen($id) < 19 || strcmp($id, '9223372036854775807') <= 0);
     }
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function students(): BelongsToMany
+    {
+        return $this->belongsToMany(Student::class, 'guardian_student', 'guardian_id', 'student_id')
+            ->withPivot(self::LINK_COLUMNS)->withTimestamps();
+    }
+
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return [
+            'is_active' => 'boolean',
+            'user_id' => 'integer',
+        ];
     }
 }
