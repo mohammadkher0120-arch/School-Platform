@@ -9,6 +9,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -46,7 +47,7 @@ class AuthorizeSectionAccess
             throw new AuthorizationException;
         }
 
-        $ability = $action.ucfirst($domain);
+        $ability = $action.Str::studly($domain);
         $arguments = match ($ability) {
             'manageAttendance' => [$section, $this->lessonId($request, $section)],
             'manageAssessments' => [$section, $this->assessmentSubject($request, $section)],

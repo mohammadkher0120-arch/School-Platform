@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StudentAttendanceRequest;
 use App\Services\HistoricalSectionEnrollment;
 use App\Services\SchoolCalendar;
+use App\Support\Keyset;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -44,6 +46,12 @@ class StudentAttendanceController extends Controller
             if ($session === null) {
                 $weekday = CarbonImmutable::parse($scope['attendance_date'])->isoWeekday();
                 $this->conflictIf((int) $lesson->weekday !== $weekday, 'No lesson is scheduled on this date.');
+                $assignment = DB::table('public.teacher_class_assignments')->find($lesson->teacher_class_assignment_id);
+                $this->conflictIf(
+                    $assignment === null || ! $assignment->is_active || $assignment->start_date > $scope['attendance_date']
+                        || ($assignment->end_date !== null && $assignment->end_date < $scope['attendance_date']),
+                    'The teacher assignment is not active on this date.',
+                );
                 $this->conflictIf($calendar->isNonInstructional($scope['academic_year_id'], $scope['attendance_date']), 'The date is a school holiday.');
                 $id = DB::table('public.attendance_sessions')->insertGetId($scope + [
                     'weekly_timetable_entry_id' => $lessonId, 'school_period_id' => $lesson->school_period_id,
@@ -105,6 +113,25 @@ class StudentAttendanceController extends Controller
         });
 
         return $this->response($this->recordData($updated));
+    }
+
+    /**
+     * The correction history of one lesson attendance record, oldest first.
+     */
+    public function corrections(Request $request, string $year, string $term, string $section, string $date, string $record): JsonResponse
+    {
+        $scope = $this->scope($year, $term, $section, $date);
+        $this->verifyContext($scope);
+        $id = $this->id($record);
+        $exists = DB::table('public.student_attendance_records')->whereIn('attendance_session_id', $this->sessions($scope)->select('id'))->where('id', $id)->exists();
+        abort_unless($exists, 404);
+        $query = DB::table('public.student_attendance_corrections')->where('attendance_record_id', $id);
+        Keyset::apply($query, Keyset::parse($request)['after_id'], 'public.student_attendance_corrections', ['id' => 'asc']);
+
+        return response()->json(Keyset::page($query->get(), fn (object $row): array => [
+            'id' => (string) $row->id, 'previous_status' => $row->previous_status, 'new_status' => $row->new_status,
+            'corrected_by_user_id' => (string) $row->corrected_by_user_id, 'created_at' => CarbonImmutable::parse($row->created_at)->toIso8601String(),
+        ]), 200, ['Cache-Control' => 'no-store, private']);
     }
 
     private function verifyContext(array $scope, bool $write = false): void

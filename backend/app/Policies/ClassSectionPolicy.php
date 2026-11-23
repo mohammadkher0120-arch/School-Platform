@@ -43,6 +43,16 @@ class ClassSectionPolicy
             && $this->scope->teachesLesson($user, $section, $lessonId));
     }
 
+    public function viewDailyAttendance(User $user, ClassSection $section): bool
+    {
+        return $this->allowed($user, 'daily_attendance', 'view', fn (): bool => $this->scope->teachesSection($user, $section));
+    }
+
+    public function manageDailyAttendance(User $user, ClassSection $section): bool
+    {
+        return $this->allowed($user, 'daily_attendance', 'manage', fn (): bool => $this->scope->teachesSection($user, $section));
+    }
+
     public function viewAssessments(User $user, ClassSection $section): bool
     {
         return $this->allowed($user, 'assessments', 'view', fn (): bool => $this->scope->teachesSection($user, $section));

@@ -363,6 +363,57 @@ class SchoolTestMigrateIncrementalCommand extends Command
                 ['teacher_class_assignments', 'trg_tca_timetable_coverage', 'check_tca_timetable_coverage'],
             ],
         ],
+        'attendance-extensions-v1' => [
+            'files' => [
+                '2026_11_25_000001_create_daily_and_staff_attendance_tables.php',
+            ],
+            'tables' => [
+                'daily_attendance_records',
+                'daily_attendance_corrections',
+                'staff_attendance_records',
+            ],
+            'extensions' => [],
+            'alter' => [],
+            'references' => [
+                'student_enrollments',
+                'academic_terms',
+                'users',
+                'teachers',
+                'staff_members',
+            ],
+            'prerequisites' => [],
+            'constraints' => [
+                'daily_attendance_records.chk_daily_attendance_status' => 'c',
+                'daily_attendance_records.uq_daily_attendance_student_date' => 'u',
+                'daily_attendance_records.fk_daily_attendance_enrollment' => 'f',
+                'daily_attendance_records.fk_daily_attendance_term' => 'f',
+                'daily_attendance_records.fk_daily_attendance_recorder' => 'f',
+                'daily_attendance_corrections.chk_daily_correction_status' => 'c',
+                'daily_attendance_corrections.fk_daily_correction_record' => 'f',
+                'daily_attendance_corrections.fk_daily_correction_actor' => 'f',
+                'staff_attendance_records.chk_staff_attendance_status' => 'c',
+                'staff_attendance_records.chk_staff_attendance_subject' => 'c',
+                'staff_attendance_records.chk_staff_attendance_times' => 'c',
+                'staff_attendance_records.uq_staff_attendance_teacher_date' => 'u',
+                'staff_attendance_records.uq_staff_attendance_member_date' => 'u',
+                'staff_attendance_records.fk_staff_attendance_teacher' => 'f',
+                'staff_attendance_records.fk_staff_attendance_member' => 'f',
+                'staff_attendance_records.fk_staff_attendance_recorder' => 'f',
+            ],
+            'indexes' => [
+                'idx_daily_attendance_section_date',
+                'idx_daily_attendance_enrollment',
+                'idx_daily_attendance_term',
+                'idx_daily_attendance_recorder',
+                'idx_daily_correction_record',
+                'idx_daily_correction_actor',
+                'idx_staff_attendance_date',
+                'idx_staff_attendance_recorder',
+            ],
+            'triggers' => [
+                ['daily_attendance_corrections', 'trg_protect_daily_attendance_corrections', 'prevent_daily_attendance_correction_mutation'],
+            ],
+        ],
     ];
 
     public function handle(Migrator $migrator): int

@@ -4,8 +4,10 @@ use App\Http\Controllers\AcademicTermController;
 use App\Http\Controllers\AcademicYearController;
 use App\Http\Controllers\AdmissionController;
 use App\Http\Controllers\AssessmentController;
+use App\Http\Controllers\AttendanceSummaryController;
 use App\Http\Controllers\ClassSectionController;
 use App\Http\Controllers\CurriculumSubjectController;
+use App\Http\Controllers\DailyAttendanceController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EducationalStageController;
 use App\Http\Controllers\EnrollmentLifecycleController;
@@ -20,6 +22,7 @@ use App\Http\Controllers\SchoolLogoController;
 use App\Http\Controllers\SchoolProfileController;
 use App\Http\Controllers\SchoolSettingsController;
 use App\Http\Controllers\SchoolTimetableController;
+use App\Http\Controllers\StaffAttendanceController;
 use App\Http\Controllers\StaffMemberController;
 use App\Http\Controllers\StaffPositionController;
 use App\Http\Controllers\StudentAttendanceController;
@@ -139,11 +142,38 @@ Route::prefix('api/academic/years/{year}/sections')->where(['year' => '[0-9]+'])
 Route::prefix('api/academic/years/{year}/terms/{term}/sections/{section}/attendance/{date}')
     ->whereNumber(['year', 'term', 'section'])->controller(StudentAttendanceController::class)->group(function (): void {
         Route::get('/', 'index')->middleware(['section.access:attendance,view', 'web']);
+        Route::get('/records/{record}/corrections', 'corrections')->whereNumber('record')->middleware(['section.access:attendance,view', 'web']);
         Route::middleware(['section.access:attendance,manage', 'web'])->group(function (): void {
             Route::post('/lessons/{lesson}', 'store')->whereNumber('lesson');
             Route::patch('/records/{record}', 'update')->whereNumber('record');
         });
     });
+
+Route::prefix('api/academic/years/{year}/terms/{term}/sections/{section}/daily-attendance/{date}')
+    ->whereNumber(['year', 'term', 'section'])->controller(DailyAttendanceController::class)->group(function (): void {
+        Route::middleware(['section.access:daily_attendance,view', 'web'])->group(function (): void {
+            Route::get('/', 'index');
+            Route::get('/records/{record}/corrections', 'corrections')->whereNumber('record');
+        });
+        Route::middleware(['section.access:daily_attendance,manage', 'web'])->group(function (): void {
+            Route::post('/', 'store');
+            Route::patch('/records/{record}', 'update')->whereNumber('record');
+        });
+    });
+
+Route::get('/api/academic/years/{year}/sections/{section}/attendance-summary', [AttendanceSummaryController::class, 'section'])
+    ->whereNumber(['year', 'section'])->middleware(['section.access:attendance,view', 'web']);
+
+Route::get('/api/academic/students/{student}/attendance-summary', [AttendanceSummaryController::class, 'student'])
+    ->whereNumber('student')->middleware(["can:has-permission,'academic.attendance.view'", 'web']);
+
+Route::prefix('api/academic/staff-attendance/{date}')->controller(StaffAttendanceController::class)->group(function (): void {
+    Route::get('/', 'index')->middleware(["can:has-permission,'academic.staff_attendance.view'", 'web']);
+    Route::middleware(["can:has-permission,'academic.staff_attendance.manage'", 'web'])->group(function (): void {
+        Route::post('/', 'store');
+        Route::patch('/records/{record}', 'update')->whereNumber('record');
+    });
+});
 
 Route::prefix('api/academic/years/{year}/terms/{term}/sections/{section}/assessments')
     ->whereNumber(['year', 'term', 'section'])->controller(AssessmentController::class)->group(function (): void {
