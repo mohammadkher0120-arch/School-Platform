@@ -59,7 +59,7 @@ class TeacherClassAssignmentTest extends PostgresSchemaInvariantTestCase
         $path = $this->path($fixture['year'], $fixture['section']);
         $payload = $this->payload($fixture['teacher'], $fixture['subject']);
         $this->actingAs($this->userWithPermissions(self::VIEW, self::MANAGE), 'web');
-        $this->getJson($path)->assertOk()->assertExactJson(['data' => []]);
+        $this->getJson($path)->assertOk()->assertExactJson(['data' => [], 'meta' => ['next_after_id' => null]]);
         $created = $this->postJson($path, $payload)->assertCreated()->assertHeader('Cache-Control', 'no-store, private');
         $id = $created->json('data.id');
         $this->assertIsInt($id);
@@ -69,7 +69,7 @@ class TeacherClassAssignmentTest extends PostgresSchemaInvariantTestCase
         ];
         $created->assertExactJson(['data' => $data]);
         $this->getJson($path.'/'.$id)->assertOk()->assertExactJson(['data' => $data]);
-        $this->getJson($path)->assertOk()->assertExactJson(['data' => [$data]]);
+        $this->getJson($path)->assertOk()->assertExactJson(['data' => [$data], 'meta' => ['next_after_id' => null]]);
         $this->postJson($path, $payload + ['academic_term_id' => null])->assertConflict()
             ->assertExactJson(['message' => 'This teacher class assignment already exists.'])
             ->assertHeader('Cache-Control', 'no-store, private');

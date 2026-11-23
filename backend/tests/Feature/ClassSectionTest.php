@@ -109,7 +109,7 @@ class ClassSectionTest extends TestCase
     {
         $year = $this->createYear();
         $this->actingAs($this->userWithPermissions(self::VIEW), 'web')->get($this->sectionsUri($year))
-            ->assertOk()->assertExactJson(['data' => []]);
+            ->assertOk()->assertExactJson(['data' => [], 'meta' => ['next_after_id' => null]]);
     }
 
     public function test_list_and_detail_are_year_scoped_and_include_inactive_sections_in_order(): void
@@ -137,7 +137,7 @@ class ClassSectionTest extends TestCase
         $this->getJson($path.'/'.$first)->assertOk()->assertExactJson(['data' => $firstData]);
         $this->getJson($path.'?grade_level_id='.$otherGrade)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $third);
         $this->getJson($path.'?grade_level_id=00'.$otherGrade)->assertOk()->assertJsonPath('data.0.id', $third);
-        $this->getJson($path.'?grade_level_id='.PHP_INT_MAX)->assertOk()->assertExactJson(['data' => []]);
+        $this->getJson($path.'?grade_level_id='.PHP_INT_MAX)->assertOk()->assertExactJson(['data' => [], 'meta' => ['next_after_id' => null]]);
     }
 
     public function test_list_rejects_invalid_bigint_filters_and_other_parameters(): void

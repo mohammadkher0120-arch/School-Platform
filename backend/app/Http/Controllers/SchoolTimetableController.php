@@ -13,19 +13,23 @@ use App\Models\Room;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\TeacherClassAssignment;
+use App\Support\Keyset;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class SchoolTimetableController extends Controller
 {
-    public function periods(string $year, string $term): JsonResponse
+    public function periods(Request $request, string $year, string $term): JsonResponse
     {
         $context = $this->findTerm($year, $term);
-        $periods = $this->termRows('school_periods', $context)->orderBy('period_number')->get();
+        $query = $this->termRows('school_periods', $context);
+        Keyset::apply($query, Keyset::parse($request)['after_id'], 'public.school_periods', ['period_number' => 'asc']);
+        $records = $query->get();
 
-        return $this->respond($periods->map($this->periodData(...))->all());
+        return response()->json(Keyset::page($records, $this->periodData(...)), 200, ['Cache-Control' => 'no-store, private']);
     }
 
     public function storePeriod(SchoolPeriodRequest $request, string $year, string $term): JsonResponse
@@ -78,13 +82,15 @@ class SchoolTimetableController extends Controller
         return $this->respond($this->periodData($record), $id === null ? 201 : 200);
     }
 
-    public function timetable(string $year, string $term, string $section): JsonResponse
+    public function timetable(Request $request, string $year, string $term, string $section): JsonResponse
     {
         $context = $this->findTerm($year, $term);
         $parent = $this->findSection($context, $this->id($section));
-        $lessons = $this->sectionEntries($context, $parent)->orderBy('weekday')->orderBy('start_time')->orderBy('id')->get();
+        $query = $this->sectionEntries($context, $parent);
+        Keyset::apply($query, Keyset::parse($request)['after_id'], 'public.weekly_timetable_entries', ['weekday' => 'asc', 'start_time' => 'asc']);
+        $records = $query->get();
 
-        return $this->respond($lessons->map($this->lessonData(...))->all());
+        return response()->json(Keyset::page($records, $this->lessonData(...)), 200, ['Cache-Control' => 'no-store, private']);
     }
 
     public function storeLesson(WeeklyTimetableEntryRequest $request, string $year, string $term, string $section): JsonResponse

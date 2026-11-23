@@ -59,7 +59,7 @@ class CurriculumSubjectTest extends TestCase
         $fixture = $this->academicFixture();
         $path = $this->path($fixture['year'], $fixture['grade']);
         $this->actingAs($this->userWithPermissions(self::VIEW, self::MANAGE), 'web');
-        $this->getJson($path)->assertOk()->assertExactJson(['data' => []]);
+        $this->getJson($path)->assertOk()->assertExactJson(['data' => [], 'meta' => ['next_after_id' => null]]);
         $created = $this->postJson($path, ['subject_id' => $fixture['subject']])->assertCreated()
             ->assertHeader('Cache-Control', 'no-store, private');
         $id = $created->json('data.id');
@@ -69,7 +69,7 @@ class CurriculumSubjectTest extends TestCase
             'subject_id' => $fixture['subject'], 'weekly_periods' => null, 'is_elective' => false,
         ];
         $created->assertExactJson(['data' => $data]);
-        $this->getJson($path)->assertOk()->assertExactJson(['data' => [$data]]);
+        $this->getJson($path)->assertOk()->assertExactJson(['data' => [$data], 'meta' => ['next_after_id' => null]]);
         $this->assertDatabaseCount('subjects', 1);
         $this->assertDatabaseCount('grade_levels', 1);
         $this->assertDatabaseCount('teacher_class_assignments', 0);
@@ -120,7 +120,7 @@ class CurriculumSubjectTest extends TestCase
         foreach ([$this->path($otherYear, $fixture['grade']), $this->path($fixture['year'], $otherGrade)] as $otherPath) {
             $this->getJson($otherPath.'/'.$id)->assertNotFound();
             $this->patchJson($otherPath.'/'.$id, ['is_elective' => true])->assertNotFound();
-            $this->getJson($otherPath)->assertOk()->assertExactJson(['data' => []]);
+            $this->getJson($otherPath)->assertOk()->assertExactJson(['data' => [], 'meta' => ['next_after_id' => null]]);
             $this->postJson($otherPath, $payload)->assertCreated();
         }
         $this->assertDatabaseCount('curriculum_subjects', 3);

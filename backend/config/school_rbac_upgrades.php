@@ -285,4 +285,46 @@ return [
             ],
         ],
     ],
+    20 => [
+        'source_version' => 19,
+        'group' => 'academic',
+        'permissions' => [
+            'academic.enrollments.promote' => [
+                'display_name_ar' => 'ترفيع الطلاب في نهاية السنة',
+                'display_name_en' => 'Promote students at year end',
+            ],
+            'academic.admissions.view' => [
+                'display_name_ar' => 'عرض طلبات القبول',
+                'display_name_en' => 'View admission applications',
+            ],
+            'academic.admissions.manage' => [
+                'display_name_ar' => 'إدارة طلبات القبول وتحويلها إلى طلاب',
+                'display_name_en' => 'Manage admission applications and convert them to students',
+            ],
+            'academic.staff.view' => [
+                'display_name_ar' => 'عرض الموظفين والأقسام والوظائف',
+                'display_name_en' => 'View staff, departments and positions',
+            ],
+            'academic.staff.manage' => [
+                'display_name_ar' => 'إدارة الموظفين والأقسام والوظائف',
+                'display_name_en' => 'Manage staff, departments and positions',
+            ],
+            'academic.rooms.view' => [
+                'display_name_ar' => 'عرض القاعات',
+                'display_name_en' => 'View rooms',
+            ],
+            'academic.rooms.manage' => [
+                'display_name_ar' => 'إدارة القاعات',
+                'display_name_en' => 'Manage rooms',
+            ],
+            'academic.holidays.view' => [
+                'display_name_ar' => 'عرض العطل الرسمية',
+                'display_name_en' => 'View holidays',
+            ],
+            'academic.holidays.manage' => [
+                'display_name_ar' => 'إدارة العطل الرسمية',
+                'display_name_en' => 'Manage holidays',
+            ],
+        ],
+    ],
 ];

@@ -10,6 +10,7 @@ use App\Models\ClassSection;
 use App\Models\EducationalStage;
 use App\Models\GradeLevel;
 use App\Models\Room;
+use App\Support\Keyset;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,14 +24,14 @@ class ClassSectionController extends Controller
         $yearId = $this->recordId($year, 'The academic year was not found.');
         $this->findYear($yearId);
         $query = $this->yearSections($yearId);
-        $gradeId = $this->gradeFilter($request);
-        if ($gradeId !== null) {
-            $query->where('grade_level_id', $gradeId);
+        $filters = $this->listFilters($request);
+        if ($filters['grade'] !== null) {
+            $query->where('grade_level_id', $filters['grade']);
         }
+        Keyset::apply($query, $filters['after'], 'public.class_sections', ['grade_level_id' => 'asc', 'section_code' => 'asc']);
+        $records = $query->get();
 
-        $sections = $query->orderBy('grade_level_id')->orderBy('section_code')->orderBy('id')->get();
-
-        return $this->sectionResponse($sections->map($this->sectionData(...))->all());
+        return response()->json(Keyset::page($records, $this->sectionData(...)), 200, ['Cache-Control' => 'no-store, private']);
     }
 
     public function show(string $year, string $section): JsonResponse
@@ -156,22 +157,39 @@ class ClassSectionController extends Controller
         }
     }
 
-    private function gradeFilter(Request $request): ?int
+    /**
+     * The optional grade filter and keyset cursor of the section list. Other parameters are rejected.
+     *
+     * @return array{grade: int|null, after: int|null}
+     */
+    private function listFilters(Request $request): array
     {
-        $query = $request->query->all();
         $raw = (string) $request->server->get('QUERY_STRING', '');
-        if ($query === [] && $raw === '') {
-            return null;
+        $result = ['grade' => null, 'after' => null];
+        if ($raw === '') {
+            return $result;
+        }
+        $seen = [];
+        foreach (explode('&', $raw) as $pair) {
+            [$key, $value] = array_pad(explode('=', $pair, 2), 2, '');
+            $key = urldecode($key);
+            $value = urldecode($value);
+            if (! in_array($key, ['grade_level_id', 'after_id'], true) || isset($seen[$key])) {
+                throw ValidationException::withMessages(['grade_level_id' => 'Supply one positive grade level identifier.']);
+            }
+            $seen[$key] = true;
+            if ($key === 'after_id') {
+                $result['after'] = Keyset::cursor($value);
+
+                continue;
+            }
+            if (! preg_match('/\A[0-9]+\z/', $value) || ($id = filter_var(ltrim($value, '0'), FILTER_VALIDATE_INT)) === false) {
+                throw ValidationException::withMessages(['grade_level_id' => 'Supply one positive grade level identifier.']);
+            }
+            $result['grade'] = $id;
         }
 
-        [$key, $value] = array_pad(explode('=', $raw, 2), 2, '');
-        $value = urldecode($value);
-        if (array_keys($query) !== ['grade_level_id'] || urldecode($key) !== 'grade_level_id' || str_contains($raw, '&')
-            || ! preg_match('/\A[0-9]+\z/', $value) || ($id = filter_var(ltrim($value, '0'), FILTER_VALIDATE_INT)) === false) {
-            throw ValidationException::withMessages(['grade_level_id' => 'Supply one positive grade level identifier.']);
-        }
-
-        return $id;
+        return $result;
     }
 
     private function recordId(string $id, string $message): int

@@ -14,6 +14,7 @@ use App\Models\GradeLevel;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\TeacherClassAssignment;
+use App\Support\Keyset;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,12 +30,14 @@ class TeacherClassAssignmentController extends Controller
         return false;
     }
 
-    public function index(string $year, string $section): JsonResponse
+    public function index(Request $request, string $year, string $section): JsonResponse
     {
         $parent = $this->findSection($this->recordId($year), $this->recordId($section));
-        $assignments = $this->assignments($parent)->orderBy('id')->get();
+        $query = $this->assignments($parent);
+        Keyset::apply($query, Keyset::parse($request)['after_id'], 'public.teacher_class_assignments', ['id' => 'asc']);
+        $records = $query->get();
 
-        return $this->assignmentResponse($assignments->map($this->assignmentData(...))->all());
+        return response()->json(Keyset::page($records, $this->assignmentData(...)), 200, ['Cache-Control' => 'no-store, private']);
     }
 
     public function show(string $year, string $section, string $assignment): JsonResponse

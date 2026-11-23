@@ -103,7 +103,7 @@ class EducationalStageTest extends TestCase
     public function test_an_empty_list_returns_an_empty_data_array(): void
     {
         $this->actingAs($this->userWithPermissions(self::VIEW), 'web')->get(self::URI)
-            ->assertOk()->assertExactJson(['data' => []]);
+            ->assertOk()->assertExactJson(['data' => [], 'meta' => ['next_after_id' => null]]);
     }
 
     public function test_list_includes_inactive_stages_in_order_and_detail_exposes_only_contract_fields(): void
@@ -117,7 +117,7 @@ class EducationalStageTest extends TestCase
             ['id' => $secondary, 'code' => 'secondary', 'name_ar' => 'الابتدائية', 'name_en' => null, 'display_order' => 1, 'is_active' => true],
             ['id' => $middle, 'code' => 'middle', 'name_ar' => 'الابتدائية', 'name_en' => null, 'display_order' => 2, 'is_active' => false],
             ['id' => $primary, 'code' => 'primary', 'name_ar' => 'الابتدائية', 'name_en' => 'Primary', 'display_order' => 2, 'is_active' => true],
-        ]]);
+        ], 'meta' => ['next_after_id' => null]]);
         $this->getJson(self::URI.'/'.$middle)->assertOk()->assertExactJson(['data' => [
             'id' => $middle, 'code' => 'middle', 'name_ar' => 'الابتدائية', 'name_en' => null, 'display_order' => 2, 'is_active' => false,
         ]]);

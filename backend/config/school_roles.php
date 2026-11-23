@@ -19,6 +19,7 @@ return [
             'academic.marks.manage_own',
             'academic.subjects.view',
             'academic.sections.view',
+            'academic.holidays.view',
         ],
     ],
     'registrar' => [
@@ -36,6 +37,11 @@ return [
             'academic.enrollments.manage',
             'academic.guardians.view',
             'academic.guardians.manage',
+            'academic.admissions.view',
+            'academic.admissions.manage',
+            'academic.enrollments.promote',
+            'academic.rooms.view',
+            'academic.holidays.view',
         ],
     ],
     'accountant' => [

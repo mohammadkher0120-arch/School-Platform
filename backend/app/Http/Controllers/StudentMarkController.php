@@ -4,21 +4,25 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StudentMarkRequest;
 use App\Services\HistoricalSectionEnrollment;
+use App\Support\Keyset;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class StudentMarkController extends Controller
 {
-    public function index(string $year, string $term, string $section, string $assessment): JsonResponse
+    public function index(Request $request, string $year, string $term, string $section, string $assessment): JsonResponse
     {
         $parent = $this->assessment($year, $term, $section, $assessment);
-        $records = $this->marks($parent)->orderBy('student_id')->get();
+        $query = $this->marks($parent);
+        Keyset::apply($query, Keyset::parse($request)['after_id'], 'public.student_marks', ['student_id' => 'asc']);
+        $records = $query->get();
 
-        return $this->response($records->map($this->data(...))->all());
+        return response()->json(Keyset::page($records, $this->data(...)), 200, ['Cache-Control' => 'no-store, private']);
     }
 
     public function store(StudentMarkRequest $request, HistoricalSectionEnrollment $history, string $year, string $term, string $section, string $assessment): JsonResponse
@@ -95,16 +99,18 @@ class StudentMarkController extends Controller
         return $this->response($this->data($record));
     }
 
-    public function corrections(string $year, string $term, string $section, string $assessment, string $mark): JsonResponse
+    public function corrections(Request $request, string $year, string $term, string $section, string $assessment, string $mark): JsonResponse
     {
         $parent = $this->assessment($year, $term, $section, $assessment);
         $record = $this->marks($parent)->find($this->id($mark));
         abort_if($record === null, 404);
-        $history = DB::table('public.student_mark_corrections')->where('student_mark_id', $record->id)->orderBy('id')->get([
+        $query = DB::table('public.student_mark_corrections')->where('student_mark_id', $record->id);
+        Keyset::apply($query, Keyset::parse($request)['after_id'], 'public.student_mark_corrections', ['id' => 'asc']);
+        $records = $query->get([
             'id', 'previous_status', 'previous_score', 'new_status', 'new_score', 'reason', 'corrected_by_user_id', 'created_at',
         ]);
 
-        return $this->response($history->all());
+        return response()->json(Keyset::page($records, fn (object $row): array => (array) $row), 200, ['Cache-Control' => 'no-store, private']);
     }
 
     private function assessment(string $year, string $term, string $section, string $assessment, bool $write = false): object

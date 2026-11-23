@@ -60,7 +60,7 @@ class AssessmentTest extends PostgresSchemaInvariantTestCase
         $otherTerm = $this->createAcademicTerm($context['year'], ['term_order' => 2]);
         foreach ([['section' => $otherSection], ['term' => $otherTerm]] as $scope) {
             $otherPath = $this->path(array_replace($context, $scope));
-            $this->getJson($otherPath)->assertOk()->assertExactJson(['data' => []]);
+            $this->getJson($otherPath)->assertOk()->assertExactJson(['data' => [], 'meta' => ['next_after_id' => null]]);
             $this->patchJson($otherPath.'/'.$id, ['title' => 'Wrong scope'])->assertNotFound();
         }
         $this->patchJson($path.'/'.$id, ['subject_id' => $context['subject']])->assertUnprocessable();

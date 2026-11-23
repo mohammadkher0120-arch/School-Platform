@@ -9,19 +9,23 @@ use App\Models\Assessment;
 use App\Models\ClassSection;
 use App\Models\CurriculumSubject;
 use App\Services\SchoolCalendar;
+use App\Support\Keyset;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class AssessmentController extends Controller
 {
-    public function index(string $year, string $term, string $section): JsonResponse
+    public function index(Request $request, string $year, string $term, string $section): JsonResponse
     {
         [$academicTerm, $classSection] = $this->context($year, $term, $section);
-        $records = $this->assessments($academicTerm, $classSection)->orderBy('scheduled_date')->orderBy('id')->get();
+        $query = $this->assessments($academicTerm, $classSection);
+        Keyset::apply($query, Keyset::parse($request)['after_id'], 'public.assessments', ['scheduled_date' => 'asc']);
+        $records = $query->get();
 
-        return $this->response($records->map($this->data(...))->all());
+        return response()->json(Keyset::page($records, $this->data(...)), 200, ['Cache-Control' => 'no-store, private']);
     }
 
     public function store(AssessmentRequest $request, string $year, string $term, string $section): JsonResponse

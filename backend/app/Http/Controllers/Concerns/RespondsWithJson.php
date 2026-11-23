@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Concerns;
 
 use App\Exceptions\DomainConflict;
+use App\Support\Keyset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -52,44 +53,7 @@ trait RespondsWithJson
      */
     protected function listQuery(Request $request, array $filters = []): array
     {
-        $raw = (string) $request->server->get('QUERY_STRING', '');
-        $result = ['after_id' => null] + array_fill_keys(array_keys($filters), null);
-        if ($raw === '') {
-            return $result;
-        }
-        $reject = static fn (string $field, string $message) => throw ValidationException::withMessages([$field => $message]);
-        $seen = [];
-        foreach (explode('&', $raw) as $pair) {
-            [$name, $value] = array_pad(explode('=', $pair, 2), 2, '');
-            $name = urldecode($name);
-            $value = urldecode($value);
-            if (($name !== 'after_id' && ! array_key_exists($name, $filters)) || isset($seen[$name])) {
-                $reject('after_id', 'Supply only after_id and the documented filters, each once.');
-            }
-            $seen[$name] = true;
-            if ($name === 'after_id') {
-                $value = ltrim($value, '0');
-                if (preg_match('/\A[1-9][0-9]{0,18}\z/', $value) !== 1 || (strlen($value) === 19 && strcmp($value, '9223372036854775807') > 0)) {
-                    $reject('after_id', 'Supply one positive identifier within the bigint range.');
-                }
-                $result['after_id'] = (int) $value;
-
-                continue;
-            }
-            $rule = $filters[$name];
-            $valid = match (true) {
-                is_array($rule) => in_array($value, $rule, true),
-                $rule === 'id' => preg_match('/\A[1-9][0-9]{0,18}\z/', $value) === 1 && (strlen($value) < 19 || strcmp($value, '9223372036854775807') <= 0),
-                $rule === 'date' => preg_match('/\A(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $value) === 1 && checkdate((int) substr($value, 5, 2), (int) substr($value, 8, 2), (int) substr($value, 0, 4)),
-                default => trim($value) !== '' && mb_strlen($value) <= 100 && ! str_contains($value, "\0") && mb_check_encoding($value, 'UTF-8'),
-            };
-            if (! $valid) {
-                $reject($name, 'Supply a valid value for this filter.');
-            }
-            $result[$name] = $rule === 'text' ? trim($value) : $value;
-        }
-
-        return $result;
+        return Keyset::parse($request, $filters);
     }
 
     /**

@@ -82,7 +82,7 @@ class AcademicYearTest extends TestCase
     public function test_the_empty_year_list_returns_an_empty_data_array(): void
     {
         $this->actingAs($this->userWithPermissions(self::VIEW), 'web')->get(self::URI)
-            ->assertOk()->assertExactJson(['data' => []]);
+            ->assertOk()->assertExactJson(['data' => [], 'meta' => ['next_after_id' => null]]);
     }
 
     public function test_list_orders_by_start_date_descending_and_detail_exposes_only_the_contract_fields(): void

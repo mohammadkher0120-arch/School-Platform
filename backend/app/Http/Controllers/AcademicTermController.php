@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateAcademicTermRequest;
 use App\Models\AcademicTerm;
 use App\Models\AcademicYear;
 use App\Services\SchoolSettings;
+use App\Support\Keyset;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,12 +17,14 @@ use Illuminate\Validation\ValidationException;
 
 class AcademicTermController extends Controller
 {
-    public function index(string $year): JsonResponse
+    public function index(Request $request, string $year): JsonResponse
     {
         $parent = $this->findYear($year);
-        $terms = $this->yearTerms($parent)->orderBy('term_order')->orderBy('id')->get();
+        $query = $this->yearTerms($parent);
+        Keyset::apply($query, Keyset::parse($request)['after_id'], 'public.academic_terms', ['term_order' => 'asc']);
+        $records = $query->get();
 
-        return $this->termResponse($terms->map($this->termData(...))->all());
+        return response()->json(Keyset::page($records, $this->termData(...)), 200, ['Cache-Control' => 'no-store, private']);
     }
 
     public function show(string $year, string $term): JsonResponse

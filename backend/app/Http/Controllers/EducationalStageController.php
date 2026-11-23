@@ -5,16 +5,20 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreEducationalStageRequest;
 use App\Http\Requests\UpdateEducationalStageRequest;
 use App\Models\EducationalStage;
+use App\Support\Keyset;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class EducationalStageController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $stages = EducationalStage::query()->orderBy('display_order')->orderBy('id')->get();
+        $query = EducationalStage::query();
+        Keyset::apply($query, Keyset::parse($request)['after_id'], 'public.educational_stages', ['display_order' => 'asc']);
+        $records = $query->get();
 
-        return $this->stageResponse($stages->map($this->stageData(...))->all());
+        return response()->json(Keyset::page($records, $this->stageData(...)), 200, ['Cache-Control' => 'no-store, private']);
     }
 
     public function show(string $id): JsonResponse

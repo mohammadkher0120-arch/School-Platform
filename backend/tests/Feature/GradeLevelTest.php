@@ -107,7 +107,7 @@ class GradeLevelTest extends TestCase
     {
         $stage = $this->createStage();
         $this->actingAs($this->userWithPermissions(self::VIEW), 'web')->get($this->gradesUri($stage))
-            ->assertOk()->assertExactJson(['data' => []]);
+            ->assertOk()->assertExactJson(['data' => [], 'meta' => ['next_after_id' => null]]);
     }
 
     public function test_list_and_detail_are_scoped_ordered_and_readable_under_an_inactive_stage(): void
@@ -128,7 +128,7 @@ class GradeLevelTest extends TestCase
             'id' => $second, 'educational_stage_id' => $stage, 'code' => 'G-2', 'name_ar' => 'الثاني',
             'name_en' => 'Second', 'level_order' => 2, 'is_active' => true,
         ];
-        $this->getJson($path)->assertOk()->assertExactJson(['data' => [$firstData, $secondData]]);
+        $this->getJson($path)->assertOk()->assertExactJson(['data' => [$firstData, $secondData], 'meta' => ['next_after_id' => null]]);
         $this->getJson($path.'/'.$first)->assertOk()->assertExactJson(['data' => $firstData]);
     }
 

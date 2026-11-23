@@ -6,6 +6,7 @@ use App\Http\Requests\SetLockRequest;
 use App\Http\Requests\StoreAcademicYearRequest;
 use App\Http\Requests\UpdateAcademicYearRequest;
 use App\Models\AcademicYear;
+use App\Support\Keyset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,11 +14,13 @@ use Illuminate\Validation\ValidationException;
 
 class AcademicYearController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $years = AcademicYear::query()->orderByDesc('start_date')->orderByDesc('id')->get();
+        $query = AcademicYear::query();
+        Keyset::apply($query, Keyset::parse($request)['after_id'], 'public.academic_years', ['start_date' => 'desc']);
+        $records = $query->get();
 
-        return $this->yearResponse($years->map($this->yearData(...))->all());
+        return response()->json(Keyset::page($records, $this->yearData(...)), 200, ['Cache-Control' => 'no-store, private']);
     }
 
     public function show(string $id): JsonResponse

@@ -20,7 +20,7 @@ class UpgradeSchoolPermissionsCommand extends Command
     use VerifiesSchoolDatabase;
 
     protected $signature = 'school:upgrade-permissions
-                            {--to= : Target catalog version (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, or 19)}
+                            {--to= : Target catalog version (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, or 20)}
                             {--connection= : Explicitly select the pgsql connection}
                             {--expected-database= : Exact name of this school deployment database}';
 
@@ -52,6 +52,17 @@ class UpgradeSchoolPermissionsCommand extends Command
             'academic.calendar.lock', 'academic.timetables.view_own', 'academic.attendance.view_own',
             'academic.attendance.manage_own', 'academic.assessments.view_own', 'academic.assessments.manage_own',
             'academic.marks.view_own', 'academic.marks.manage_own',
+        ],
+        20 => [
+            'academic.enrollments.promote',
+            'academic.admissions.view',
+            'academic.admissions.manage',
+            'academic.staff.view',
+            'academic.staff.manage',
+            'academic.rooms.view',
+            'academic.rooms.manage',
+            'academic.holidays.view',
+            'academic.holidays.manage',
         ],
     ];
 

@@ -84,7 +84,7 @@ class AcademicTermTest extends TestCase
         $year = $this->createYear('Empty year', ['is_locked' => true]);
 
         $this->actingAs($this->userWithPermissions(self::VIEW), 'web')->get($this->termsUri($year))
-            ->assertOk()->assertExactJson(['data' => []]);
+            ->assertOk()->assertExactJson(['data' => [], 'meta' => ['next_after_id' => null]]);
     }
 
     public function test_list_is_scoped_and_ordered_and_detail_returns_only_contract_fields(): void

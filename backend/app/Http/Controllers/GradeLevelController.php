@@ -6,18 +6,22 @@ use App\Http\Requests\StoreGradeLevelRequest;
 use App\Http\Requests\UpdateGradeLevelRequest;
 use App\Models\EducationalStage;
 use App\Models\GradeLevel;
+use App\Support\Keyset;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class GradeLevelController extends Controller
 {
-    public function index(string $stage): JsonResponse
+    public function index(Request $request, string $stage): JsonResponse
     {
         $parent = $this->findStage($stage);
-        $grades = $this->stageGrades($parent)->orderBy('level_order')->orderBy('id')->get();
+        $query = $this->stageGrades($parent);
+        Keyset::apply($query, Keyset::parse($request)['after_id'], 'public.grade_levels', ['level_order' => 'asc']);
+        $records = $query->get();
 
-        return $this->gradeResponse($grades->map($this->gradeData(...))->all());
+        return response()->json(Keyset::page($records, $this->gradeData(...)), 200, ['Cache-Control' => 'no-store, private']);
     }
 
     public function show(string $stage, string $grade): JsonResponse

@@ -9,21 +9,25 @@ use App\Models\CurriculumSubject;
 use App\Models\EducationalStage;
 use App\Models\GradeLevel;
 use App\Models\Subject;
+use App\Support\Keyset;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class CurriculumSubjectController extends Controller
 {
-    public function index(string $year, string $grade): JsonResponse
+    public function index(Request $request, string $year, string $grade): JsonResponse
     {
         $yearId = $this->recordId($year);
         $gradeId = $this->recordId($grade);
         $this->findYear($yearId);
         $this->findGrade($gradeId);
-        $records = $this->assignments($yearId, $gradeId)->orderBy('id')->get();
+        $query = $this->assignments($yearId, $gradeId);
+        Keyset::apply($query, Keyset::parse($request)['after_id'], 'public.curriculum_subjects', ['id' => 'asc']);
+        $records = $query->get();
 
-        return $this->curriculumResponse($records->map($this->assignmentData(...))->all());
+        return response()->json(Keyset::page($records, $this->assignmentData(...)), 200, ['Cache-Control' => 'no-store, private']);
     }
 
     public function show(string $year, string $grade, string $assignment): JsonResponse
