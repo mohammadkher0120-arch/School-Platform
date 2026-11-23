@@ -31,7 +31,8 @@ abstract class StrictJsonRequest extends FormRequest
         abort_unless($mediaType === 'application/json', 415);
 
         $body = json_decode($this->getContent());
-        $data = $body instanceof stdClass ? get_object_vars($body) : null;
+        // An empty JSON array is the usual encoding of an empty object in PHP clients.
+        $data = $body instanceof stdClass ? get_object_vars($body) : ($body === [] && $this->allowsEmptyPayload() ? [] : null);
         $rootFields = array_unique(array_map(static fn (string $key): string => explode('.', $key)[0], array_keys($this->rules())));
         if ($data === null || (string) $this->server->get('QUERY_STRING', '') !== ''
             || ($data === [] && ! $this->allowsEmptyPayload()) || array_diff_key($data, array_flip($rootFields)) !== []) {

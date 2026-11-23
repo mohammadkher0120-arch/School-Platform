@@ -37,6 +37,36 @@ class StudentEnrollment extends Model
         return $this->belongsTo(ClassSection::class, 'class_section_id');
     }
 
+    public const TYPES = ['regular', 'new_admission', 'transfer_internal', 'transfer_external', 're_enrollment', 'repeater'];
+
+    /** Types an operator may choose. Internal transfers are created only by the section transfer action. */
+    public const MANUAL_TYPES = ['regular', 'new_admission', 'transfer_external', 're_enrollment', 'repeater'];
+
+    public const STATUSES = ['active', 'transferred', 'withdrawn', 'promoted', 'retained', 'graduated', 'suspended'];
+
+    public function toApi(bool $withNotes = false): array
+    {
+        return [
+            ...$this->publicFields(),
+            ...($withNotes ? ['notes' => $this->notes] : []),
+        ];
+    }
+
+    private function publicFields(): array
+    {
+        return [
+            'id' => (string) $this->getKey(),
+            'student_id' => (string) $this->student_id,
+            'academic_year_id' => (string) $this->academic_year_id,
+            'grade_level_id' => (string) $this->grade_level_id,
+            'class_section_id' => (string) $this->class_section_id,
+            'enrollment_date' => $this->enrollment_date->format('Y-m-d'),
+            'end_date' => $this->end_date?->format('Y-m-d'),
+            'enrollment_type' => $this->enrollment_type,
+            'status' => $this->status,
+        ];
+    }
+
     protected function casts(): array
     {
         return [

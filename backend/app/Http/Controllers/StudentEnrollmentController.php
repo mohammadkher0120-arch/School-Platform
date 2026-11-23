@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\RespondsWithJson;
 use App\Http\Requests\StoreStudentEnrollmentRequest;
 use App\Models\AcademicYear;
 use App\Models\ClassSection;
@@ -17,7 +18,12 @@ use RuntimeException;
 
 class StudentEnrollmentController extends Controller
 {
-    private const PAGE_SIZE = 50;
+    use RespondsWithJson;
+
+    public function handlesContentionGenerically(): bool
+    {
+        return false;
+    }
 
     public const DUPLICATE_MESSAGE = 'The student already has an enrollment in this academic year.';
 
@@ -29,10 +35,18 @@ class StudentEnrollmentController extends Controller
     public function index(Request $request, string $year): JsonResponse
     {
         $this->findYear($year);
-        $afterId = $this->afterId($request);
+        $filters = $this->listQuery($request, [
+            'status' => StudentEnrollment::STATUSES, 'enrollment_type' => StudentEnrollment::TYPES,
+            'class_section_id' => 'id', 'grade_level_id' => 'id', 'student_id' => 'id',
+        ]);
         $query = StudentEnrollment::query()->where('academic_year_id', $year)->orderBy('id')->limit(self::PAGE_SIZE + 1);
-        if ($afterId !== null) {
-            $query->where('id', '>', $afterId);
+        if ($filters['after_id'] !== null) {
+            $query->where('id', '>', $filters['after_id']);
+        }
+        foreach (['status', 'enrollment_type', 'class_section_id', 'grade_level_id', 'student_id'] as $column) {
+            if ($filters[$column] !== null) {
+                $query->where($column, $filters[$column]);
+            }
         }
 
         $records = $query->get(self::RESPONSE_FIELDS);
@@ -197,17 +211,7 @@ class StudentEnrollmentController extends Controller
 
     private function enrollmentData(StudentEnrollment $record): array
     {
-        return [
-            'id' => (string) $record->getKey(),
-            'student_id' => (string) $record->student_id,
-            'academic_year_id' => (string) $record->academic_year_id,
-            'grade_level_id' => (string) $record->grade_level_id,
-            'class_section_id' => (string) $record->class_section_id,
-            'enrollment_date' => $record->enrollment_date->format('Y-m-d'),
-            'end_date' => $record->end_date?->format('Y-m-d'),
-            'enrollment_type' => $record->enrollment_type,
-            'status' => $record->status,
-        ];
+        return $record->toApi();
     }
 
     private function enrollmentResponse(array $body, int $status = 200): JsonResponse

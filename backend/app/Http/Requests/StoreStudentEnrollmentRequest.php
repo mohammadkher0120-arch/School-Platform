@@ -24,7 +24,7 @@ class StoreStudentEnrollmentRequest extends FormRequest
             'student_id' => $identifier,
             'class_section_id' => $identifier,
             'enrollment_date' => ['bail', 'required', 'string', 'regex:/\A(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', 'date_format:Y-m-d'],
-            'enrollment_type' => ['bail', 'required', 'string', Rule::in(['regular', 'new_admission'])],
+            'enrollment_type' => ['bail', 'required', 'string', Rule::in(StudentEnrollment::MANUAL_TYPES)],
         ];
     }
 

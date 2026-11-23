@@ -187,7 +187,7 @@ class StudentEnrollmentTest extends TestCase
             ['student_id', 1], ['student_id', true], ['student_id', '9223372036854775808'], ['student_id', '0'],
             ['class_section_id', ['1']], ['class_section_id', '-1'], ['class_section_id', '1.0'], ['class_section_id', ' 1'],
             ['enrollment_date', 20261001], ['enrollment_date', '2027-02-29'], ['enrollment_date', '2026-9-01'],
-            ['enrollment_date', '0000-09-01'], ['enrollment_type', 'transfer_internal'], ['enrollment_type', 're_enrollment'],
+            ['enrollment_date', '0000-09-01'], ['enrollment_type', 'transfer_internal'], ['enrollment_type', 'unknown'],
             ['enrollment_type', 'regular '], ['enrollment_type', false],
         ] as [$field, $value]) {
             $this->postJson($path, [...$payload, $field => $value])->assertUnprocessable()->assertJsonValidationErrors($field)
@@ -397,7 +397,7 @@ class StudentEnrollmentTest extends TestCase
         $this->getJson($this->path($other))->assertOk()->assertExactJson(['data' => [], 'meta' => ['next_after_id' => null]]);
         foreach ([
             'after_id=0', 'after_id=-1', 'after_id=1.0', 'after_id=%201%20', 'after_id=', 'after_id=9223372036854775808',
-            'after_id=1&after_id=2', 'after_id=1&after%5Fid=2', 'after_id[]=1', 'student_id=1', 'after_id=1&sort=id',
+            'after_id=1&after_id=2', 'after_id=1&after%5Fid=2', 'after_id[]=1', 'after_id=1&sort=id',
         ] as $query) {
             $this->getJson($path.'?'.$query)->assertUnprocessable()->assertJsonValidationErrors('after_id')
                 ->assertHeader('Cache-Control', self::PRIVATE_CACHE);

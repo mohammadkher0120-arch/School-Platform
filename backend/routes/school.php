@@ -6,9 +6,11 @@ use App\Http\Controllers\AssessmentController;
 use App\Http\Controllers\ClassSectionController;
 use App\Http\Controllers\CurriculumSubjectController;
 use App\Http\Controllers\EducationalStageController;
+use App\Http\Controllers\EnrollmentLifecycleController;
 use App\Http\Controllers\GradeLevelController;
 use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\PermissionController;
+use App\Http\Controllers\PromotionController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SchoolLogoController;
 use App\Http\Controllers\SchoolProfileController;
@@ -90,6 +92,9 @@ Route::prefix('api/academic/years/{year}/terms/{term}')->where(['year' => '[0-9]
         });
     });
 
+Route::get('/api/academic/years/{year}/sections/{section}/roster', [EnrollmentLifecycleController::class, 'roster'])
+    ->whereNumber(['year', 'section'])->middleware(["can:has-permission,'academic.enrollments.view'", 'web']);
+
 Route::prefix('api/academic/years/{year}/sections')->where(['year' => '[0-9]+'])->controller(ClassSectionController::class)->group(function (): void {
     Route::middleware(["can:has-permission,'academic.sections.view'", 'web'])->group(function (): void {
         Route::get('/', 'index');
@@ -165,6 +170,15 @@ Route::prefix('api/academic/years/{year}/enrollments')->where(['year' => '[0-9]+
     });
 
     Route::post('/', 'store')->middleware(["can:has-permission,'academic.enrollments.manage'", 'web']);
+    Route::controller(EnrollmentLifecycleController::class)->group(function (): void {
+        Route::middleware(["can:has-permission,'academic.enrollments.manage'", 'web'])->group(function (): void {
+            Route::post('/{enrollment}/withdraw', 'withdraw')->whereNumber('enrollment');
+            Route::post('/{enrollment}/suspend', 'suspend')->whereNumber('enrollment');
+            Route::post('/{enrollment}/reinstate', 'reinstate')->whereNumber('enrollment');
+        });
+    });
+    Route::post('/promotions', [PromotionController::class, 'store'])
+        ->middleware(["can:has-permission,'academic.enrollments.promote'", 'web']);
     Route::post('/{enrollment}/transfer', [StudentSectionTransferController::class, 'store'])->whereNumber('enrollment')
         ->middleware(["can:has-permission,'academic.enrollments.manage'", 'web']);
 });
