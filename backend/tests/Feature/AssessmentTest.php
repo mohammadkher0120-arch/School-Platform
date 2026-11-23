@@ -16,7 +16,7 @@ class AssessmentTest extends PostgresSchemaInvariantTestCase
 
     private const MANAGE = 'academic.assessments.manage';
 
-    public function test_assessment_routes_require_session_permissions_admin_for_writes_and_csrf(): void
+    public function test_assessment_routes_require_session_permissions_and_csrf(): void
     {
         $context = $this->context();
         $path = $this->path($context);
@@ -27,7 +27,7 @@ class AssessmentTest extends PostgresSchemaInvariantTestCase
         $this->signIn('school_admin', self::VIEW);
         $this->getJson($path)->assertOk();
         $this->postJson($path, $payload)->assertForbidden();
-        $this->signIn('teacher', self::MANAGE);
+        $this->signIn('teacher', self::VIEW);
         $this->postJson($path, $payload)->assertForbidden();
         $this->patchJson($path.'/1', ['title' => 'Updated'])->assertForbidden();
 

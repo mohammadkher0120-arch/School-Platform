@@ -4,6 +4,7 @@ use App\Http\Controllers\AssessmentController;
 use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\StudentEnrollmentController;
 use App\Http\Controllers\StudentSectionTransferController;
+use App\Http\Middleware\AuthorizeSectionAccess;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\DeadlockException;
@@ -41,32 +42,14 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withCommands([
         __DIR__.'/../app/Console/Commands',
     ])
-    ->withMiddleware(function (Middleware $middleware) use ($isStudentProfileRequest, $isGuardianRequest, $isTeacherRequest): void {
-        $middleware->redirectGuestsTo(fn (Request $request) => $isStudentProfileRequest($request) || $isGuardianRequest($request) || $isTeacherRequest($request) || $request->is(
-            'api/auth/*',
-            'api/school/profile',
-            'api/school/settings',
-            'api/academic/years',
-            'api/academic/years/*',
-            'api/academic/stages',
-            'api/academic/stages/*',
-            'api/academic/subjects',
-            'api/academic/subjects/*',
-        ) ? null : route('login'));
+    ->withMiddleware(function (Middleware $middleware): void {
+        // The platform has no HTML login page. Guests always receive a 401 response.
+        $middleware->redirectGuestsTo(fn () => null);
+        $middleware->alias(['section.access' => AuthorizeSectionAccess::class]);
     })
     ->withExceptions(function (Exceptions $exceptions) use ($isStudentProfileRequest, $isEnrollmentRequest, $isGuardianRequest, $isTeacherRequest, $isSubjectRequest, $isCurriculumRequest, $isTeacherAssignmentRequest, $isTimetableRequest, $isAttendanceRequest, $isAssessmentRequest): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request): bool => $isStudentProfileRequest($request) || $isGuardianRequest($request) || $isTeacherRequest($request) || $request->is(
-                'api/auth/*',
-                'api/school/profile',
-                'api/school/settings',
-                'api/academic/years',
-                'api/academic/years/*',
-                'api/academic/stages',
-                'api/academic/stages/*',
-                'api/academic/subjects',
-                'api/academic/subjects/*',
-            ) || $request->expectsJson(),
+            fn (Request $request): bool => $request->is('api/*') || $request->expectsJson(),
         );
 
         $exceptions->report(function (Throwable $exception) use ($isStudentProfileRequest, $isEnrollmentRequest, $isGuardianRequest, $isTeacherRequest, $isSubjectRequest, $isCurriculumRequest, $isTeacherAssignmentRequest, $isTimetableRequest, $isAttendanceRequest, $isAssessmentRequest): ?bool {

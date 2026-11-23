@@ -13,8 +13,8 @@ class StudentMarkRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user('web')?->roles()->where('roles.name', 'school_admin')
-            ->where('roles.is_system', true)->useWritePdo()->exists() === true;
+        // Permissions and section scope are enforced by the section.access route middleware.
+        return true;
     }
 
     public function rules(): array

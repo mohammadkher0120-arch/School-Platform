@@ -20,7 +20,7 @@ class UpgradeSchoolPermissionsCommand extends Command
     use VerifiesSchoolDatabase;
 
     protected $signature = 'school:upgrade-permissions
-                            {--to= : Target catalog version (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, or 17)}
+                            {--to= : Target catalog version (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, or 19)}
                             {--connection= : Explicitly select the pgsql connection}
                             {--expected-database= : Exact name of this school deployment database}';
 
@@ -47,7 +47,16 @@ class UpgradeSchoolPermissionsCommand extends Command
         15 => ['academic.attendance.view', 'academic.attendance.manage'],
         16 => ['academic.assessments.view', 'academic.assessments.manage'],
         17 => ['academic.marks.view', 'academic.marks.manage'],
+        18 => ['admin.users.view', 'admin.users.manage', 'admin.roles.view', 'admin.roles.manage'],
+        19 => [
+            'academic.calendar.lock', 'academic.timetables.view_own', 'academic.attendance.view_own',
+            'academic.attendance.manage_own', 'academic.assessments.view_own', 'academic.assessments.manage_own',
+            'academic.marks.view_own', 'academic.marks.manage_own',
+        ],
     ];
+
+    /** Catalog versions whose permissions belong to a group other than "academic". */
+    private const CATALOG_GROUPS = [18 => 'admin'];
 
     private const TIMESTAMP_FORMAT = 'Y-m-d\TH:i:s.u\Z';
 
@@ -59,27 +68,13 @@ class UpgradeSchoolPermissionsCommand extends Command
             return $this->refuse('The permission upgrade requires interactive confirmation.');
         }
 
-        $version = match ($this->option('to')) {
-            '2' => 2,
-            '3' => 3,
-            '4' => 4,
-            '5' => 5,
-            '6' => 6,
-            '7' => 7,
-            '8' => 8,
-            '9' => 9,
-            '10' => 10,
-            '11' => 11,
-            '12' => 12,
-            '13' => 13,
-            '14' => 14,
-            '15' => 15,
-            '16' => 16,
-            '17' => 17,
-            default => null,
-        };
+        $requested = $this->option('to');
+        $version = is_string($requested) && preg_match('/\A[1-9][0-9]*\z/', $requested) === 1
+            && array_key_exists((int) $requested, self::UPGRADE_PERMISSIONS) ? (int) $requested : null;
         if ($version === null) {
-            return $this->refuse('Supply a supported target version with --to=2, --to=3, --to=4, --to=5, --to=6, --to=7, --to=8, --to=9, --to=10, --to=11, --to=12, --to=13, --to=14, --to=15, --to=16, or --to=17.');
+            $supported = array_map(fn (int $supported): string => "--to={$supported}", array_keys(self::UPGRADE_PERMISSIONS));
+
+            return $this->refuse('Supply a supported target version with '.implode(', ', array_slice($supported, 0, -1)).', or '.end($supported).'.');
         }
 
         $database = $this->option('expected-database');
@@ -221,7 +216,7 @@ class UpgradeSchoolPermissionsCommand extends Command
 
         foreach ([1 => $v1] + $catalogs as $version => $catalog) {
             if ($version > 1 && (! is_array($catalog) || ($catalog['source_version'] ?? null) !== $version - 1
-                || ($catalog['group'] ?? null) !== 'academic')) {
+                || ($catalog['group'] ?? null) !== (self::CATALOG_GROUPS[$version] ?? 'academic'))) {
                 return false;
             }
 

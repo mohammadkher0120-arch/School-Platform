@@ -225,4 +225,64 @@ return [
             ],
         ],
     ],
+    18 => [
+        'source_version' => 17,
+        'group' => 'admin',
+        'permissions' => [
+            'admin.users.view' => [
+                'display_name_ar' => 'عرض حسابات المستخدمين',
+                'display_name_en' => 'View user accounts',
+            ],
+            'admin.users.manage' => [
+                'display_name_ar' => 'إدارة حسابات المستخدمين',
+                'display_name_en' => 'Manage user accounts',
+            ],
+            'admin.roles.view' => [
+                'display_name_ar' => 'عرض الأدوار والصلاحيات',
+                'display_name_en' => 'View roles and permissions',
+            ],
+            'admin.roles.manage' => [
+                'display_name_ar' => 'إدارة الأدوار والصلاحيات',
+                'display_name_en' => 'Manage roles and permissions',
+            ],
+        ],
+    ],
+    19 => [
+        'source_version' => 18,
+        'group' => 'academic',
+        'permissions' => [
+            'academic.calendar.lock' => [
+                'display_name_ar' => 'قفل السنوات والفصول الدراسية',
+                'display_name_en' => 'Lock and unlock academic years and terms',
+            ],
+            'academic.timetables.view_own' => [
+                'display_name_ar' => 'عرض جداول الشعب المسندة إليه',
+                'display_name_en' => 'View timetables of assigned sections',
+            ],
+            'academic.attendance.view_own' => [
+                'display_name_ar' => 'عرض حضور الشعب المسندة إليه',
+                'display_name_en' => 'View attendance of assigned sections',
+            ],
+            'academic.attendance.manage_own' => [
+                'display_name_ar' => 'تسجيل حضور حصصه',
+                'display_name_en' => 'Record attendance for own lessons',
+            ],
+            'academic.assessments.view_own' => [
+                'display_name_ar' => 'عرض تقييمات الشعب والمواد المسندة إليه',
+                'display_name_en' => 'View assessments of assigned sections and subjects',
+            ],
+            'academic.assessments.manage_own' => [
+                'display_name_ar' => 'إدارة تقييمات الشعب والمواد المسندة إليه',
+                'display_name_en' => 'Manage assessments of assigned sections and subjects',
+            ],
+            'academic.marks.view_own' => [
+                'display_name_ar' => 'عرض درجات الشعب والمواد المسندة إليه',
+                'display_name_en' => 'View marks of assigned sections and subjects',
+            ],
+            'academic.marks.manage_own' => [
+                'display_name_ar' => 'إدارة درجات الشعب والمواد المسندة إليه',
+                'display_name_en' => 'Manage marks of assigned sections and subjects',
+            ],
+        ],
+    ],
 ];

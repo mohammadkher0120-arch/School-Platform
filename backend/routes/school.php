@@ -62,7 +62,7 @@ Route::prefix('api/academic/years/{year}/terms')->where(['year' => '[0-9]+'])->c
 
 Route::prefix('api/academic/years/{year}/terms/{term}')->where(['year' => '[0-9]+', 'term' => '[0-9]+'])
     ->controller(SchoolTimetableController::class)->group(function (): void {
-        Route::middleware(["can:has-permission,'academic.timetables.view'", 'web'])->group(function (): void {
+        Route::middleware(['section.access:timetables,view', 'web'])->group(function (): void {
             Route::get('/periods', 'periods');
             Route::get('/sections/{section}/timetable', 'timetable')->whereNumber('section');
         });
@@ -88,8 +88,8 @@ Route::prefix('api/academic/years/{year}/sections')->where(['year' => '[0-9]+'])
 
 Route::prefix('api/academic/years/{year}/terms/{term}/sections/{section}/attendance/{date}')
     ->whereNumber(['year', 'term', 'section'])->controller(StudentAttendanceController::class)->group(function (): void {
-        Route::get('/', 'index')->middleware(["can:has-permission,'academic.attendance.view'", 'web']);
-        Route::middleware(["can:has-permission,'academic.attendance.manage'", 'web'])->group(function (): void {
+        Route::get('/', 'index')->middleware(['section.access:attendance,view', 'web']);
+        Route::middleware(['section.access:attendance,manage', 'web'])->group(function (): void {
             Route::post('/lessons/{lesson}', 'store')->whereNumber('lesson');
             Route::patch('/records/{record}', 'update')->whereNumber('record');
         });
@@ -97,8 +97,8 @@ Route::prefix('api/academic/years/{year}/terms/{term}/sections/{section}/attenda
 
 Route::prefix('api/academic/years/{year}/terms/{term}/sections/{section}/assessments')
     ->whereNumber(['year', 'term', 'section'])->controller(AssessmentController::class)->group(function (): void {
-        Route::get('/', 'index')->middleware(["can:has-permission,'academic.assessments.view'", 'web']);
-        Route::middleware(["can:has-permission,'academic.assessments.manage'", 'web'])->group(function (): void {
+        Route::get('/', 'index')->middleware(['section.access:assessments,view', 'web']);
+        Route::middleware(['section.access:assessments,manage', 'web'])->group(function (): void {
             Route::post('/', 'store');
             Route::patch('/{assessment}', 'update')->whereNumber('assessment');
         });
@@ -106,11 +106,11 @@ Route::prefix('api/academic/years/{year}/terms/{term}/sections/{section}/assessm
 
 Route::prefix('api/academic/years/{year}/terms/{term}/sections/{section}/assessments/{assessment}/marks')
     ->whereNumber(['year', 'term', 'section', 'assessment'])->controller(StudentMarkController::class)->group(function (): void {
-        Route::middleware(["can:has-permission,'academic.marks.view'", 'web'])->group(function (): void {
+        Route::middleware(['section.access:marks,view', 'web'])->group(function (): void {
             Route::get('/', 'index');
             Route::get('/{mark}/corrections', 'corrections')->whereNumber('mark');
         });
-        Route::middleware(["can:has-permission,'academic.marks.manage'", 'web'])->group(function (): void {
+        Route::middleware(['section.access:marks,manage', 'web'])->group(function (): void {
             Route::post('/', 'store');
             Route::patch('/{mark}', 'update')->whereNumber('mark');
         });

@@ -153,7 +153,7 @@ class StudentMarkTest extends PostgresSchemaInvariantTestCase
         $this->assertDatabaseCount('student_mark_corrections', 0);
     }
 
-    public function test_marks_and_correction_history_require_permissions_and_writes_require_admin_and_csrf(): void
+    public function test_marks_and_correction_history_require_permissions_and_writes_require_csrf(): void
     {
         $path = $this->path($this->context());
         $batch = ['records' => [$this->grade(1, '1')]];
@@ -161,7 +161,7 @@ class StudentMarkTest extends PostgresSchemaInvariantTestCase
         $this->get($path)->assertUnauthorized();
         $this->getJson("$path/1/corrections")->assertUnauthorized();
         $this->postJson($path, $batch)->assertUnauthorized();
-        $this->signIn('teacher');
+        $this->signIn('teacher', manage: false);
         $this->postJson($path, $batch)->assertForbidden();
         $this->patchJson("$path/1", $correction)->assertForbidden();
         $this->signIn('observer', view: false, manage: false);
