@@ -202,8 +202,13 @@ Route::prefix('api/academic/students')->controller(StudentController::class)->gr
     Route::middleware(["can:has-permission,'academic.students.manage'", 'web'])->group(function (): void {
         Route::post('/', 'store');
         Route::patch('/{student}', 'update')->whereNumber('student');
+        Route::delete('/{student}', 'archive')->whereNumber('student');
+        Route::post('/{student}/restore', 'restore')->whereNumber('student');
     });
 });
+
+Route::get('/api/academic/students/{student}/guardians', [GuardianController::class, 'forStudent'])->whereNumber('student')
+    ->middleware(["can:has-permission,'academic.guardians.view'", 'web']);
 
 Route::prefix('api/academic/guardians')->controller(GuardianController::class)->group(function (): void {
     Route::middleware(["can:has-permission,'academic.guardians.view'", 'web'])->group(function (): void {
@@ -216,6 +221,9 @@ Route::prefix('api/academic/guardians')->controller(GuardianController::class)->
         Route::post('/', 'store');
         Route::patch('/{guardian}', 'update')->whereNumber('guardian');
         Route::post('/{guardian}/students', 'linkStudent')->whereNumber('guardian');
+        Route::patch('/{guardian}/students/{student}', 'updateLink')->whereNumber(['guardian', 'student']);
+        Route::put('/{guardian}/user', 'linkUser')->whereNumber('guardian');
+        Route::delete('/{guardian}/user', 'unlinkUser')->whereNumber('guardian');
     });
 });
 
@@ -228,6 +236,8 @@ Route::prefix('api/academic/teachers')->controller(TeacherController::class)->gr
     Route::middleware(["can:has-permission,'academic.teachers.manage'", 'web'])->group(function (): void {
         Route::post('/', 'store');
         Route::patch('/{teacher}', 'update')->whereNumber('teacher');
+        Route::put('/{teacher}/user', 'linkUser')->whereNumber('teacher');
+        Route::delete('/{teacher}/user', 'unlinkUser')->whereNumber('teacher');
     });
 });
 

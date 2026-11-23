@@ -9,10 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['name_ar', 'name_en', 'gender', 'birth_date', 'admission_date'])]
+#[Fillable(['name_ar', 'name_en', 'national_id', 'birth_place', 'nationality', 'gender', 'birth_date', 'admission_date', 'status'])]
 class Student extends Model
 {
     use SoftDeletes;
+
+    public const STATUSES = ['active', 'graduated', 'transferred_out', 'withdrawn', 'suspended'];
 
     protected $table = 'public.students';
 

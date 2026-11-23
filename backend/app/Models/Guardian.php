@@ -8,10 +8,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['name_ar', 'name_en', 'national_id', 'primary_phone', 'secondary_phone', 'email', 'occupation', 'address'])]
+#[Fillable(['name_ar', 'name_en', 'national_id', 'primary_phone', 'secondary_phone', 'email', 'occupation', 'address', 'is_active'])]
 class Guardian extends Model
 {
     use SoftDeletes;
+
+    public const RELATIONSHIP_TYPES = ['father', 'mother', 'legal_guardian', 'brother', 'sister', 'uncle', 'aunt', 'grandfather', 'grandmother', 'other'];
 
     public const LINK_COLUMNS = ['relationship_type', 'is_primary_contact', 'is_emergency_contact', 'has_custody', 'can_pickup', 'is_active'];
 

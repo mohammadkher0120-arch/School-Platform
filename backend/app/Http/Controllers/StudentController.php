@@ -2,40 +2,53 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\RespondsWithJson;
 use App\Http\Requests\StoreStudentRequest;
 use App\Http\Requests\UpdateStudentRequest;
 use App\Models\Student;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class StudentController extends Controller
 {
-    private const PAGE_SIZE = 50;
+    use RespondsWithJson;
+
+    /** Enrollment states that keep a student attached to a class section. */
+    private const OPEN_ENROLLMENTS = ['active', 'suspended'];
+
+    public function handlesContentionGenerically(): bool
+    {
+        return false;
+    }
 
     public function index(Request $request): JsonResponse
     {
-        $afterId = $this->afterId($request);
+        $filters = $this->listQuery($request, ['q' => 'text', 'status' => Student::STATUSES, 'archived' => ['only', 'with']]);
         $query = Student::query()->orderBy('id')->limit(self::PAGE_SIZE + 1);
-        if ($afterId !== null) {
-            $query->where('id', '>', $afterId);
+        if ($filters['archived'] === 'only') {
+            $query->onlyTrashed();
+        } elseif ($filters['archived'] === 'with') {
+            $query->withTrashed();
+        }
+        if ($filters['after_id'] !== null) {
+            $query->where('id', '>', $filters['after_id']);
+        }
+        if ($filters['status'] !== null) {
+            $query->where('status', $filters['status']);
+        }
+        if ($filters['q'] !== null) {
+            $pattern = $this->likePattern($filters['q']);
+            $query->where(fn ($match) => $match->where('student_number', 'ilike', $pattern)->orWhere('name_ar', 'ilike', $pattern)
+                ->orWhere('name_en', 'ilike', $pattern)->orWhere('national_id', 'ilike', $pattern));
         }
 
-        $students = $query->get(['id', 'student_number', 'name_ar', 'name_en', 'status']);
-        $page = $students->take(self::PAGE_SIZE);
-
-        return $this->profileResponse([
-            'data' => $page->map($this->summary(...))->all(),
-            'meta' => [
-                'next_after_id' => $students->count() > self::PAGE_SIZE ? (string) $page->last()->getKey() : null,
-            ],
-        ]);
+        return $this->page($query->get(['id', 'student_number', 'name_ar', 'name_en', 'status']), $this->summary(...));
     }
 
     public function show(string $student): JsonResponse
     {
-        return $this->profileResponse(['data' => $this->detail($this->findStudent($student))]);
+        return $this->respond($this->detail($this->findStudent($student)));
     }
 
     public function store(StoreStudentRequest $request): JsonResponse
@@ -49,7 +62,7 @@ class StudentController extends Controller
             return $student->refresh();
         });
 
-        return $this->profileResponse(['data' => $this->detail($student)], 201);
+        return $this->respond($this->detail($student), 201);
     }
 
     public function update(UpdateStudentRequest $request, string $student): JsonResponse
@@ -58,6 +71,9 @@ class StudentController extends Controller
         $record = DB::transaction(function () use ($student, $attributes): Student {
             $record = $this->findStudent($student, lock: true);
             $record->fill($attributes);
+            if ($record->isDirty('status') && $record->status !== 'active' && $this->hasOpenEnrollment($record)) {
+                $this->conflict('Withdraw or suspend the student enrollment before changing the student status.');
+            }
             if ($record->isDirty()) {
                 abort_unless($record->save(), 500);
             }
@@ -65,37 +81,52 @@ class StudentController extends Controller
             return $record;
         });
 
-        return $this->profileResponse(['data' => $this->detail($record)]);
+        return $this->respond($this->detail($record));
     }
 
-    private function afterId(Request $request): ?string
+    public function archive(string $student): JsonResponse
     {
-        $query = $request->query->all();
-        $raw = (string) $request->server->get('QUERY_STRING', '');
-        if ($query === [] && $raw === '') {
-            return null;
-        }
+        $record = DB::transaction(function () use ($student): Student {
+            $record = $this->findStudent($student, lock: true, withArchived: true);
+            if ($record->trashed()) {
+                $this->conflict('The student is already archived.');
+            }
+            if ($this->hasOpenEnrollment($record)) {
+                $this->conflict('The student has an open enrollment. Withdraw it before archiving the student.');
+            }
+            $record->delete();
 
-        [$key, $value] = array_pad(explode('=', $raw, 2), 2, '');
-        $value = ltrim(urldecode($value), '0');
-        if (array_keys($query) !== ['after_id'] || urldecode($key) !== 'after_id' || str_contains($raw, '&')
-            || ! $this->validId($value)) {
-            throw ValidationException::withMessages(['after_id' => 'Supply one positive student identifier within the bigint range.']);
-        }
+            return $record;
+        });
 
-        return $value;
+        return $this->respond($this->detail($record));
     }
 
-    private function validId(string $id): bool
+    public function restore(string $student): JsonResponse
     {
-        return preg_match('/\A[1-9][0-9]{0,18}\z/', $id) === 1
-            && (strlen($id) < 19 || strcmp($id, '9223372036854775807') <= 0);
+        $record = DB::transaction(function () use ($student): Student {
+            $record = $this->findStudent($student, lock: true, withArchived: true);
+            if (! $record->trashed()) {
+                $this->conflict('The student is not archived.');
+            }
+            $record->restore();
+
+            return $record;
+        });
+
+        return $this->respond($this->detail($record));
     }
 
-    private function findStudent(string $id, bool $lock = false): Student
+    private function hasOpenEnrollment(Student $student): bool
     {
-        abort_unless($this->validId($id), 404);
-        $query = Student::query();
+        return DB::table('public.student_enrollments')->where('student_id', $student->getKey())
+            ->whereIn('status', self::OPEN_ENROLLMENTS)->exists();
+    }
+
+    private function findStudent(string $id, bool $lock = false, bool $withArchived = false): Student
+    {
+        $this->identifier($id);
+        $query = $withArchived ? Student::withTrashed() : Student::query();
         if ($lock) {
             $query->lock('for no key update nowait');
         }
@@ -121,14 +152,13 @@ class StudentController extends Controller
     {
         return [
             ...$this->summary($student),
+            'national_id' => $student->national_id,
             'gender' => $student->gender,
             'birth_date' => $student->birth_date?->format('Y-m-d'),
+            'birth_place' => $student->birth_place,
+            'nationality' => $student->nationality,
             'admission_date' => $student->admission_date?->format('Y-m-d'),
+            'archived' => $student->trashed(),
         ];
-    }
-
-    private function profileResponse(array $body, int $status = 200): JsonResponse
-    {
-        return response()->json($body, $status, ['Cache-Control' => 'no-store, private']);
     }
 }

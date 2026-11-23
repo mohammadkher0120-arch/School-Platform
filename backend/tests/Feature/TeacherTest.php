@@ -67,7 +67,8 @@ class TeacherTest extends TestCase
 
         $path = self::PATH.'/'.$id;
         $this->get($path)->assertOk()->assertExactJson(['data' => [
-            ...$summary, 'specialization' => 'Mathematics', 'qualification' => 'Fixture degree',
+            ...$summary, 'national_id' => 'FIXTURE-NATIONAL-ID', 'user_id' => null,
+            'specialization' => 'Mathematics', 'qualification' => 'Fixture degree',
             'hire_date' => '2026-09-01', 'gender' => 'female', 'birth_date' => '1990-01-01',
         ]]);
 
@@ -140,7 +141,7 @@ class TeacherTest extends TestCase
             'employee_number', 'name_ar', 'national_id', 'specialization', 'qualification', 'hire_date', 'birth_date', 'gender',
         ]);
         $this->postJson(self::PATH, $profile + ['hire_date' => ' '])->assertUnprocessable()->assertJsonValidationErrors('hire_date');
-        foreach (['employee_number', 'national_id'] as $field) {
+        foreach (['employee_number', 'user_id'] as $field) {
             $this->patchJson(self::PATH.'/1', [$field => 'CHANGED'])->assertUnprocessable()->assertJsonValidationErrors('payload');
         }
         $this->assertDatabaseCount('teachers', 0);

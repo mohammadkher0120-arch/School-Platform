@@ -2,22 +2,25 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\RespondsWithJson;
+use App\Http\Requests\LinkUserRequest;
 use App\Http\Requests\StoreGuardianRequest;
 use App\Http\Requests\StoreGuardianStudentRequest;
 use App\Http\Requests\UpdateGuardianRequest;
+use App\Http\Requests\UpdateGuardianStudentRequest;
 use App\Models\Guardian;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class GuardianController extends Controller
 {
-    private const PAGE_SIZE = 50;
+    use RespondsWithJson;
 
     public const DUPLICATE_LINK = 'This guardian and student already have a relationship record.';
 
@@ -25,9 +28,18 @@ class GuardianController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        $filters = $this->listQuery($request, ['q' => 'text', 'is_active' => ['true', 'false']]);
         $query = Guardian::query()->orderBy('id')->limit(self::PAGE_SIZE + 1);
-        if (($afterId = $this->afterId($request)) !== null) {
-            $query->where('id', '>', $afterId);
+        if ($filters['after_id'] !== null) {
+            $query->where('id', '>', $filters['after_id']);
+        }
+        if ($filters['is_active'] !== null) {
+            $query->where('is_active', $filters['is_active'] === 'true');
+        }
+        if ($filters['q'] !== null) {
+            $pattern = $this->likePattern($filters['q']);
+            $query->where(fn ($match) => $match->where('name_ar', 'ilike', $pattern)->orWhere('name_en', 'ilike', $pattern)
+                ->orWhere('national_id', 'ilike', $pattern)->orWhere('primary_phone', 'ilike', $pattern)->orWhere('email', 'ilike', $pattern));
         }
 
         return $this->page($query->get(['id', 'name_ar', 'name_en', 'is_active']), $this->summary(...));
@@ -107,6 +119,8 @@ class GuardianController extends Controller
                 'relationship_type' => $attributes['relationship_type'],
                 'is_primary_contact' => $primary,
                 'is_emergency_contact' => $attributes['is_emergency_contact'] ?? false,
+                'has_custody' => $attributes['has_custody'] ?? false,
+                'can_pickup' => $attributes['can_pickup'] ?? false,
             ]);
 
             $link = $this->links()->find($id);
@@ -116,6 +130,87 @@ class GuardianController extends Controller
         });
 
         return $this->response(['data' => $this->relationshipData($link)], 201);
+    }
+
+    public function handlesContentionGenerically(): bool
+    {
+        return false;
+    }
+
+    public function updateLink(UpdateGuardianStudentRequest $request, string $guardian, string $student): JsonResponse
+    {
+        $attributes = $request->validated();
+        $this->identifier($guardian);
+        $this->identifier($student);
+        $link = DB::transaction(function () use ($attributes, $guardian, $student): object {
+            $current = $this->links()->where('guardian_id', $guardian)->where('student_id', $student)->lockForUpdate()->first();
+            abort_if($current === null, 404);
+            $next = [...(array) $current, ...$attributes];
+            if ($next['is_primary_contact'] && $next['is_active']
+                && $this->links()->where('student_id', $student)->where('id', '<>', $current->id)
+                    ->where('is_primary_contact', true)->where('is_active', true)->exists()) {
+                $this->conflict(self::PRIMARY_CONFLICT);
+            }
+            $this->links()->where('id', $current->id)->update([...$attributes, 'updated_at' => now()]);
+
+            return $this->links()->find($current->id);
+        });
+
+        return $this->response(['data' => $this->relationshipData($link)]);
+    }
+
+    public function forStudent(Request $request, string $student): JsonResponse
+    {
+        $filters = $this->listQuery($request);
+        $this->identifier($student);
+        abort_unless(Student::query()->whereKey($student)->exists(), 404);
+        $query = $this->links()->join('public.guardians', 'guardians.id', '=', 'guardian_student.guardian_id')
+            ->whereNull('guardians.deleted_at')->where('guardian_student.student_id', $student)
+            ->orderBy('guardian_student.id')->limit(self::PAGE_SIZE + 1);
+        if ($filters['after_id'] !== null) {
+            $query->where('guardian_student.id', '>', $filters['after_id']);
+        }
+
+        return $this->page($query->get([
+            'guardian_student.id', 'guardian_student.guardian_id', 'guardian_student.student_id', 'guardian_student.relationship_type',
+            'guardian_student.is_primary_contact', 'guardian_student.is_emergency_contact', 'guardian_student.has_custody',
+            'guardian_student.can_pickup', 'guardian_student.is_active', 'guardians.name_ar as guardian_name_ar',
+            'guardians.name_en as guardian_name_en', 'guardians.primary_phone as guardian_primary_phone',
+        ]), fn (object $link): array => [
+            ...$this->relationshipData($link),
+            'guardian' => ['name_ar' => $link->guardian_name_ar, 'name_en' => $link->guardian_name_en, 'primary_phone' => $link->guardian_primary_phone],
+        ]);
+    }
+
+    public function linkUser(LinkUserRequest $request, string $guardian): JsonResponse
+    {
+        $record = DB::transaction(function () use ($request, $guardian): Guardian {
+            $record = $this->findGuardian($guardian, 'for no key update nowait');
+            $user = User::query()->lockForUpdate()->find($request->validated('user_id'));
+            abort_if($user === null, 404);
+            if (! $user->is_active) {
+                $this->conflict('The user account is disabled.');
+            }
+            $record->user_id = $user->getKey();
+            $record->save();
+
+            return $record;
+        });
+
+        return $this->response(['data' => $this->detail($record)]);
+    }
+
+    public function unlinkUser(string $guardian): JsonResponse
+    {
+        $record = DB::transaction(function () use ($guardian): Guardian {
+            $record = $this->findGuardian($guardian, 'for no key update nowait');
+            $record->user_id = null;
+            $record->save();
+
+            return $record;
+        });
+
+        return $this->response(['data' => $this->detail($record)]);
     }
 
     private function findGuardian(string $id, ?string $lock = null): Guardian
@@ -154,16 +249,6 @@ class GuardianController extends Controller
         return $value;
     }
 
-    private function page(Collection $records, callable $data): JsonResponse
-    {
-        $page = $records->take(self::PAGE_SIZE);
-
-        return $this->response([
-            'data' => $page->map($data)->all(),
-            'meta' => ['next_after_id' => $records->count() > self::PAGE_SIZE ? (string) $page->last()->id : null],
-        ]);
-    }
-
     private function summary(Guardian $record): array
     {
         return [
@@ -183,6 +268,8 @@ class GuardianController extends Controller
             'email' => $record->email,
             'occupation' => $record->occupation,
             'address' => $record->address,
+            'national_id' => $record->national_id,
+            'user_id' => $record->user_id === null ? null : (string) $record->user_id,
         ];
     }
 

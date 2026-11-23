@@ -1,11 +1,14 @@
 <?php
 
+use App\Exceptions\DomainConflict;
 use App\Http\Controllers\AssessmentController;
+use App\Http\Controllers\Concerns\RespondsWithJson;
 use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\StudentEnrollmentController;
 use App\Http\Controllers\StudentSectionTransferController;
 use App\Http\Middleware\AuthorizeSectionAccess;
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Support\ConstraintConflicts;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\DeadlockException;
 use Illuminate\Foundation\Application;
@@ -51,6 +54,30 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request): bool => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->dontReport(DomainConflict::class);
+
+        // Registered first: domain conflicts and registered constraint violations answer on every route.
+        $exceptions->render(function (Throwable $exception, Request $request): ?JsonResponse {
+            if ($exception instanceof DomainConflict) {
+                return response()->json(['message' => $exception->getMessage()], 409, ['Cache-Control' => 'no-store, private']);
+            }
+            $database = ConstraintConflicts::pdo($exception);
+            if ($database === null) {
+                return null;
+            }
+            $message = ConstraintConflicts::message($database);
+            if ($message === null && ! in_array(ConstraintConflicts::state($database), ConstraintConflicts::CONTENTION_STATES, true)) {
+                return null;
+            }
+            $controller = $request->route()?->getController();
+            if ($message === null && ! ($controller !== null && in_array(RespondsWithJson::class, class_uses_recursive($controller), true)
+                && $controller->handlesContentionGenerically())) {
+                return null;
+            }
+
+            return response()->json(['message' => $message ?? 'The request conflicts with another change.'], 409, ['Cache-Control' => 'no-store, private']);
+        });
 
         $exceptions->report(function (Throwable $exception) use ($isStudentProfileRequest, $isEnrollmentRequest, $isGuardianRequest, $isTeacherRequest, $isSubjectRequest, $isCurriculumRequest, $isTeacherAssignmentRequest, $isTimetableRequest, $isAttendanceRequest, $isAssessmentRequest): ?bool {
             $request = app()->bound('request') ? app('request') : null;

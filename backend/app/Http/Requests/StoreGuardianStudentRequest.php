@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Guardian;
 use Closure;
+use Illuminate\Validation\Rule;
 
 class StoreGuardianStudentRequest extends GuardianJsonRequest
 {
@@ -15,9 +16,11 @@ class StoreGuardianStudentRequest extends GuardianJsonRequest
                     $fail('The student identifier must be a positive decimal string within the bigint range.');
                 }
             }],
-            'relationship_type' => ['bail', 'required', 'string', 'max:50'],
+            'relationship_type' => ['bail', 'required', 'string', Rule::in(Guardian::RELATIONSHIP_TYPES)],
             'is_primary_contact' => ['sometimes', 'bail', 'required', 'boolean:strict'],
             'is_emergency_contact' => ['sometimes', 'bail', 'required', 'boolean:strict'],
+            'has_custody' => ['sometimes', 'bail', 'required', 'boolean:strict'],
+            'can_pickup' => ['sometimes', 'bail', 'required', 'boolean:strict'],
         ];
     }
 }

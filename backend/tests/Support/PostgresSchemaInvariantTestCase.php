@@ -342,4 +342,36 @@ abstract class PostgresSchemaInvariantTestCase extends TestCase
             'updated_at' => now(),
         ], $overrides));
     }
+
+    protected function createTeacherAssignment(int $yearId, int $gradeId, int $sectionId, int $subjectId, int $teacherId, array $overrides = []): int
+    {
+        $start = (string) DB::table('academic_years')->where('id', $yearId)->value('start_date');
+
+        return (int) DB::table('teacher_class_assignments')->insertGetId(array_merge([
+            'academic_year_id' => $yearId, 'grade_level_id' => $gradeId, 'class_section_id' => $sectionId,
+            'subject_id' => $subjectId, 'teacher_id' => $teacherId, 'start_date' => $start,
+        ], $overrides));
+    }
+
+    protected function createSchoolPeriod(int $yearId, int $termId, int $number = 1, string $start = '08:00', string $end = '09:00'): int
+    {
+        return (int) DB::table('school_periods')->insertGetId([
+            'academic_year_id' => $yearId, 'academic_term_id' => $termId, 'period_number' => $number,
+            'start_time' => $start, 'end_time' => $end,
+        ]);
+    }
+
+    protected function createTimetableLesson(int $termId, int $assignmentId, int $periodId, int $weekday = 2, array $overrides = []): int
+    {
+        $term = DB::table('academic_terms')->find($termId);
+        $assignment = DB::table('teacher_class_assignments')->find($assignmentId);
+        $period = DB::table('school_periods')->find($periodId);
+
+        return (int) DB::table('weekly_timetable_entries')->insertGetId(array_merge([
+            'academic_year_id' => $term->academic_year_id, 'academic_term_id' => $termId, 'class_section_id' => $assignment->class_section_id,
+            'teacher_class_assignment_id' => $assignmentId, 'teacher_id' => $assignment->teacher_id, 'subject_id' => $assignment->subject_id,
+            'school_period_id' => $periodId, 'weekday' => $weekday, 'start_time' => $period->start_time, 'end_time' => $period->end_time,
+            'term_start_date' => $term->start_date, 'term_end_date' => $term->end_date,
+        ], $overrides));
+    }
 }

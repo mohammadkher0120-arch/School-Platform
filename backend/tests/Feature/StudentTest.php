@@ -193,7 +193,9 @@ class StudentTest extends TestCase
         $this->getJson(self::PATH)->assertOk()
             ->assertExactJson(['data' => [$summary], 'meta' => ['next_after_id' => null]]);
         $this->getJson(self::PATH.'/'.$id)->assertOk()->assertExactJson(['data' => [
-            ...$summary, 'gender' => 'female', 'birth_date' => '2016-02-29', 'admission_date' => '2026-09-01',
+            ...$summary, 'national_id' => 'Private identity', 'gender' => 'female', 'birth_date' => '2016-02-29',
+            'birth_place' => 'Private birthplace', 'nationality' => 'Private nationality', 'admission_date' => '2026-09-01',
+            'archived' => false,
         ]])->assertHeader('Cache-Control', self::PRIVATE_CACHE);
     }
 
@@ -217,7 +219,7 @@ class StudentTest extends TestCase
             'id' => $id, 'student_number' => '000aB', 'name_ar' => 'طالب اختبار', 'name_en' => 'Student',
             'status' => 'active', 'gender' => 'male', 'birth_date' => '2016-02-29', 'admission_date' => '2026-09-01',
         ];
-        $response->assertExactJson(['data' => $data]);
+        $response->assertExactJson(['data' => [...$data, 'national_id' => null, 'birth_place' => null, 'nationality' => null, 'archived' => false]]);
         $this->assertDatabaseHas('students', [
             ...$data, 'user_id' => null, 'national_id' => null, 'birth_place' => null, 'nationality' => null, 'deleted_at' => null,
         ]);
@@ -228,6 +230,7 @@ class StudentTest extends TestCase
         $optional->assertExactJson(['data' => [
             'id' => $optional->json('data.id'), 'student_number' => '00042', 'name_ar' => 'طالب اختبار',
             'name_en' => null, 'status' => 'active', 'gender' => null, 'birth_date' => null, 'admission_date' => null,
+            'national_id' => null, 'birth_place' => null, 'nationality' => null, 'archived' => false,
         ]]);
         $this->assertSame($before, $this->rows(...$protected));
         $this->assertDatabaseCount('students', 2);
@@ -286,16 +289,16 @@ class StudentTest extends TestCase
             $this->call('PATCH', $detail, [], [], [], $headers, $body)->assertUnprocessable()->assertJsonValidationErrors('payload');
         }
         foreach ([
-            'id', 'user_id', 'national_id', 'birth_place', 'nationality', 'status', 'created_at', 'updated_at',
+            'id', 'user_id', 'status', 'created_at', 'updated_at',
             'deleted_at', 'guardian_id', 'academic_year_id', 'grade_level_id', 'class_section_id', 'enrollment_id', 'unknown',
         ] as $field) {
             $this->postJson(self::PATH, $this->payload([$field => 'Fixture']))->assertUnprocessable()->assertJsonValidationErrors('payload');
-            $this->patchJson($detail, [$field => 'Fixture'])->assertUnprocessable()->assertJsonValidationErrors('payload');
+            $this->patchJson($detail, [$field => 'Fixture'])->assertUnprocessable()->assertJsonValidationErrors($field === 'status' ? 'status' : 'payload');
         }
         $this->patchJson($detail, ['student_number' => 'Changed'])->assertUnprocessable()->assertJsonValidationErrors('payload');
         $this->postJson(self::PATH.'?status=active', $this->payload())->assertUnprocessable()->assertJsonValidationErrors('payload');
         $this->patchJson($detail.'?status=active', ['name_ar' => 'مرفوض'])->assertUnprocessable()->assertJsonValidationErrors('payload');
-        $this->deleteJson($detail)->assertMethodNotAllowed()->assertHeader('Cache-Control', self::PRIVATE_CACHE);
+        $this->putJson($detail, [])->assertMethodNotAllowed()->assertHeader('Cache-Control', self::PRIVATE_CACHE);
         $this->assertEquals($before, $this->studentRow($id));
         $this->assertDatabaseCount('students', 1);
     }
@@ -374,10 +377,11 @@ class StudentTest extends TestCase
             'id' => $id, 'student_number' => 'Existing', 'name_ar' => 'اسم مصحح', 'name_en' => 'Original', 'status' => 'graduated',
             'gender' => 'female', 'birth_date' => '2016-02-29', 'admission_date' => '2025-09-01',
         ];
+        $extra = ['national_id' => 'Fixture identity', 'birth_place' => 'Fixture birthplace', 'nationality' => 'Fixture nationality', 'archived' => false];
         $this->patchJson($detail, ['name_ar' => ' اسم مصحح ', 'gender' => 'female'])->assertOk()
-            ->assertExactJson(['data' => $data])->assertHeader('Cache-Control', self::PRIVATE_CACHE);
+            ->assertExactJson(['data' => [...$data, ...$extra]])->assertHeader('Cache-Control', self::PRIVATE_CACHE);
         $nullable = ['name_en' => null, 'gender' => null, 'birth_date' => null, 'admission_date' => null];
-        $this->patchJson($detail, $nullable)->assertOk()->assertExactJson(['data' => [...$data, ...$nullable]]);
+        $this->patchJson($detail, $nullable)->assertOk()->assertExactJson(['data' => [...$data, ...$extra, ...$nullable]]);
         $this->assertDatabaseHas('students', [
             ...$data, ...$nullable, 'user_id' => $account->id, 'national_id' => 'Fixture identity',
             'birth_place' => 'Fixture birthplace', 'nationality' => 'Fixture nationality', 'deleted_at' => null,
@@ -455,7 +459,7 @@ class StudentTest extends TestCase
                 $injected = true;
                 DB::unprepared(<<<'SQL'
                     DO $$ BEGIN
-                        RAISE EXCEPTION 'duplicate key value violates unique constraint "students_national_id_unique"'
+                        RAISE EXCEPTION 'duplicate key value violates unique constraint "students_user_id_unique"'
                             USING ERRCODE = '23505', DETAIL = 'Private fixture value "students_student_number_unique"';
                     END $$;
                     SQL);

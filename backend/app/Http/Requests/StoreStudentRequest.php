@@ -18,6 +18,9 @@ class StoreStudentRequest extends FormRequest
             'student_number' => ['bail', 'required', 'string', 'max:50'],
             'name_ar' => ['bail', 'required', 'string', 'max:255'],
             'name_en' => ['bail', 'nullable', 'string', 'max:255'],
+            'national_id' => ['bail', 'nullable', 'string', 'max:50'],
+            'birth_place' => ['bail', 'nullable', 'string', 'max:150'],
+            'nationality' => ['bail', 'nullable', 'string', 'max:100'],
             'gender' => ['bail', 'nullable', 'string', Rule::in(['male', 'female'])],
             'birth_date' => $date,
             'admission_date' => $date,
@@ -35,7 +38,7 @@ class StoreStudentRequest extends FormRequest
             throw ValidationException::withMessages(['payload' => 'Supply an object containing only student profile fields.']);
         }
 
-        foreach (['student_number', 'name_ar', 'name_en'] as $field) {
+        foreach (['student_number', 'name_ar', 'name_en', 'national_id', 'birth_place', 'nationality'] as $field) {
             if (is_string($data[$field] ?? null)) {
                 if (str_contains($data[$field], "\0")) {
                     throw ValidationException::withMessages([$field => 'Null characters are not allowed.']);
@@ -48,7 +51,7 @@ class StoreStudentRequest extends FormRequest
         }
 
         // Blank strings skip Laravel's non-implicit rules. These fields can only be cleared with JSON null.
-        foreach (['gender', 'birth_date', 'admission_date'] as $field) {
+        foreach (['gender', 'birth_date', 'admission_date', 'national_id', 'birth_place', 'nationality'] as $field) {
             if (is_string($data[$field] ?? null) && trim($data[$field]) === '') {
                 throw ValidationException::withMessages([$field => 'Supply a valid value or null.']);
             }

@@ -84,6 +84,7 @@ class GuardianTest extends TestCase
         $this->get(self::PATH.'/'.$id)->assertOk()->assertHeader('Cache-Control', self::PRIVATE_CACHE)->assertExactJson(['data' => [
             ...$summary, 'primary_phone' => $payload['primary_phone'], 'secondary_phone' => null,
             'email' => null, 'occupation' => 'Fixture occupation', 'address' => $payload['address'],
+            'national_id' => $payload['national_id'], 'user_id' => null,
         ]]);
         $this->getJson(self::PATH)->assertOk()->assertJsonPath('data.0', $summary);
     }
@@ -107,7 +108,7 @@ class GuardianTest extends TestCase
 
         $link = self::PATH.'/1/students';
         $data = ['student_id' => '2', 'relationship_type' => 'mother'];
-        foreach (['has_custody', 'can_pickup', 'is_active', 'guardian_id'] as $field) {
+        foreach (['is_active', 'guardian_id'] as $field) {
             $this->postJson($link, [...$data, $field => true])->assertUnprocessable()->assertJsonValidationErrors('payload');
         }
         $this->postJson($link, [...$data, 'student_id' => 2, 'is_primary_contact' => '1', 'is_emergency_contact' => ''])
@@ -259,7 +260,7 @@ class GuardianTest extends TestCase
             if (! $injected && str_starts_with($sql, 'insert into "public"."guardian_student"')) {
                 $injected = true;
                 DB::table('public.guardian_student')->insert([
-                    'guardian_id' => $other, 'student_id' => $student, 'relationship_type' => 'Fixture relation', 'is_primary_contact' => true,
+                    'guardian_id' => $other, 'student_id' => $student, 'relationship_type' => 'father', 'is_primary_contact' => true,
                 ]);
             }
         });

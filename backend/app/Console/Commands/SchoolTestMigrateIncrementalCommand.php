@@ -202,6 +202,15 @@ class SchoolTestMigrateIncrementalCommand extends Command
                 'idx_sst_transferred_by',
             ],
         ],
+        'guardian-relationship-v1' => [
+            'files' => ['2026_11_24_000001_constrain_guardian_relationship_types.php'],
+            'tables' => [],
+            'extensions' => [],
+            'alter' => ['guardian_student'],
+            'prerequisites' => [],
+            'constraints' => ['guardian_student.chk_guardian_student_relationship' => 'c'],
+            'indexes' => [],
+        ],
     ];
 
     public function handle(Migrator $migrator): int

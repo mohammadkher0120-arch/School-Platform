@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['name_ar', 'name_en', 'specialization', 'qualification', 'hire_date', 'gender', 'birth_date'])]
+#[Fillable(['name_ar', 'name_en', 'specialization', 'qualification', 'hire_date', 'gender', 'birth_date', 'national_id', 'is_active'])]
 class Teacher extends Model
 {
     use SoftDeletes;
