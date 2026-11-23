@@ -131,6 +131,35 @@ class StudentAttendanceTest extends PostgresSchemaInvariantTestCase
             ->assertJsonPath('data.0.start_time', '08:00')->assertJsonPath('data.0.records.0.status', 'excused');
     }
 
+    public function test_correction_history_is_append_only_and_sessions_must_match_their_timetable_lesson(): void
+    {
+        $context = $this->fixture();
+        [$student] = $this->enroll($context);
+        $lesson = $this->lesson($context);
+        $this->actingAs($this->userWithPermissions(self::VIEW, self::MANAGE), 'web');
+        $path = $this->path($context, '2026-09-08');
+        $record = $this->postJson($path.'/lessons/'.$lesson, $this->records($student))->assertCreated()->json('data.records.0.id');
+        $this->patchJson($path.'/records/'.$record, ['status' => 'late'])->assertOk();
+
+        $this->assertTriggerViolation(fn () => DB::table('student_attendance_corrections')->update(['new_status' => 'absent']));
+        $this->assertTriggerViolation(fn () => DB::table('student_attendance_corrections')->delete());
+        $this->assertTriggerViolation(fn () => DB::statement('TRUNCATE TABLE student_attendance_corrections'));
+
+        $session = (array) DB::table('attendance_sessions')->first();
+        unset($session['id']);
+        $session['attendance_date'] = '2026-09-15';
+        $this->assertForeignKeyViolation(
+            fn () => DB::table('attendance_sessions')->insert([...$session, 'teacher_id' => $this->createTeacher()]),
+            'fk_attendance_session_lesson',
+        );
+        $this->assertForeignKeyViolation(
+            fn () => DB::table('attendance_sessions')->insert([...$session, 'start_time' => '08:05']),
+            'fk_attendance_session_lesson',
+        );
+        DB::table('attendance_sessions')->insert($session);
+        $this->assertDatabaseCount('attendance_sessions', 2);
+    }
+
     private function fixture(): array
     {
         $year = $this->createAcademicYear();

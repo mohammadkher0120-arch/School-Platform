@@ -2,6 +2,8 @@
 
 namespace Tests\Support;
 
+use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\AssertionFailedError;
 use Tests\TestCase;
@@ -9,6 +11,8 @@ use Throwable;
 
 abstract class PostgresSchemaInvariantTestCase extends TestCase
 {
+    private int $createdAcademicYears = 0;
+
     /**
      * Set up each test within an isolated transaction.
      */
@@ -46,12 +50,6 @@ abstract class PostgresSchemaInvariantTestCase extends TestCase
      * In PostgreSQL, when an error occurs inside a transaction block, the transaction
      * enters an aborted state. Executing ROLLBACK TO SAVEPOINT recovers from the error
      * and restores the transaction to a healthy state for any subsequent operations.
-     *
-     * @param  callable  $callback
-     * @param  string  $expectedSqlState
-     * @param  string|null  $expectedMessageSubstring
-     * @param  string|null  $constraintName
-     * @return void
      */
     protected function assertThrowsSqlState(
         callable $callback,
@@ -59,7 +57,7 @@ abstract class PostgresSchemaInvariantTestCase extends TestCase
         ?string $expectedMessageSubstring = null,
         ?string $constraintName = null
     ): void {
-        $savepointName = 'sp_' . bin2hex(random_bytes(8));
+        $savepointName = 'sp_'.bin2hex(random_bytes(8));
         DB::statement("SAVEPOINT {$savepointName}");
 
         try {
@@ -75,12 +73,12 @@ abstract class PostgresSchemaInvariantTestCase extends TestCase
                 DB::statement("ROLLBACK TO SAVEPOINT {$savepointName}");
                 DB::statement("RELEASE SAVEPOINT {$savepointName}");
             } catch (Throwable $rollbackError) {
-                $this->fail("Failed to rollback/release savepoint [{$savepointName}]: " . $rollbackError->getMessage());
+                $this->fail("Failed to rollback/release savepoint [{$savepointName}]: ".$rollbackError->getMessage());
             }
 
             // Extract SQLSTATE code
             $actualSqlState = null;
-            if ($e instanceof \Illuminate\Database\QueryException && isset($e->errorInfo[0])) {
+            if ($e instanceof QueryException && isset($e->errorInfo[0])) {
                 $actualSqlState = (string) $e->errorInfo[0];
             } elseif ($e instanceof \PDOException && isset($e->errorInfo[0])) {
                 $actualSqlState = (string) $e->errorInfo[0];
@@ -92,7 +90,7 @@ abstract class PostgresSchemaInvariantTestCase extends TestCase
                 $expectedSqlState,
                 $actualSqlState,
                 sprintf(
-                    "Expected SQLSTATE [%s] but received [%s]. Full exception message: %s",
+                    'Expected SQLSTATE [%s] but received [%s]. Full exception message: %s',
                     $expectedSqlState,
                     $actualSqlState,
                     $e->getMessage()
@@ -103,7 +101,7 @@ abstract class PostgresSchemaInvariantTestCase extends TestCase
                 $this->assertStringContainsString(
                     $expectedMessageSubstring,
                     $e->getMessage(),
-                    sprintf("Exception message does not contain expected substring [%s].", $expectedMessageSubstring)
+                    sprintf('Exception message does not contain expected substring [%s].', $expectedMessageSubstring)
                 );
             }
 
@@ -111,7 +109,7 @@ abstract class PostgresSchemaInvariantTestCase extends TestCase
                 $this->assertStringContainsString(
                     $constraintName,
                     $e->getMessage(),
-                    sprintf("Exception message does not contain expected constraint name [%s].", $constraintName)
+                    sprintf('Exception message does not contain expected constraint name [%s].', $constraintName)
                 );
             }
         }
@@ -160,10 +158,13 @@ abstract class PostgresSchemaInvariantTestCase extends TestCase
     {
         $uniqueSuffix = bin2hex(random_bytes(4));
 
+        // The first year of a test keeps the base dates. Later years shift by whole years so calendars never overlap.
+        $shift = $this->createdAcademicYears++;
+
         return (int) DB::table('academic_years')->insertGetId(array_merge([
-            'name' => 'AY-' . $uniqueSuffix,
-            'start_date' => '2026-09-01',
-            'end_date' => '2027-06-30',
+            'name' => 'AY-'.$uniqueSuffix,
+            'start_date' => (2026 + $shift).'-09-01',
+            'end_date' => (2027 + $shift).'-06-30',
             'is_current' => false,
             'is_locked' => false,
             'created_at' => now(),
@@ -175,13 +176,19 @@ abstract class PostgresSchemaInvariantTestCase extends TestCase
     {
         $uniqueSuffix = bin2hex(random_bytes(4));
 
+        // Default terms are laid out by order inside the year so that terms of one year never overlap.
+        $order = (int) ($overrides['term_order'] ?? 1);
+        $yearStart = CarbonImmutable::parse((string) DB::table('academic_years')->where('id', $academicYearId)->value('start_date'));
+        $start = $order === 1 ? $yearStart : $yearStart->addDays(137 + ($order - 2) * 30);
+        $end = $order === 1 ? $yearStart->addDays(136) : $start->addDays(29);
+
         return (int) DB::table('academic_terms')->insertGetId(array_merge([
             'academic_year_id' => $academicYearId,
-            'name_ar' => 'الفصل ' . $uniqueSuffix,
-            'name_en' => 'Term ' . $uniqueSuffix,
+            'name_ar' => 'الفصل '.$uniqueSuffix,
+            'name_en' => 'Term '.$uniqueSuffix,
             'term_order' => 1,
-            'start_date' => '2026-09-01',
-            'end_date' => '2027-01-15',
+            'start_date' => $start->toDateString(),
+            'end_date' => $end->toDateString(),
             'is_current' => false,
             'is_locked' => false,
             'created_at' => now(),
@@ -194,8 +201,8 @@ abstract class PostgresSchemaInvariantTestCase extends TestCase
         $uniqueSuffix = bin2hex(random_bytes(4));
 
         return (int) DB::table('educational_stages')->insertGetId(array_merge([
-            'code' => 'STAGE_' . $uniqueSuffix,
-            'name_ar' => 'المرحلة ' . $uniqueSuffix,
+            'code' => 'STAGE_'.$uniqueSuffix,
+            'name_ar' => 'المرحلة '.$uniqueSuffix,
             'display_order' => 1,
             'is_active' => true,
             'created_at' => now(),
@@ -209,8 +216,8 @@ abstract class PostgresSchemaInvariantTestCase extends TestCase
 
         return (int) DB::table('grade_levels')->insertGetId(array_merge([
             'educational_stage_id' => $stageId,
-            'code' => 'GRADE_' . $uniqueSuffix,
-            'name_ar' => 'الصف ' . $uniqueSuffix,
+            'code' => 'GRADE_'.$uniqueSuffix,
+            'name_ar' => 'الصف '.$uniqueSuffix,
             'level_order' => 1,
             'is_active' => true,
             'created_at' => now(),
@@ -225,8 +232,8 @@ abstract class PostgresSchemaInvariantTestCase extends TestCase
         return (int) DB::table('class_sections')->insertGetId(array_merge([
             'academic_year_id' => $academicYearId,
             'grade_level_id' => $gradeLevelId,
-            'section_code' => 'SEC_' . $uniqueSuffix,
-            'name_ar' => 'الشعبة ' . $uniqueSuffix,
+            'section_code' => 'SEC_'.$uniqueSuffix,
+            'name_ar' => 'الشعبة '.$uniqueSuffix,
             'capacity' => 30,
             'gender' => 'mixed',
             'is_active' => true,
@@ -240,8 +247,8 @@ abstract class PostgresSchemaInvariantTestCase extends TestCase
         $uniqueSuffix = bin2hex(random_bytes(4));
 
         return (int) DB::table('subjects')->insertGetId(array_merge([
-            'code' => 'SUB_' . $uniqueSuffix,
-            'name_ar' => 'مادة ' . $uniqueSuffix,
+            'code' => 'SUB_'.$uniqueSuffix,
+            'name_ar' => 'مادة '.$uniqueSuffix,
             'is_active' => true,
             'created_at' => now(),
             'updated_at' => now(),
@@ -266,8 +273,8 @@ abstract class PostgresSchemaInvariantTestCase extends TestCase
         $uniqueSuffix = bin2hex(random_bytes(4));
 
         return (int) DB::table('users')->insertGetId(array_merge([
-            'name' => 'User ' . $uniqueSuffix,
-            'email' => 'user_' . $uniqueSuffix . '@school.test',
+            'name' => 'User '.$uniqueSuffix,
+            'email' => 'user_'.$uniqueSuffix.'@school.test',
             'password' => bcrypt('password123'),
             'created_at' => now(),
             'updated_at' => now(),
@@ -280,9 +287,9 @@ abstract class PostgresSchemaInvariantTestCase extends TestCase
 
         return (int) DB::table('teachers')->insertGetId(array_merge([
             'user_id' => $userId,
-            'employee_number' => 'EMP_' . $uniqueSuffix,
-            'name_ar' => 'معلم ' . $uniqueSuffix,
-            'national_id' => 'NAT_' . $uniqueSuffix,
+            'employee_number' => 'EMP_'.$uniqueSuffix,
+            'name_ar' => 'معلم '.$uniqueSuffix,
+            'national_id' => 'NAT_'.$uniqueSuffix,
             'gender' => 'male',
             'is_active' => true,
             'created_at' => now(),
@@ -296,9 +303,9 @@ abstract class PostgresSchemaInvariantTestCase extends TestCase
 
         return (int) DB::table('students')->insertGetId(array_merge([
             'user_id' => $userId,
-            'student_number' => 'STU_' . $uniqueSuffix,
-            'name_ar' => 'طالب ' . $uniqueSuffix,
-            'national_id' => 'NAT_' . $uniqueSuffix,
+            'student_number' => 'STU_'.$uniqueSuffix,
+            'name_ar' => 'طالب '.$uniqueSuffix,
+            'national_id' => 'NAT_'.$uniqueSuffix,
             'gender' => 'male',
             'status' => 'active',
             'created_at' => now(),
@@ -312,8 +319,8 @@ abstract class PostgresSchemaInvariantTestCase extends TestCase
 
         return (int) DB::table('guardians')->insertGetId(array_merge([
             'user_id' => $userId,
-            'name_ar' => 'ولي أمر ' . $uniqueSuffix,
-            'national_id' => 'NAT_' . $uniqueSuffix,
+            'name_ar' => 'ولي أمر '.$uniqueSuffix,
+            'national_id' => 'NAT_'.$uniqueSuffix,
             'is_active' => true,
             'created_at' => now(),
             'updated_at' => now(),

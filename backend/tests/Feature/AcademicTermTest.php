@@ -28,6 +28,8 @@ class AcademicTermTest extends TestCase
 
     private const DATES = ['start_date' => '2026-09-01', 'end_date' => '2026-12-20'];
 
+    private int $fixtureYears = 0;
+
     public function test_guest_requests_return_json_unauthorized_for_all_routes(): void
     {
         $this->enforceCsrf();
@@ -134,7 +136,7 @@ class AcademicTermTest extends TestCase
             'id' => $id, 'academic_year_id' => $year, 'name_ar' => 'الفصل الأول', 'name_en' => null,
             'term_order' => 1, ...self::DATES, 'is_current' => false, 'is_locked' => false,
         ]]);
-        $this->postJson($path, $this->payload(['term_order' => 32767, 'name_en' => ' Second term ']))
+        $this->postJson($path, $this->payload(['term_order' => 32767, 'name_en' => ' Second term ', 'start_date' => '2027-01-05', 'end_date' => '2027-03-20']))
             ->assertCreated()->assertJsonPath('data.term_order', 32767)->assertJsonPath('data.name_en', 'Second term');
         $this->assertDatabaseCount('academic_terms', 2);
         foreach (['class_sections', 'curriculum_subjects', 'teacher_class_assignments'] as $table) {
@@ -191,8 +193,27 @@ class AcademicTermTest extends TestCase
         $this->postJson($path, $this->payload())->assertConflict()->assertExactJson($conflict);
         $this->patchJson($path.'/'.$term, ['term_order' => 1])->assertConflict()->assertExactJson($conflict);
         $this->assertSame(2, $this->termRow($term)->term_order);
-        $this->postJson($this->termsUri($other), $this->payload())->assertCreated()->assertJsonPath('data.term_order', 1);
+        $this->postJson($this->termsUri($other), $this->payload(['start_date' => '2027-09-01', 'end_date' => '2027-12-20']))
+            ->assertCreated()->assertJsonPath('data.term_order', 1);
         $this->assertDatabaseCount('academic_terms', 3);
+    }
+
+    public function test_terms_of_one_year_cannot_overlap_but_other_years_and_adjacent_dates_are_allowed(): void
+    {
+        $year = $this->createYear('Year');
+        $first = $this->createTerm($year, 1);
+        $second = $this->createTerm($year, 2);
+        $this->actingAs($this->userWithPermissions(self::MANAGE), 'web');
+        $path = $this->termsUri($year);
+        $conflict = ['message' => 'The academic term dates overlap another term in this year.'];
+
+        $this->postJson($path, $this->payload(['term_order' => 3, 'start_date' => '2026-12-20', 'end_date' => '2027-01-10']))
+            ->assertConflict()->assertExactJson($conflict);
+        $this->patchJson($path.'/'.$second, ['start_date' => '2026-12-01'])->assertConflict()->assertExactJson($conflict);
+        $this->postJson($path, $this->payload(['term_order' => 3, 'start_date' => '2026-12-21', 'end_date' => '2027-01-04']))
+            ->assertCreated();
+        $this->assertDatabaseCount('academic_terms', 3);
+        $this->assertSame('2026-12-20', $this->termRow($first)->end_date);
     }
 
     public function test_unknown_and_system_managed_fields_cannot_be_written(): void
@@ -442,7 +463,7 @@ class AcademicTermTest extends TestCase
         $session->flush();
         Auth::forgetGuards();
         $headers = ['X-CSRF-TOKEN' => $token];
-        $this->postJson($path, $this->payload(['term_order' => 2]), $headers)->assertCreated();
+        $this->postJson($path, $this->payload(['term_order' => 2, 'start_date' => '2027-01-05', 'end_date' => '2027-03-20']), $headers)->assertCreated();
         $this->patchJson($path.'/'.$term, ['name_ar' => 'مسموح'], $headers)->assertOk();
         $this->put($path.'/'.$term.'/current', [], $headers)->assertOk()->assertJsonPath('data.is_current', true);
     }
@@ -477,15 +498,26 @@ class AcademicTermTest extends TestCase
 
     private function createYear(string $name, array $attributes = []): int
     {
+        // The first fixture year uses the base dates. Each later one moves forward a year so calendars never overlap.
+        $shift = $this->fixtureYears++;
+
         return DB::table('academic_years')->insertGetId([
-            'name' => $name, 'start_date' => '2026-09-01', 'end_date' => '2027-06-30', ...$attributes,
+            'name' => $name, 'start_date' => (2026 + $shift).'-09-01', 'end_date' => (2027 + $shift).'-06-30', ...$attributes,
         ]);
     }
 
     private function createTerm(int $year, int $order, array $attributes = []): int
     {
+        // Terms of one year are laid out one after another by order, relative to the year's own start.
+        $shift = (int) substr((string) DB::table('academic_years')->where('id', $year)->value('start_date'), 0, 4) - 2026;
+        $windows = [
+            1 => ['09-01', '12-20', 0], 2 => ['01-05', '03-20', 1], 3 => ['04-01', '06-20', 1], 4 => ['06-21', '06-25', 1],
+        ];
+        [$start, $end, $yearOffset] = $windows[$order] ?? ['06-26', '06-29', 1];
+
         return DB::table('academic_terms')->insertGetId([
-            'academic_year_id' => $year, 'name_ar' => 'الفصل '.$order, 'term_order' => $order, ...self::DATES,
+            'academic_year_id' => $year, 'name_ar' => 'الفصل '.$order, 'term_order' => $order,
+            'start_date' => (2026 + $shift + $yearOffset).'-'.$start, 'end_date' => (2026 + $shift + $yearOffset).'-'.$end,
             'updated_at' => '2025-01-01 00:00:00+00', ...$attributes,
         ]);
     }

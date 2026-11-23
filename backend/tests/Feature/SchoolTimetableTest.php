@@ -61,10 +61,9 @@ class SchoolTimetableTest extends PostgresSchemaInvariantTestCase
         $this->getJson($path)->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.period_number', 1);
     }
 
-    public function test_database_rejects_section_and_teacher_conflicts_including_overlapping_terms(): void
+    public function test_database_rejects_section_and_teacher_conflicts_but_allows_the_same_slot_in_a_later_term(): void
     {
         [$year, $term, $grade, $subject, $section, $teacher] = $this->timetableFixture();
-        $overlap = $this->createAcademicTerm($year, ['term_order' => 2, 'start_date' => '2027-01-01', 'end_date' => '2027-03-01']);
         $later = $this->createAcademicTerm($year, ['term_order' => 3, 'start_date' => '2027-04-01', 'end_date' => '2027-06-30']);
         $otherSection = $this->createClassSection($year, $grade);
         $assignment = $this->assignment($year, $grade, $section, $subject, $teacher);
@@ -72,13 +71,12 @@ class SchoolTimetableTest extends PostgresSchemaInvariantTestCase
         $otherTeacher = $this->assignment($year, $grade, $section, $subject, $this->createTeacher());
         $this->actingAs($this->userWithPermissions(self::MANAGE), 'web');
         $period = $this->period($year, $term);
-        $overlapPeriod = $this->period($year, $overlap, '08:30', '09:30');
         $laterPeriod = $this->period($year, $later);
         $path = $this->lessonPath($year, $term, $section);
         $this->postJson($path, $this->lesson($period, $assignment))->assertCreated();
         $message = ['message' => 'The lesson overlaps another lesson for this section or teacher.'];
         $this->postJson($path, $this->lesson($period, $otherTeacher))->assertConflict()->assertExactJson($message);
-        $this->postJson($this->lessonPath($year, $overlap, $otherSection), $this->lesson($overlapPeriod, $otherAssignment))
+        $this->postJson($this->lessonPath($year, $term, $otherSection), $this->lesson($period, $otherAssignment))
             ->assertConflict()->assertExactJson($message);
         $this->postJson($this->lessonPath($year, $later, $otherSection), $this->lesson($laterPeriod, $otherAssignment))->assertCreated();
         $this->assertDatabaseCount('weekly_timetable_entries', 2);

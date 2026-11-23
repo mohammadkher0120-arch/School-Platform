@@ -217,7 +217,7 @@ class StudentEnrollmentTest extends TestCase
     {
         [$year, $stage, $grade] = $this->academicStructure();
         $section = $this->createSection($year, $grade);
-        $otherYear = $this->createYear(['name' => 'Other year']);
+        $otherYear = $this->createYear(['name' => 'Other year', 'start_date' => '2027-09-01', 'end_date' => '2028-06-30']);
         $student = $this->createStudent();
         $this->actingAs($this->userWithPermissions(self::MANAGE), 'web');
         $path = $this->path($year);
@@ -336,7 +336,7 @@ class StudentEnrollmentTest extends TestCase
     {
         [$year, , $grade] = $this->academicStructure();
         $section = $this->createSection($year, $grade);
-        $otherYear = $this->createYear(['name' => 'Other year']);
+        $otherYear = $this->createYear(['name' => 'Other year', 'start_date' => '2027-09-01', 'end_date' => '2028-06-30']);
         $otherSection = $this->createSection($otherYear, $grade);
         $student = $this->createStudent([
             'id' => '9223372036854775807', 'national_id' => 'fixture identity', 'deleted_at' => '2026-12-02 00:00:00+00',
@@ -390,7 +390,7 @@ class StudentEnrollmentTest extends TestCase
     {
         [$year, , $grade] = $this->academicStructure();
         $section = $this->createSection($year, $grade);
-        $other = $this->createYear(['name' => 'Other year']);
+        $other = $this->createYear(['name' => 'Other year', 'start_date' => '2027-09-01', 'end_date' => '2028-06-30']);
         $id = $this->createEnrollment($this->createStudent(), $year, $grade, $section);
         $this->actingAs($this->userWithPermissions(self::VIEW), 'web');
         $path = $this->path($year);

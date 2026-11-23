@@ -32,7 +32,7 @@ class AuthenticationController extends Controller
             ->value('email') ?? $credentials['email'];
 
         // The web guard replaces the session ID and CSRF token on successful login.
-        if (! Auth::guard('web')->attempt($credentials)) {
+        if (! Auth::guard('web')->attempt([...$credentials, 'is_active' => true])) {
             RateLimiter::hit($key, 60);
 
             return response()->json(['message' => 'Invalid email or password.'], 401);

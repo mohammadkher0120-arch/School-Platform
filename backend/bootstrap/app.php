@@ -4,6 +4,7 @@ use App\Http\Controllers\AssessmentController;
 use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\StudentEnrollmentController;
 use App\Http\Controllers\StudentSectionTransferController;
+use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\DeadlockException;
 use Illuminate\Foundation\Application;
@@ -34,7 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
-            Route::middleware('auth:web')->group(__DIR__.'/../routes/school.php');
+            Route::middleware(['auth:web', EnsureUserIsActive::class])->group(__DIR__.'/../routes/school.php');
         },
     )
     ->withCommands([
@@ -260,7 +261,7 @@ return Application::configure(basePath: dirname(__DIR__))
             return $response;
         });
 
-        $exceptions->render(function (\PDOException $exception, Request $request): ?JsonResponse {
+        $exceptions->render(function (PDOException $exception, Request $request): ?JsonResponse {
             if ($request->is('api/school/profile')) {
                 return response()->json(['message' => 'The school profile is temporarily unavailable.'], 500);
             }
@@ -274,15 +275,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 $detail = $exception->errorInfo[2] ?? '';
 
                 return match (true) {
-                    $state === '23503' && str_contains($detail, '"fk_timetable_term"') =>
-                        response()->json(['message' => 'The academic term dates cannot change while scheduled lessons exist.'], 409),
-                    $state === '23514' && str_contains($detail, '"chk_assessments_term_date"') =>
-                        response()->json(['message' => 'The academic term dates would exclude an existing assessment.'], 409),
-                    $state === '23505' && str_contains($detail, '"uq_academic_terms_year_order"') =>
-                        response()->json(['message' => 'An academic term with that order already exists in this year.'], 409),
+                    $state === '23503' && str_contains($detail, '"fk_timetable_term"') => response()->json(['message' => 'The academic term dates cannot change while scheduled lessons exist.'], 409),
+                    $state === '23514' && str_contains($detail, '"chk_assessments_term_date"') => response()->json(['message' => 'The academic term dates would exclude an existing assessment.'], 409),
+                    $state === '23505' && str_contains($detail, '"uq_academic_terms_year_order"') => response()->json(['message' => 'An academic term with that order already exists in this year.'], 409),
+                    $state === '23P01' && str_contains($detail, '"ex_academic_terms_no_overlap"') => response()->json(['message' => 'The academic term dates overlap another term in this year.'], 409),
                     $state === '23505' && str_contains($detail, '"idx_academic_terms_single_current_per_year"'),
-                    in_array($state, ['55P03', '40001', '40P01'], true) =>
-                        response()->json(['message' => 'The academic term conflicts with another change.'], 409),
+                    in_array($state, ['55P03', '40001', '40P01'], true) => response()->json(['message' => 'The academic term conflicts with another change.'], 409),
                     default => response()->json(['message' => 'The academic terms are temporarily unavailable.'], 500),
                 };
             }
@@ -292,8 +290,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 $detail = $exception->errorInfo[2] ?? '';
 
                 return match (true) {
-                    $state === '23505' && str_contains($detail, '"uq_class_sections_year_grade_code"') =>
-                        response()->json(['message' => 'A class section with that code already exists for this year and grade.'], 409),
+                    $state === '23505' && str_contains($detail, '"uq_class_sections_year_grade_code"') => response()->json(['message' => 'A class section with that code already exists for this year and grade.'], 409),
                     $state === '55P03' => response()->json(['message' => 'The class section conflicts with another change.'], 409),
                     default => response()->json(['message' => 'The class sections are temporarily unavailable.'], 500),
                 };
@@ -304,11 +301,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 $detail = $exception->errorInfo[2] ?? '';
 
                 return match (true) {
-                    $state === '23505' && str_contains($detail, '"academic_years_name_unique"') =>
-                        response()->json(['message' => 'An academic year with that name already exists.'], 409),
+                    $state === '23505' && str_contains($detail, '"academic_years_name_unique"') => response()->json(['message' => 'An academic year with that name already exists.'], 409),
+                    $state === '23P01' && str_contains($detail, '"ex_academic_years_no_overlap"') => response()->json(['message' => 'The academic year dates overlap another academic year.'], 409),
                     $state === '23505' && str_contains($detail, '"idx_academic_years_single_current"'),
-                    in_array($state, ['55P03', '40001', '40P01'], true) =>
-                        response()->json(['message' => 'The academic year conflicts with another change.'], 409),
+                    in_array($state, ['55P03', '40001', '40P01'], true) => response()->json(['message' => 'The academic year conflicts with another change.'], 409),
                     default => response()->json(['message' => 'The academic years are temporarily unavailable.'], 500),
                 };
             }
@@ -318,12 +314,9 @@ return Application::configure(basePath: dirname(__DIR__))
                 $detail = $exception->errorInfo[2] ?? '';
 
                 return match (true) {
-                    $state === '23505' && str_contains($detail, '"uq_grade_levels_stage_code"') =>
-                        response()->json(['message' => 'A grade level with that code already exists in this educational stage.'], 409),
-                    $state === '23505' && str_contains($detail, '"uq_grade_levels_stage_order"') =>
-                        response()->json(['message' => 'A grade level with that order already exists in this educational stage.'], 409),
-                    in_array($state, ['55P03', '40001', '40P01'], true) =>
-                        response()->json(['message' => 'The grade level conflicts with another change.'], 409),
+                    $state === '23505' && str_contains($detail, '"uq_grade_levels_stage_code"') => response()->json(['message' => 'A grade level with that code already exists in this educational stage.'], 409),
+                    $state === '23505' && str_contains($detail, '"uq_grade_levels_stage_order"') => response()->json(['message' => 'A grade level with that order already exists in this educational stage.'], 409),
+                    in_array($state, ['55P03', '40001', '40P01'], true) => response()->json(['message' => 'The grade level conflicts with another change.'], 409),
                     default => response()->json(['message' => 'The grade levels are temporarily unavailable.'], 500),
                 };
             }
@@ -333,10 +326,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 $detail = $exception->errorInfo[2] ?? '';
 
                 return match (true) {
-                    $state === '23505' && str_contains($detail, '"educational_stages_code_unique"') =>
-                        response()->json(['message' => 'An educational stage with that code already exists.'], 409),
-                    in_array($state, ['55P03', '40001', '40P01'], true) =>
-                        response()->json(['message' => 'The educational stage conflicts with another change.'], 409),
+                    $state === '23505' && str_contains($detail, '"educational_stages_code_unique"') => response()->json(['message' => 'An educational stage with that code already exists.'], 409),
+                    in_array($state, ['55P03', '40001', '40P01'], true) => response()->json(['message' => 'The educational stage conflicts with another change.'], 409),
                     default => response()->json(['message' => 'The educational stages are temporarily unavailable.'], 500),
                 };
             }

@@ -30,6 +30,11 @@ class AcademicYearTest extends TestCase
 
     private const DATES = ['start_date' => '2026-09-01', 'end_date' => '2027-06-30'];
 
+    // Years created through the API use a range that never overlaps the fixtures made by createYear().
+    private const NEW_DATES = ['start_date' => '2040-09-01', 'end_date' => '2041-06-30'];
+
+    private int $fixtureYears = 0;
+
     public function test_guest_requests_return_json_unauthorized_for_all_endpoints(): void
     {
         $this->enforceCsrf();
@@ -80,16 +85,16 @@ class AcademicYearTest extends TestCase
             ->assertOk()->assertExactJson(['data' => []]);
     }
 
-    public function test_list_orders_by_start_date_then_id_and_detail_exposes_only_the_contract_fields(): void
+    public function test_list_orders_by_start_date_descending_and_detail_exposes_only_the_contract_fields(): void
     {
-        $old = $this->createYear('Earlier start', ['start_date' => '2025-09-01']);
-        $first = $this->createYear('First with same start');
-        $last = $this->createYear('Second with same start', ['is_locked' => true, 'is_current' => true]);
+        $old = $this->createYear('Earlier start', ['start_date' => '2025-09-01', 'end_date' => '2026-06-30']);
+        $first = $this->createYear('Middle start', self::DATES);
+        $last = $this->createYear('Latest start', ['start_date' => '2027-09-01', 'end_date' => '2028-06-30', 'is_locked' => true, 'is_current' => true]);
         $this->actingAs($this->userWithPermissions(self::VIEW), 'web');
 
         $this->getJson(self::URI)->assertOk()->assertJsonPath('data.*.id', [$last, $first, $old]);
         $this->get(self::URI.'/'.$last)->assertOk()->assertExactJson(['data' => [
-            'id' => $last, 'name' => 'Second with same start', ...self::DATES, 'is_current' => true, 'is_locked' => true,
+            'id' => $last, 'name' => 'Latest start', 'start_date' => '2027-09-01', 'end_date' => '2028-06-30', 'is_current' => true, 'is_locked' => true,
         ]]);
     }
 
@@ -103,9 +108,9 @@ class AcademicYearTest extends TestCase
         $this->put(self::URI.'/1/current')->assertNotFound()->assertJsonPath('message', 'The academic year was not found.');
     }
 
-    public function test_creation_trims_the_name_allows_overlapping_dates_and_does_not_create_related_records(): void
+    public function test_creation_trims_the_name_and_does_not_create_related_records(): void
     {
-        $this->createYear('Existing overlapping year');
+        $this->createYear('Existing earlier year');
         DB::table('school_settings')->insert(['key' => 'academic.terms_count', 'value' => '3', 'type' => 'integer', 'group' => 'academic']);
         $this->actingAs($this->userWithPermissions(self::MANAGE), 'web');
 
@@ -113,13 +118,29 @@ class AcademicYearTest extends TestCase
         $id = $created->json('data.id');
         $this->assertIsInt($id);
         $created->assertExactJson(['data' => [
-            'id' => $id, 'name' => 'Academic year', ...self::DATES, 'is_current' => false, 'is_locked' => false,
+            'id' => $id, 'name' => 'Academic year', ...self::NEW_DATES, 'is_current' => false, 'is_locked' => false,
         ]]);
-        $this->assertDatabaseHas('academic_years', ['id' => $id, 'name' => 'Academic year', ...self::DATES, 'is_current' => false, 'is_locked' => false]);
+        $this->assertDatabaseHas('academic_years', ['id' => $id, 'name' => 'Academic year', ...self::NEW_DATES, 'is_current' => false, 'is_locked' => false]);
         $this->assertDatabaseCount('academic_years', 2);
         foreach (['academic_terms', 'class_sections', 'curriculum_subjects'] as $table) {
             $this->assertDatabaseCount($table, 0);
         }
+    }
+
+    public function test_creation_and_date_changes_reject_years_that_overlap_another_year(): void
+    {
+        $existing = $this->createYear('Existing year', self::DATES);
+        $other = $this->createYear('Other year', self::NEW_DATES);
+        $this->actingAs($this->userWithPermissions(self::MANAGE), 'web');
+        $conflict = ['message' => 'The academic year dates overlap another academic year.'];
+
+        $this->postJson(self::URI, $this->payload(['name' => 'Overlap', 'start_date' => '2027-06-30', 'end_date' => '2027-12-01']))
+            ->assertConflict()->assertExactJson($conflict);
+        $this->patchJson(self::URI.'/'.$other, ['start_date' => '2027-01-01', 'end_date' => '2041-06-30'])
+            ->assertConflict()->assertExactJson($conflict);
+        $this->postJson(self::URI, $this->payload(['name' => 'Adjacent', 'start_date' => '2027-07-01', 'end_date' => '2027-12-01']))
+            ->assertCreated();
+        $this->assertDatabaseHas('academic_years', ['id' => $existing, 'end_date' => '2027-06-30']);
     }
 
     public function test_creation_requires_a_valid_name_and_strict_increasing_calendar_dates(): void
@@ -212,7 +233,7 @@ class AcademicYearTest extends TestCase
         $before = $this->yearRow($id);
 
         $this->actingAs($this->userWithPermissions(self::MANAGE), 'web')
-            ->patchJson(self::URI.'/'.$id, $this->payload(['name' => '  Same year  ']))->assertOk();
+            ->patchJson(self::URI.'/'.$id, $this->payload(['name' => '  Same year  ', ...self::DATES]))->assertOk();
 
         $this->assertEquals($before, $this->yearRow($id));
     }
@@ -247,11 +268,11 @@ class AcademicYearTest extends TestCase
 
         foreach ([$termYear, $sectionYear, $curriculumYear] as $id) {
             $before = $this->yearRow($id);
-            $this->patchJson(self::URI.'/'.$id, ['name' => 'Rejected', 'end_date' => '2027-07-10'])
+            $this->patchJson(self::URI.'/'.$id, ['name' => 'Rejected', 'end_date' => substr($before->end_date, 0, 8).'20'])
                 ->assertConflict()->assertJsonPath('message', 'The academic year dates cannot change while related records exist.');
             $this->assertEquals($before, $this->yearRow($id));
-            $this->patchJson(self::URI.'/'.$id, ['name' => 'Renamed '.$id, 'end_date' => self::DATES['end_date']])
-                ->assertOk()->assertJsonPath('data.name', 'Renamed '.$id)->assertJsonPath('data.end_date', self::DATES['end_date']);
+            $this->patchJson(self::URI.'/'.$id, ['name' => 'Renamed '.$id, 'end_date' => $before->end_date])
+                ->assertOk()->assertJsonPath('data.name', 'Renamed '.$id)->assertJsonPath('data.end_date', $before->end_date);
         }
     }
 
@@ -430,8 +451,12 @@ class AcademicYearTest extends TestCase
 
     private function createYear(string $name, array $attributes = []): int
     {
+        // The first fixture year uses DATES. Each later one moves forward a year so calendars never overlap.
+        $shift = $this->fixtureYears++;
+
         return DB::table('academic_years')->insertGetId([
-            'name' => $name, ...self::DATES, 'updated_at' => '2025-01-01 00:00:00+00', ...$attributes,
+            'name' => $name, 'start_date' => (2026 + $shift).'-09-01', 'end_date' => (2027 + $shift).'-06-30',
+            'updated_at' => '2025-01-01 00:00:00+00', ...$attributes,
         ]);
     }
 
@@ -442,7 +467,7 @@ class AcademicYearTest extends TestCase
 
     private function payload(array $attributes = []): array
     {
-        return ['name' => 'New academic year', ...self::DATES, ...$attributes];
+        return ['name' => 'New academic year', ...self::NEW_DATES, ...$attributes];
     }
 
     private function userWithPermissions(string ...$permissions): User

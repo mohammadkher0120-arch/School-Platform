@@ -147,6 +147,61 @@ class SchoolTestMigrateIncrementalCommand extends Command
             'constraints' => [],
             'indexes' => ['uq_users_email_lower'],
         ],
+        'users-active-v1' => [
+            'files' => ['2026_11_23_000002_add_users_is_active.php'],
+            'tables' => [],
+            'extensions' => [],
+            'alter' => ['users'],
+            'prerequisites' => [],
+            'constraints' => [],
+            'indexes' => ['idx_users_is_active'],
+        ],
+        'calendar-overlap-v1' => [
+            'files' => ['2026_11_23_000003_prevent_overlapping_academic_calendar.php'],
+            'tables' => [],
+            'extensions' => [],
+            'alter' => ['academic_years', 'academic_terms'],
+            'prerequisites' => [],
+            'constraints' => [
+                'academic_years.ex_academic_years_no_overlap' => 'x',
+                'academic_terms.ex_academic_terms_no_overlap' => 'x',
+            ],
+            'indexes' => [],
+        ],
+        'attendance-integrity-v1' => [
+            'files' => ['2026_11_23_000004_harden_attendance_integrity.php'],
+            'tables' => [],
+            'extensions' => [],
+            'alter' => ['weekly_timetable_entries', 'attendance_sessions', 'student_attendance_corrections'],
+            'prerequisites' => [],
+            'constraints' => [
+                'weekly_timetable_entries.uq_timetable_attendance_scope' => 'u',
+                'attendance_sessions.fk_attendance_session_lesson' => 'f',
+            ],
+            'indexes' => [],
+            'triggers' => [
+                ['student_attendance_corrections', 'trg_protect_attendance_corrections', 'prevent_attendance_correction_mutation'],
+            ],
+        ],
+        'fk-indexes-v1' => [
+            'files' => ['2026_11_23_000005_add_missing_foreign_key_indexes.php'],
+            'tables' => [],
+            'extensions' => [],
+            'alter' => [
+                'student_enrollments', 'class_sections', 'curriculum_subjects', 'teacher_class_assignments',
+                'attendance_sessions', 'student_attendance_records', 'student_attendance_corrections',
+                'student_marks', 'student_mark_corrections', 'student_section_transfers',
+            ],
+            'prerequisites' => [],
+            'constraints' => [],
+            'indexes' => [
+                'idx_se_year_id', 'idx_se_grade', 'idx_class_sections_grade', 'idx_curriculum_grade',
+                'idx_curriculum_subject', 'idx_tca_curriculum', 'idx_tca_term', 'idx_attendance_session_assignment',
+                'idx_attendance_session_period', 'idx_attendance_session_recorder', 'idx_attendance_record_recorder',
+                'idx_attendance_correction_actor', 'idx_student_marks_recorder', 'idx_student_mark_corrections_actor',
+                'idx_sst_transferred_by',
+            ],
+        ],
     ];
 
     public function handle(Migrator $migrator): int
