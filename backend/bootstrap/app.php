@@ -36,7 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
-            Route::middleware(['auth:web', EnsureUserIsActive::class])->group(__DIR__.'/../routes/school.php');
+            Route::middleware(['auth:web', EnsureUserIsActive::class, 'throttle:api'])->group(__DIR__.'/../routes/school.php');
         },
     )
     ->withCommands([
@@ -245,6 +245,19 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->render(function (PDOException $exception, Request $request): ?JsonResponse {
+            if ($request->is('api/admin/users', 'api/admin/users/*', 'api/admin/roles', 'api/admin/roles/*', 'api/auth/password')) {
+                $state = (string) $exception->getCode();
+                $detail = $exception->errorInfo[2] ?? '';
+
+                return match (true) {
+                    $state === '23505' && (str_contains($detail, '"uq_users_email_lower"') || str_contains($detail, '"users_email_unique"')) => response()->json(['message' => 'A user with that email already exists.'], 409),
+                    $state === '23505' && str_contains($detail, '"roles_name_unique"') => response()->json(['message' => 'A role with that name already exists.'], 409),
+                    $state === '23503' => response()->json(['message' => 'The record is still referenced elsewhere.'], 409),
+                    in_array($state, ['55P03', '40001', '40P01'], true) => response()->json(['message' => 'The request conflicts with another change.'], 409),
+                    default => response()->json(['message' => 'The administration service is temporarily unavailable.'], 500),
+                };
+            }
+
             if ($request->is('api/school/profile')) {
                 return response()->json(['message' => 'The school profile is temporarily unavailable.'], 500);
             }

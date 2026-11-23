@@ -23,6 +23,14 @@ class UpdateSchoolProfileRequest extends FormRequest
             'state_province' => [...$text, 'max:100'],
             'country_code' => ['bail', 'nullable', 'string', 'regex:/\A[A-Z]{2}\z/'],
             'postal_code' => [...$text, 'max:20'],
+            'code' => [...$text, 'max:50', 'regex:/\A[A-Za-z0-9][A-Za-z0-9._-]*\z/'],
+            'establishment_year' => ['bail', 'nullable', 'integer:strict', 'between:1800,'.((int) date('Y') + 1)],
+            'timezone' => ['bail', 'sometimes', 'required', 'string', 'max:50', 'timezone:all'],
+            'currency_code' => ['bail', 'nullable', 'string', 'regex:/\A[A-Z]{3}\z/'],
+            'locale' => ['bail', 'sometimes', 'required', 'string', 'regex:/\A[a-z]{2}(?:-[A-Z]{2})?\z/'],
+            'tax_number' => [...$text, 'max:50'],
+            'license_number' => [...$text, 'max:100'],
+            'is_active' => ['bail', 'sometimes', 'required', 'boolean:strict'],
         ];
     }
 

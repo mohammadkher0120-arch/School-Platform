@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SetLockRequest;
 use App\Http\Requests\StoreAcademicTermRequest;
 use App\Http\Requests\UpdateAcademicTermRequest;
 use App\Models\AcademicTerm;
 use App\Models\AcademicYear;
+use App\Services\SchoolSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,13 +31,20 @@ class AcademicTermController extends Controller
         return $this->termResponse($this->termData($record));
     }
 
-    public function store(StoreAcademicTermRequest $request, string $year): JsonResponse
+    public function store(StoreAcademicTermRequest $request, SchoolSettings $settings, string $year): JsonResponse
     {
         $attributes = $request->validated();
 
-        $record = DB::transaction(function () use ($year, $attributes): AcademicTerm {
+        $record = DB::transaction(function () use ($year, $attributes, $settings): AcademicTerm {
             $parent = $this->findYear($year, lock: true);
             abort_if($parent->is_locked, 409, 'The academic year is locked.');
+            // The year row lock serializes concurrent creations, so the count below cannot be raced past.
+            $limit = $settings->termsCount();
+            abort_if(
+                $limit !== null && $this->yearTerms($parent)->count() >= $limit,
+                409,
+                'The academic year already has the configured number of terms.',
+            );
             $this->validateDates($parent, $attributes['start_date'], $attributes['end_date']);
 
             $term = new AcademicTerm($attributes);
@@ -111,6 +120,26 @@ class AcademicTermController extends Controller
             $this->saveTerm($target);
 
             return $target;
+        });
+
+        return $this->termResponse($this->termData($record));
+    }
+
+    public function setLocked(SetLockRequest $request, string $year, string $term): JsonResponse
+    {
+        $locked = $request->validated('is_locked');
+
+        $record = DB::transaction(function () use ($year, $term, $locked): AcademicTerm {
+            $parent = $this->findYear($year, lock: true);
+            $record = $this->findTerm($parent, $term, lock: true);
+            if ($record->is_locked !== $locked) {
+                // A locked year keeps its terms frozen. Unlock the year first to change them.
+                abort_if($parent->is_locked && ! $locked, 409, 'The academic year is locked.');
+                $record->is_locked = $locked;
+                $this->saveTerm($record);
+            }
+
+            return $record;
         });
 
         return $this->termResponse($this->termData($record));

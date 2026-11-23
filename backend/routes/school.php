@@ -8,6 +8,9 @@ use App\Http\Controllers\CurriculumSubjectController;
 use App\Http\Controllers\EducationalStageController;
 use App\Http\Controllers\GradeLevelController;
 use App\Http\Controllers\GuardianController;
+use App\Http\Controllers\PermissionController;
+use App\Http\Controllers\RoleController;
+use App\Http\Controllers\SchoolLogoController;
 use App\Http\Controllers\SchoolProfileController;
 use App\Http\Controllers\SchoolSettingsController;
 use App\Http\Controllers\SchoolTimetableController;
@@ -19,6 +22,7 @@ use App\Http\Controllers\StudentSectionTransferController;
 use App\Http\Controllers\SubjectController;
 use App\Http\Controllers\TeacherClassAssignmentController;
 use App\Http\Controllers\TeacherController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 // Laravel starts the web session before auth. Permission denials precede CSRF validation.
@@ -26,6 +30,12 @@ Route::get('/api/school/profile', [SchoolProfileController::class, 'show'])
     ->middleware(["can:has-permission,'school.profile.view'", 'web']);
 
 Route::put('/api/school/profile', [SchoolProfileController::class, 'update'])
+    ->middleware(["can:has-permission,'school.profile.update'", 'web']);
+
+Route::post('/api/school/profile/logo', [SchoolLogoController::class, 'update'])
+    ->middleware(["can:has-permission,'school.profile.update'", 'web']);
+
+Route::delete('/api/school/profile/logo', [SchoolLogoController::class, 'destroy'])
     ->middleware(["can:has-permission,'school.profile.update'", 'web']);
 
 Route::get('/api/school/settings', [SchoolSettingsController::class, 'show'])
@@ -45,6 +55,9 @@ Route::prefix('api/academic/years')->controller(AcademicYearController::class)->
         Route::patch('/{id}', 'update')->whereNumber('id');
         Route::put('/{id}/current', 'setCurrent')->whereNumber('id');
     });
+
+    Route::put('/{id}/lock', 'setLocked')->whereNumber('id')
+        ->middleware(["can:has-permission,'academic.calendar.lock'", 'web']);
 });
 
 Route::prefix('api/academic/years/{year}/terms')->where(['year' => '[0-9]+'])->controller(AcademicTermController::class)->group(function (): void {
@@ -58,6 +71,9 @@ Route::prefix('api/academic/years/{year}/terms')->where(['year' => '[0-9]+'])->c
         Route::patch('/{term}', 'update')->whereNumber('term');
         Route::put('/{term}/current', 'setCurrent')->whereNumber('term');
     });
+
+    Route::put('/{term}/lock', 'setLocked')->whereNumber('term')
+        ->middleware(["can:has-permission,'academic.calendar.lock'", 'web']);
 });
 
 Route::prefix('api/academic/years/{year}/terms/{term}')->where(['year' => '[0-9]+', 'term' => '[0-9]+'])
@@ -224,5 +240,36 @@ Route::prefix('api/academic/subjects')->controller(SubjectController::class)->gr
     Route::middleware(["can:has-permission,'academic.subjects.manage'", 'web'])->group(function (): void {
         Route::post('/', 'store');
         Route::patch('/{subject}', 'update')->whereNumber('subject');
+    });
+});
+
+Route::prefix('api/admin')->group(function (): void {
+    Route::get('/permissions', [PermissionController::class, 'index'])
+        ->middleware(["can:has-permission,'admin.roles.view'", 'web']);
+
+    Route::prefix('roles')->controller(RoleController::class)->group(function (): void {
+        Route::middleware(["can:has-permission,'admin.roles.view'", 'web'])->group(function (): void {
+            Route::get('/', 'index');
+            Route::get('/{role}', 'show')->whereNumber('role');
+        });
+
+        Route::middleware(["can:has-permission,'admin.roles.manage'", 'web'])->group(function (): void {
+            Route::post('/', 'store');
+            Route::patch('/{role}', 'update')->whereNumber('role');
+            Route::delete('/{role}', 'destroy')->whereNumber('role');
+        });
+    });
+
+    Route::prefix('users')->controller(UserController::class)->group(function (): void {
+        Route::middleware(["can:has-permission,'admin.users.view'", 'web'])->group(function (): void {
+            Route::get('/', 'index');
+            Route::get('/{user}', 'show')->whereNumber('user');
+        });
+
+        Route::middleware(["can:has-permission,'admin.users.manage'", 'web'])->group(function (): void {
+            Route::post('/', 'store');
+            Route::patch('/{user}', 'update')->whereNumber('user');
+            Route::put('/{user}/roles', 'syncRoles')->whereNumber('user');
+        });
     });
 });

@@ -122,7 +122,7 @@ class AcademicTermTest extends TestCase
         $this->assertEquals($original, $this->termRow($term));
     }
 
-    public function test_creation_uses_the_route_year_and_does_not_apply_the_planning_count_or_create_related_records(): void
+    public function test_creation_uses_the_route_year_and_stops_at_the_configured_term_count_without_creating_related_records(): void
     {
         $year = $this->createYear('Year');
         DB::table('school_settings')->insert(['key' => 'academic.terms_count', 'value' => '1', 'type' => 'integer', 'group' => 'academic']);
@@ -136,7 +136,12 @@ class AcademicTermTest extends TestCase
             'id' => $id, 'academic_year_id' => $year, 'name_ar' => 'الفصل الأول', 'name_en' => null,
             'term_order' => 1, ...self::DATES, 'is_current' => false, 'is_locked' => false,
         ]]);
-        $this->postJson($path, $this->payload(['term_order' => 32767, 'name_en' => ' Second term ', 'start_date' => '2027-01-05', 'end_date' => '2027-03-20']))
+        $second = $this->payload(['term_order' => 32767, 'name_en' => ' Second term ', 'start_date' => '2027-01-05', 'end_date' => '2027-03-20']);
+        $this->postJson($path, $second)->assertConflict()
+            ->assertJsonPath('message', 'The academic year already has the configured number of terms.');
+        $this->assertDatabaseCount('academic_terms', 1);
+        DB::table('school_settings')->where('key', 'academic.terms_count')->update(['value' => '2']);
+        $this->postJson($path, $second)
             ->assertCreated()->assertJsonPath('data.term_order', 32767)->assertJsonPath('data.name_en', 'Second term');
         $this->assertDatabaseCount('academic_terms', 2);
         foreach (['class_sections', 'curriculum_subjects', 'teacher_class_assignments'] as $table) {

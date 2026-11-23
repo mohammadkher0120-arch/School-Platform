@@ -75,12 +75,17 @@ class SchoolProfileTest extends TestCase
             'postal_code' => '12345',
         ];
 
+        $stored = [
+            ...$profile, 'code' => null, 'establishment_year' => null, 'timezone' => 'UTC', 'currency_code' => null,
+            'locale' => 'ar', 'tax_number' => null, 'license_number' => null, 'is_active' => true, 'logo_url' => null,
+        ];
+
         $this->actingAs($this->userWithPermissions(self::VIEW, self::UPDATE), 'web')
             ->putJson(self::URI, $profile)
             ->assertCreated()
-            ->assertExactJson(['data' => $profile]);
+            ->assertExactJson(['data' => $stored]);
 
-        $this->get(self::URI)->assertOk()->assertExactJson(['data' => $profile]);
+        $this->get(self::URI)->assertOk()->assertExactJson(['data' => $stored]);
         $this->assertDatabaseCount('school_profile', 1);
         $this->assertDatabaseHas('school_profile', ['id' => 1, ...$profile, 'timezone' => 'UTC', 'locale' => 'ar', 'is_active' => true]);
     }
@@ -100,7 +105,7 @@ class SchoolProfileTest extends TestCase
             ->assertJsonPath('data.email', 'office@example.test')
             ->assertJsonPath('data.phone', null)
             ->assertJsonPath('data.city', 'Dubai')
-            ->assertJsonMissingPath('data.code')
+            ->assertJsonPath('data.code', 'existing-school')
             ->assertJsonMissingPath('data.logo_path');
 
         $this->assertDatabaseCount('school_profile', 1);
@@ -171,9 +176,8 @@ class SchoolProfileTest extends TestCase
         $this->actingAs($this->userWithPermissions(self::UPDATE), 'web');
 
         foreach ([
-            'id' => 2, 'created_at' => '2026-01-01', 'updated_at' => '2026-01-01', 'is_active' => false,
-            'code' => 'forged', 'logo_path' => 'private.png', 'timezone' => 'Asia/Dubai', 'locale' => 'en',
-            'currency_code' => 'AED', 'tax_number' => '123', 'tenant_id' => 2, 'role_id' => 1,
+            'id' => 2, 'created_at' => '2026-01-01', 'updated_at' => '2026-01-01',
+            'logo_path' => 'private.png', 'tenant_id' => 2, 'role_id' => 1,
             'permissions' => [self::VIEW], 'unknown' => true,
         ] as $field => $value) {
             $this->putJson(self::URI, ['name' => 'Forged', $field => $value])

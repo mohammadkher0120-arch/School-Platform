@@ -6,6 +6,7 @@ use App\Http\Requests\UpdateSchoolProfileRequest;
 use App\Models\SchoolProfile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class SchoolProfileController extends Controller
@@ -54,7 +55,10 @@ class SchoolProfileController extends Controller
     private function profileResponse(?SchoolProfile $profile, int $status = 200): JsonResponse
     {
         return response()->json(
-            ['data' => $profile?->only($profile->getFillable())],
+            ['data' => $profile === null ? null : [
+                ...$profile->only($profile->getFillable()),
+                'logo_url' => $profile->logo_path === null ? null : Storage::disk('public')->url($profile->logo_path),
+            ]],
             $status,
             ['Cache-Control' => 'no-store, private'],
         );

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SetLockRequest;
 use App\Http\Requests\StoreAcademicYearRequest;
 use App\Http\Requests\UpdateAcademicYearRequest;
 use App\Models\AcademicYear;
@@ -85,6 +86,23 @@ class AcademicYearController extends Controller
 
             $year->is_current = true;
             abort_unless($year->save(), 500, 'The academic years are temporarily unavailable.');
+
+            return $year;
+        });
+
+        return $this->yearResponse($this->yearData($year));
+    }
+
+    public function setLocked(SetLockRequest $request, string $id): JsonResponse
+    {
+        $locked = $request->validated('is_locked');
+
+        $year = DB::transaction(function () use ($id, $locked): AcademicYear {
+            $year = $this->findYear($id, lock: true);
+            if ($year->is_locked !== $locked) {
+                $year->is_locked = $locked;
+                abort_unless($year->save(), 500, 'The academic years are temporarily unavailable.');
+            }
 
             return $year;
         });
