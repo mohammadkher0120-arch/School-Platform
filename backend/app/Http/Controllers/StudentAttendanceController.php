@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StudentAttendanceRequest;
 use App\Services\HistoricalSectionEnrollment;
+use App\Services\SchoolCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
@@ -26,13 +27,13 @@ class StudentAttendanceController extends Controller
         ])->all());
     }
 
-    public function store(StudentAttendanceRequest $request, HistoricalSectionEnrollment $history, string $year, string $term, string $section, string $date, string $lesson): JsonResponse
+    public function store(StudentAttendanceRequest $request, HistoricalSectionEnrollment $history, SchoolCalendar $calendar, string $year, string $term, string $section, string $date, string $lesson): JsonResponse
     {
         $scope = $this->scope($year, $term, $section, $date);
         $lessonId = $this->id($lesson);
         $records = $request->validated('records');
         $actor = $request->user('web')->getAuthIdentifier();
-        $data = DB::transaction(function () use ($scope, $lessonId, $records, $actor, $history): array {
+        $data = DB::transaction(function () use ($scope, $lessonId, $records, $actor, $history, $calendar): array {
             $this->verifyContext($scope, write: true);
             $lesson = DB::table('public.weekly_timetable_entries')->where([
                 'academic_year_id' => $scope['academic_year_id'], 'academic_term_id' => $scope['academic_term_id'],
@@ -43,6 +44,7 @@ class StudentAttendanceController extends Controller
             if ($session === null) {
                 $weekday = CarbonImmutable::parse($scope['attendance_date'])->isoWeekday();
                 $this->conflictIf((int) $lesson->weekday !== $weekday, 'No lesson is scheduled on this date.');
+                $this->conflictIf($calendar->isNonInstructional($scope['academic_year_id'], $scope['attendance_date']), 'The date is a school holiday.');
                 $id = DB::table('public.attendance_sessions')->insertGetId($scope + [
                     'weekly_timetable_entry_id' => $lessonId, 'school_period_id' => $lesson->school_period_id,
                     'teacher_class_assignment_id' => $lesson->teacher_class_assignment_id,
@@ -134,6 +136,7 @@ class StudentAttendanceController extends Controller
             || ! checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
             throw ValidationException::withMessages(['date' => 'Supply a valid date in YYYY-MM-DD format.']);
         }
+
         return [
             'academic_year_id' => $this->id($year), 'academic_term_id' => $this->id($term),
             'class_section_id' => $this->id($section), 'attendance_date' => $date,

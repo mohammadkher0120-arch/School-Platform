@@ -25,6 +25,17 @@ abstract class StrictJsonRequest extends FormRequest
         return false;
     }
 
+    /**
+     * Top-level string fields that are trimmed and checked for null bytes. A blank value becomes null,
+     * so a required field rejects it and a nullable field is cleared.
+     *
+     * @return list<string>
+     */
+    protected function trimmedFields(): array
+    {
+        return [];
+    }
+
     public function validationData(): array
     {
         $mediaType = strtolower(trim(explode(';', (string) $this->header('Content-Type'), 2)[0]));
@@ -37,6 +48,16 @@ abstract class StrictJsonRequest extends FormRequest
         if ($data === null || (string) $this->server->get('QUERY_STRING', '') !== ''
             || ($data === [] && ! $this->allowsEmptyPayload()) || array_diff_key($data, array_flip($rootFields)) !== []) {
             throw ValidationException::withMessages(['payload' => 'Supply a JSON object containing only the documented fields.']);
+        }
+
+        foreach ($this->trimmedFields() as $field) {
+            if (! is_string($data[$field] ?? null)) {
+                continue;
+            }
+            if (str_contains($data[$field], "\0")) {
+                throw ValidationException::withMessages([$field => 'Null characters are not allowed.']);
+            }
+            $data[$field] = trim($data[$field]) === '' ? null : trim($data[$field]);
         }
 
         // json_decode leaves nested objects as stdClass instances. Validation expects arrays.

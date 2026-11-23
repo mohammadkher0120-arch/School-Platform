@@ -12,6 +12,7 @@ use Throwable;
 final class ConstraintConflicts
 {
     public const MAP = [
+        'students_student_number_unique' => 'A student with that number already exists.',
         'students_national_id_unique' => 'A student with that identification already exists.',
         'ex_tca_single_active_lead' => 'The section already has an active lead teacher for this subject in those dates.',
         'The assignment dates must fall within the academic year or term.' => 'The assignment dates must fall within the academic year or term.',
@@ -28,6 +29,7 @@ final class ConstraintConflicts
         'chk_guardian_student_relationship' => 'The relationship type is not supported.',
         'uq_teachers_user_id' => 'That user account is already linked to a teacher.',
         'teachers_user_id_unique' => 'That user account is already linked to a teacher.',
+        'guardians_national_id_unique' => 'A guardian with that identification already exists.',
         'guardians_user_id_unique' => 'That user account is already linked to a guardian.',
     ];
 
@@ -60,7 +62,8 @@ final class ConstraintConflicts
         if (! in_array($state, ['23505', '23503', '23514', '23P01', 'P0001'], true)) {
             return null;
         }
-        $detail = (string) ($exception->errorInfo[2] ?? '');
+        // Only the first line names the violated constraint. DETAIL lines can contain row values and are never matched.
+        $detail = explode("\n", (string) ($exception->errorInfo[2] ?? ''), 2)[0];
         foreach (self::MAP as $name => $message) {
             // Constraint names appear quoted in PostgreSQL diagnostics. Trigger messages are matched as text.
             if (str_contains($detail, '"'.$name.'"') || (str_contains($name, ' ') && str_contains($detail, $name))) {

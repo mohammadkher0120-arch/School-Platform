@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name_ar', 'name_en', 'capacity', 'room_number', 'gender', 'is_active'])]
+#[Fillable(['name_ar', 'name_en', 'capacity', 'room_number', 'room_id', 'gender', 'is_active'])]
 class ClassSection extends Model
 {
     protected $table = 'public.class_sections';
@@ -43,6 +43,7 @@ class ClassSection extends Model
             'academic_year_id' => 'integer',
             'grade_level_id' => 'integer',
             'capacity' => 'integer',
+            'room_id' => 'integer',
             'is_active' => 'boolean',
         ];
     }

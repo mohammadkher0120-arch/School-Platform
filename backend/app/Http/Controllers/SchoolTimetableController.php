@@ -9,6 +9,7 @@ use App\Models\AcademicYear;
 use App\Models\ClassSection;
 use App\Models\EducationalStage;
 use App\Models\GradeLevel;
+use App\Models\Room;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\TeacherClassAssignment;
@@ -114,6 +115,7 @@ class SchoolTimetableController extends Controller
                     'weekday' => (int) $existing->weekday,
                     'school_period_id' => (int) $existing->school_period_id,
                     'teacher_class_assignment_id' => (int) $existing->teacher_class_assignment_id,
+                    'room_id' => $existing->room_id === null ? null : (int) $existing->room_id,
                 ];
                 $values = array_replace($previous, $attributes);
                 if ($values === $previous) {
@@ -122,6 +124,12 @@ class SchoolTimetableController extends Controller
             }
 
             $assignment = $this->lockEligibleAssignment($context, $parent, $values['teacher_class_assignment_id']);
+            // A new lesson uses the home room of its section unless the request chooses another room or none.
+            if ($id === null && ! array_key_exists('room_id', $values)) {
+                $values['room_id'] = $parent->room_id;
+            }
+            $this->requireUsableRoom($values['room_id'] ?? null, $id === null || (int) ($existing->room_id ?? 0) !== (int) ($values['room_id'] ?? 0));
+            $this->requireWeeklyQuota($context, $parent, $assignment, $id, $id === null || (int) $existing->teacher_class_assignment_id !== (int) $assignment->getKey());
             $period = $this->findRow($this->termRows('school_periods', $context)->lock('for share nowait'), $values['school_period_id']);
             $this->validateRecurrence($context, $assignment, $values['weekday']);
             $values += [
@@ -212,6 +220,32 @@ class SchoolTimetableController extends Controller
         return $assignment;
     }
 
+    private function requireUsableRoom(?int $roomId, bool $changed): void
+    {
+        $this->conflictIf(
+            $roomId !== null && $changed && ! Room::query()->whereKey($roomId)->where('is_active', true)->exists(),
+            'The room is inactive or does not exist.',
+        );
+    }
+
+    /**
+     * A subject cannot be scheduled for more weekly periods than its curriculum entry allows.
+     */
+    private function requireWeeklyQuota(AcademicTerm $term, ClassSection $section, TeacherClassAssignment $assignment, ?int $lessonId, bool $applies): void
+    {
+        if (! $applies) {
+            return;
+        }
+        $limit = DB::table('public.curriculum_subjects')->where('academic_year_id', $term->academic_year_id)
+            ->where('grade_level_id', $section->grade_level_id)->where('subject_id', $assignment->subject_id)->value('weekly_periods');
+        if ($limit === null) {
+            return;
+        }
+        $scheduled = $this->sectionEntries($term, $section)->where('subject_id', $assignment->subject_id)
+            ->when($lessonId !== null, fn (Builder $query) => $query->where('id', '<>', $lessonId))->count();
+        $this->conflictIf($scheduled >= (int) $limit, 'The subject already has all of its weekly periods scheduled.');
+    }
+
     private function validateRecurrence(AcademicTerm $term, TeacherClassAssignment $assignment, int $weekday): void
     {
         $first = $term->start_date->addDays(($weekday - $term->start_date->isoWeekday() + 7) % 7);
@@ -289,6 +323,7 @@ class SchoolTimetableController extends Controller
             'subject_id' => (int) $lesson->subject_id,
             'start_time' => substr($lesson->start_time, 0, 5),
             'end_time' => substr($lesson->end_time, 0, 5),
+            'room_id' => $lesson->room_id === null ? null : (int) $lesson->room_id,
         ];
     }
 

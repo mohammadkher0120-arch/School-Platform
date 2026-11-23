@@ -13,6 +13,7 @@ class WeeklyTimetableEntryRequest extends SchoolTimetableRequest
             'weekday' => [...$presence, 'integer:strict', 'between:1,7'],
             'school_period_id' => $identifier,
             'teacher_class_assignment_id' => $identifier,
+            'room_id' => ['sometimes', 'bail', 'nullable', 'integer:strict', 'min:1'],
         ];
     }
 }

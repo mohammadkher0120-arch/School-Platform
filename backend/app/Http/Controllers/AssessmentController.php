@@ -8,6 +8,7 @@ use App\Models\AcademicYear;
 use App\Models\Assessment;
 use App\Models\ClassSection;
 use App\Models\CurriculumSubject;
+use App\Services\SchoolCalendar;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,7 @@ class AssessmentController extends Controller
                 throw ValidationException::withMessages(['subject_id' => 'Select a mandatory subject from the curriculum for this year and grade.']);
             }
 
-            $this->validateDate($academicTerm, $attributes['scheduled_date']);
+            $this->validateDate($academicTerm, $attributes['scheduled_date'], checkHolidays: true);
             $record = new Assessment($attributes);
             $record->academic_year_id = $academicTerm->academic_year_id;
             $record->academic_term_id = $academicTerm->id;
@@ -67,7 +68,7 @@ class AssessmentController extends Controller
             abort_if($record === null, 404);
 
             $record->fill($attributes);
-            $this->validateDate($academicTerm, $record->scheduled_date->toDateString());
+            $this->validateDate($academicTerm, $record->scheduled_date->toDateString(), checkHolidays: $record->isDirty('scheduled_date'));
             if ($record->isDirty()) {
                 abort_unless($record->save(), 500);
             }
@@ -108,10 +109,13 @@ class AssessmentController extends Controller
         ]);
     }
 
-    private function validateDate(AcademicTerm $term, string $date): void
+    private function validateDate(AcademicTerm $term, string $date, bool $checkHolidays = false): void
     {
         if ($date < $term->start_date->toDateString() || $date > $term->end_date->toDateString()) {
             throw ValidationException::withMessages(['scheduled_date' => 'The scheduled date must be within the academic term.']);
+        }
+        if ($checkHolidays && app(SchoolCalendar::class)->isNonInstructional($term->academic_year_id, $date)) {
+            throw ValidationException::withMessages(['scheduled_date' => 'The scheduled date falls on a school holiday.']);
         }
     }
 

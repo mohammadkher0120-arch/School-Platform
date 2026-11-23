@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\DomainConflict;
 use App\Http\Requests\StoreClassSectionRequest;
 use App\Http\Requests\UpdateClassSectionRequest;
 use App\Models\AcademicYear;
 use App\Models\ClassSection;
 use App\Models\EducationalStage;
 use App\Models\GradeLevel;
+use App\Models\Room;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -57,6 +59,7 @@ class ClassSectionController extends Controller
             $record->grade_level_id = $grade->id;
             $record->section_code = $code;
             $record->is_active = true;
+            $this->requireUsableRoom($record);
             $this->saveSection($record);
 
             return $record->refresh();
@@ -81,6 +84,7 @@ class ClassSectionController extends Controller
 
             $record->fill($attributes);
             if ($record->isDirty()) {
+                $this->requireUsableRoom($record);
                 $this->checkDependencies($record);
                 $this->saveSection($record);
             }
@@ -207,6 +211,17 @@ class ClassSectionController extends Controller
         return $section;
     }
 
+    /**
+     * A section can only be placed in a room that exists and is in use.
+     */
+    private function requireUsableRoom(ClassSection $section): void
+    {
+        if ($section->room_id !== null && ($section->isDirty('room_id') || ! $section->exists)
+            && ! Room::query()->whereKey($section->room_id)->where('is_active', true)->exists()) {
+            throw new DomainConflict('The room is inactive or does not exist.');
+        }
+    }
+
     private function saveSection(ClassSection $section): void
     {
         abort_unless($section->save(), 500, 'The class sections are temporarily unavailable.');
@@ -223,6 +238,7 @@ class ClassSectionController extends Controller
             'name_en' => $section->name_en,
             'capacity' => $section->capacity,
             'room_number' => $section->room_number,
+            'room_id' => $section->room_id,
             'gender' => $section->gender,
             'is_active' => $section->is_active,
         ];

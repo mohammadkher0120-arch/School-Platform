@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\AcademicTermController;
 use App\Http\Controllers\AcademicYearController;
+use App\Http\Controllers\AdmissionController;
 use App\Http\Controllers\AssessmentController;
 use App\Http\Controllers\ClassSectionController;
 use App\Http\Controllers\CurriculumSubjectController;
+use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EducationalStageController;
 use App\Http\Controllers\EnrollmentLifecycleController;
 use App\Http\Controllers\GradeLevelController;
@@ -12,10 +14,14 @@ use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PromotionController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\RoomController;
+use App\Http\Controllers\SchoolHolidayController;
 use App\Http\Controllers\SchoolLogoController;
 use App\Http\Controllers\SchoolProfileController;
 use App\Http\Controllers\SchoolSettingsController;
 use App\Http\Controllers\SchoolTimetableController;
+use App\Http\Controllers\StaffMemberController;
+use App\Http\Controllers\StaffPositionController;
 use App\Http\Controllers\StudentAttendanceController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentEnrollmentController;
@@ -24,6 +30,8 @@ use App\Http\Controllers\StudentSectionTransferController;
 use App\Http\Controllers\SubjectController;
 use App\Http\Controllers\TeacherClassAssignmentController;
 use App\Http\Controllers\TeacherController;
+use App\Http\Controllers\TimetableMaintenanceController;
+use App\Http\Controllers\TimetableOverviewController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -84,6 +92,14 @@ Route::prefix('api/academic/years/{year}/terms/{term}')->where(['year' => '[0-9]
             Route::get('/periods', 'periods');
             Route::get('/sections/{section}/timetable', 'timetable')->whereNumber('section');
         });
+        Route::get('/teachers/{teacher}/timetable', [TimetableOverviewController::class, 'teacher'])->whereNumber('teacher')->middleware('web');
+        Route::get('/timetable', [TimetableOverviewController::class, 'school'])
+            ->middleware(["can:has-permission,'academic.timetables.view'", 'web']);
+        Route::middleware(["can:has-permission,'academic.timetables.manage'", 'web'])->controller(TimetableMaintenanceController::class)->group(function (): void {
+            Route::post('/timetable/copy', 'copy');
+            Route::delete('/periods/{period}', 'destroyPeriod')->whereNumber('period');
+            Route::delete('/sections/{section}/timetable/{entry}', 'destroyLesson')->whereNumber(['section', 'entry']);
+        });
         Route::middleware(["can:has-permission,'academic.timetables.manage'", 'web'])->group(function (): void {
             Route::post('/periods', 'storePeriod');
             Route::patch('/periods/{period}', 'updatePeriod')->whereNumber('period');
@@ -94,6 +110,19 @@ Route::prefix('api/academic/years/{year}/terms/{term}')->where(['year' => '[0-9]
 
 Route::get('/api/academic/years/{year}/sections/{section}/roster', [EnrollmentLifecycleController::class, 'roster'])
     ->whereNumber(['year', 'section'])->middleware(["can:has-permission,'academic.enrollments.view'", 'web']);
+
+Route::prefix('api/academic/years/{year}/holidays')->where(['year' => '[0-9]+'])->controller(SchoolHolidayController::class)->group(function (): void {
+    Route::middleware(["can:has-permission,'academic.holidays.view'", 'web'])->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{holiday}', 'show')->whereNumber('holiday');
+    });
+
+    Route::middleware(["can:has-permission,'academic.holidays.manage'", 'web'])->group(function (): void {
+        Route::post('/', 'store');
+        Route::patch('/{holiday}', 'update')->whereNumber('holiday');
+        Route::delete('/{holiday}', 'destroy')->whereNumber('holiday');
+    });
+});
 
 Route::prefix('api/academic/years/{year}/sections')->where(['year' => '[0-9]+'])->controller(ClassSectionController::class)->group(function (): void {
     Route::middleware(["can:has-permission,'academic.sections.view'", 'web'])->group(function (): void {
@@ -255,6 +284,56 @@ Route::prefix('api/academic/teachers')->controller(TeacherController::class)->gr
         Route::patch('/{teacher}', 'update')->whereNumber('teacher');
         Route::put('/{teacher}/user', 'linkUser')->whereNumber('teacher');
         Route::delete('/{teacher}/user', 'unlinkUser')->whereNumber('teacher');
+    });
+});
+
+foreach ([
+    'rooms' => [RoomController::class, 'room', 'rooms'],
+    'departments' => [DepartmentController::class, 'department', 'staff'],
+    'staff-positions' => [StaffPositionController::class, 'position', 'staff'],
+] as $uri => [$controller, $parameter, $permission]) {
+    Route::prefix('api/academic/'.$uri)->controller($controller)->group(function () use ($parameter, $permission): void {
+        Route::middleware(["can:has-permission,'academic.{$permission}.view'", 'web'])->group(function () use ($parameter): void {
+            Route::get('/', 'index');
+            Route::get('/{'.$parameter.'}', 'show')->whereNumber($parameter);
+        });
+
+        Route::middleware(["can:has-permission,'academic.{$permission}.manage'", 'web'])->group(function () use ($parameter): void {
+            Route::post('/', 'store');
+            Route::patch('/{'.$parameter.'}', 'update')->whereNumber($parameter);
+        });
+    });
+}
+
+Route::prefix('api/academic/staff')->controller(StaffMemberController::class)->group(function (): void {
+    Route::middleware(["can:has-permission,'academic.staff.view'", 'web'])->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{staff}', 'show')->whereNumber('staff');
+    });
+
+    Route::middleware(["can:has-permission,'academic.staff.manage'", 'web'])->group(function (): void {
+        Route::post('/', 'store');
+        Route::patch('/{staff}', 'update')->whereNumber('staff');
+        Route::put('/{staff}/user', 'linkUser')->whereNumber('staff');
+        Route::delete('/{staff}/user', 'unlinkUser')->whereNumber('staff');
+    });
+});
+
+Route::prefix('api/academic/admissions')->controller(AdmissionController::class)->group(function (): void {
+    Route::middleware(["can:has-permission,'academic.admissions.view'", 'web'])->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{application}', 'show')->whereNumber('application');
+        Route::get('/{application}/documents', 'documents')->whereNumber('application');
+        Route::get('/{application}/documents/{document}', 'downloadDocument')->whereNumber(['application', 'document']);
+    });
+
+    Route::middleware(["can:has-permission,'academic.admissions.manage'", 'web'])->group(function (): void {
+        Route::post('/', 'store');
+        Route::patch('/{application}', 'update')->whereNumber('application');
+        Route::post('/{application}/status', 'transition')->whereNumber('application');
+        Route::post('/{application}/convert', 'convert')->whereNumber('application');
+        Route::post('/{application}/documents', 'storeDocument')->whereNumber('application');
+        Route::delete('/{application}/documents/{document}', 'destroyDocument')->whereNumber(['application', 'document']);
     });
 });
 

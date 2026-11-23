@@ -19,6 +19,7 @@ class StoreClassSectionRequest extends FormRequest
             'name_en' => ['bail', 'nullable', 'string', 'max:100'],
             'capacity' => ['bail', 'nullable', 'integer:strict', 'between:1,32767'],
             'room_number' => ['bail', 'nullable', 'string', 'max:50'],
+            'room_id' => ['bail', 'nullable', 'integer:strict', 'min:1'],
             'gender' => ['bail', 'nullable', 'string', Rule::in(['boys', 'girls', 'mixed'])],
         ];
     }

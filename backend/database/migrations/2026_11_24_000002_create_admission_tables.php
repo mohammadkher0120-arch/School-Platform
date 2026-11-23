@@ -51,7 +51,7 @@ return new class extends Migration
                 CONSTRAINT chk_admission_status CHECK (status IN ('submitted', 'under_review', 'accepted', 'rejected', 'withdrawn', 'enrolled')),
                 CONSTRAINT chk_admission_gender CHECK (gender IS NULL OR gender IN ('male', 'female')),
                 CONSTRAINT chk_admission_relationship CHECK (relationship_type IN ('father', 'mother', 'legal_guardian', 'brother', 'sister', 'uncle', 'aunt', 'grandfather', 'grandmother', 'other')),
-                CONSTRAINT chk_admission_enrolled_links CHECK ((status = 'enrolled') = (student_id IS NOT NULL AND enrollment_id IS NOT NULL))
+                CONSTRAINT chk_admission_enrolled_links CHECK ((status = 'enrolled') = (student_id IS NOT NULL) AND (status = 'enrolled') = (enrollment_id IS NOT NULL))
             );
 
             CREATE INDEX idx_admission_status ON public.admission_applications (status, id);

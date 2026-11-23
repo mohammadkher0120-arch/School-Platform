@@ -20,6 +20,15 @@ class ClassSectionPolicy
         return $this->allowed($user, 'timetables', 'view', fn (): bool => $this->scope->teachesSection($user, $section));
     }
 
+    /**
+     * The timetable of one teacher: the school-wide permission, or the teacher's own schedule.
+     */
+    public function viewTeacherTimetable(User $user, int $teacherId): bool
+    {
+        return $user->hasPermission('academic.timetables.view')
+            || ($user->hasPermission('academic.timetables.view_own') && $this->scope->teacherId($user) === $teacherId);
+    }
+
     public function viewAttendance(User $user, ClassSection $section): bool
     {
         return $this->allowed($user, 'attendance', 'view', fn (): bool => $this->scope->teachesSection($user, $section));

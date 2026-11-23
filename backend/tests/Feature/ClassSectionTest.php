@@ -130,7 +130,7 @@ class ClassSectionTest extends TestCase
 
         $firstData = [
             'id' => $first, 'academic_year_id' => $year, 'grade_level_id' => $grade, 'section_code' => 'A',
-            'name_ar' => 'الشعبة أ', 'name_en' => 'Section A', 'capacity' => 30, 'room_number' => 'R-12', 'gender' => 'mixed', 'is_active' => false,
+            'name_ar' => 'الشعبة أ', 'name_en' => 'Section A', 'capacity' => 30, 'room_id' => null, 'room_number' => 'R-12', 'gender' => 'mixed', 'is_active' => false,
         ];
         $this->getJson($path)->assertOk()->assertJsonCount(3, 'data')
             ->assertJsonPath('data.0.id', $first)->assertJsonPath('data.1.id', $second)->assertJsonPath('data.2.id', $third);
@@ -196,7 +196,7 @@ class ClassSectionTest extends TestCase
         $this->assertIsInt($id);
         $data = [
             'id' => $id, 'academic_year_id' => $year, 'grade_level_id' => $grade, 'section_code' => 'Sec-A',
-            'name_ar' => 'الشعبة أ', 'name_en' => 'Section A', 'capacity' => 32767, 'room_number' => 'R-12', 'gender' => 'girls', 'is_active' => true,
+            'name_ar' => 'الشعبة أ', 'name_en' => 'Section A', 'capacity' => 32767, 'room_id' => null, 'room_number' => 'R-12', 'gender' => 'girls', 'is_active' => true,
         ];
         $response->assertExactJson(['data' => $data]);
         $this->assertDatabaseHas('class_sections', $data);
@@ -405,7 +405,7 @@ class ClassSectionTest extends TestCase
 
         $this->patchJson($path, ['name_ar' => ' اسم مصحح ', 'room_number' => ' R-2 '])->assertOk()->assertExactJson(['data' => [
             'id' => $section, 'academic_year_id' => $year, 'grade_level_id' => $grade, 'section_code' => 'A', 'name_ar' => 'اسم مصحح',
-            'name_en' => 'Section A', 'capacity' => 15, 'room_number' => 'R-2', 'gender' => 'mixed', 'is_active' => true,
+            'name_en' => 'Section A', 'capacity' => 15, 'room_id' => null, 'room_number' => 'R-2', 'gender' => 'mixed', 'is_active' => true,
         ]]);
         $this->patchJson($path, ['name_en' => '', 'room_number' => '   '])->assertOk()
             ->assertJsonPath('data.name_en', null)->assertJsonPath('data.room_number', null);
