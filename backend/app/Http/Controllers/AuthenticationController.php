@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -24,6 +25,11 @@ class AuthenticationController extends Controller
                 ['Retry-After' => (string) RateLimiter::availableIn($key)],
             );
         }
+
+        // Match the stored address without regard to letter case, then authenticate with that exact value.
+        $credentials['email'] = User::query()
+            ->whereRaw('lower(email) = ?', [Str::lower($credentials['email'])])
+            ->value('email') ?? $credentials['email'];
 
         // The web guard replaces the session ID and CSRF token on successful login.
         if (! Auth::guard('web')->attempt($credentials)) {

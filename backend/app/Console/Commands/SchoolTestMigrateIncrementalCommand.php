@@ -138,6 +138,15 @@ class SchoolTestMigrateIncrementalCommand extends Command
                 ['student_marks', 'trg_preserve_student_marks', 'prevent_student_mark_history_mutation'],
             ],
         ],
+        'users-email-v1' => [
+            'files' => ['2026_11_23_000001_enforce_case_insensitive_user_email.php'],
+            'tables' => [],
+            'extensions' => [],
+            'alter' => ['users'],
+            'prerequisites' => [],
+            'constraints' => [],
+            'indexes' => ['uq_users_email_lower'],
+        ],
     ];
 
     public function handle(Migrator $migrator): int

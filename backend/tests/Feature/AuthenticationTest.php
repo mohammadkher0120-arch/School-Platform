@@ -141,6 +141,35 @@ class AuthenticationTest extends TestCase
         $this->getJson('/api/auth/me')->assertUnauthorized();
     }
 
+    public function test_login_matches_the_stored_email_without_regard_to_letter_case(): void
+    {
+        $user = User::query()->create([
+            'name' => 'Mixed case user',
+            'email' => 'Mixed.Case-'.Str::uuid().'@Example.test',
+            'password' => self::PASSWORD,
+        ]);
+
+        foreach ([Str::lower($user->email), Str::upper($user->email), $user->email] as $email) {
+            $this->postJson('/api/auth/login', ['email' => $email, 'password' => self::PASSWORD])
+                ->assertOk()
+                ->assertJsonPath('data.id', $user->id)
+                ->assertJsonPath('data.email', $user->email);
+
+            $this->app['auth']->guard('web')->logout();
+        }
+    }
+
+    public function test_a_case_variant_of_an_email_still_needs_the_correct_password(): void
+    {
+        $user = $this->createUser();
+
+        $this->postJson('/api/auth/login', ['email' => Str::upper($user->email), 'password' => 'wrong-password'])
+            ->assertUnauthorized()
+            ->assertExactJson(['message' => 'Invalid email or password.']);
+
+        $this->assertGuest('web');
+    }
+
     public function test_login_is_throttled_after_five_failures_regardless_of_email_casing(): void
     {
         $user = $this->createUser();
