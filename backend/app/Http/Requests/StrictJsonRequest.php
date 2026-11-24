@@ -50,6 +50,12 @@ abstract class StrictJsonRequest extends FormRequest
             throw ValidationException::withMessages(['payload' => 'Supply a JSON object containing only the documented fields.']);
         }
 
+        // An empty string never reaches the database as a value: validators skip it, so it becomes null here.
+        foreach ($data as $field => $value) {
+            if ($value === '') {
+                $data[$field] = null;
+            }
+        }
         foreach ($this->trimmedFields() as $field) {
             if (! is_string($data[$field] ?? null)) {
                 continue;

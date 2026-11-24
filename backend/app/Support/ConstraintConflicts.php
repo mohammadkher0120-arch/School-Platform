@@ -37,6 +37,21 @@ final class ConstraintConflicts
         'uq_grading_scale_single_default' => 'Only one grading scale can be the default.',
         'uq_result_publication_active' => 'Results are already published for this scope. Revoke them before publishing again.',
         'Published results cannot be changed or removed.' => 'Published results cannot be changed or removed.',
+        'uq_invoice_period_active' => 'The student already has an invoice for this period.',
+        'uq_fee_structure' => 'That fee already exists for this grade and academic year.',
+        'uq_fee_categories_code' => 'A fee category with that code already exists.',
+        'uq_discounts_code' => 'A discount with that code already exists.',
+        'uq_fee_assignment' => 'The student already has that fee.',
+        'uq_student_discount' => 'The student already has that discount.',
+        'uq_allocation_pair' => 'This payment is already applied to that invoice.',
+        'The payment cannot be applied to this invoice.' => 'The payment cannot be applied to this invoice.',
+        'The allocation exceeds the unallocated amount of the payment.' => 'The allocation exceeds the unallocated amount of the payment.',
+        'The allocation exceeds the amount due on the invoice.' => 'The allocation exceeds the amount due on the invoice.',
+        'The refund exceeds the unallocated amount of the payment.' => 'The refund exceeds the unallocated amount of the payment.',
+        'The refund exceeds the amount applied to the invoice.' => 'The refund exceeds the amount applied to the invoice.',
+        'An invoice with payments applied cannot be voided.' => 'An invoice with payments applied cannot be voided. Refund the payments first.',
+        'The invoice lines must add up to the invoice total.' => 'The invoice lines must add up to the invoice total.',
+        'Financial records cannot be changed or removed.' => 'Financial records cannot be changed or removed.',
         'chk_guardian_student_relationship' => 'The relationship type is not supported.',
         'uq_teachers_user_id' => 'That user account is already linked to a teacher.',
         'teachers_user_id_unique' => 'That user account is already linked to a teacher.',
@@ -70,7 +85,7 @@ final class ConstraintConflicts
     public static function message(PDOException $exception): ?string
     {
         $state = self::state($exception);
-        if (! in_array($state, ['23505', '23503', '23514', '23P01', 'P0001'], true)) {
+        if (! in_array($state, ['23505', '23503', '23514', '23P01', 'P0001', '23000'], true)) {
             return null;
         }
         // Only the first line names the violated constraint. DETAIL lines can contain row values and are never matched.

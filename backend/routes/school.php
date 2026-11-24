@@ -11,11 +11,16 @@ use App\Http\Controllers\ClassSectionController;
 use App\Http\Controllers\CurriculumSubjectController;
 use App\Http\Controllers\DailyAttendanceController;
 use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\DiscountController;
 use App\Http\Controllers\EducationalStageController;
 use App\Http\Controllers\EnrollmentLifecycleController;
+use App\Http\Controllers\FeeCategoryController;
+use App\Http\Controllers\FeeStructureController;
 use App\Http\Controllers\GradeLevelController;
 use App\Http\Controllers\GradingScaleController;
 use App\Http\Controllers\GuardianController;
+use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PromotionController;
 use App\Http\Controllers\ReportCardController;
@@ -30,9 +35,11 @@ use App\Http\Controllers\SchoolTimetableController;
 use App\Http\Controllers\StaffAttendanceController;
 use App\Http\Controllers\StaffMemberController;
 use App\Http\Controllers\StaffPositionController;
+use App\Http\Controllers\StudentAccountController;
 use App\Http\Controllers\StudentAttendanceController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentEnrollmentController;
+use App\Http\Controllers\StudentFeeSetupController;
 use App\Http\Controllers\StudentMarkController;
 use App\Http\Controllers\StudentSectionTransferController;
 use App\Http\Controllers\SubjectController;
@@ -447,6 +454,79 @@ Route::prefix('api/academic/subjects')->controller(SubjectController::class)->gr
     Route::middleware(["can:has-permission,'academic.subjects.manage'", 'web'])->group(function (): void {
         Route::post('/', 'store');
         Route::patch('/{subject}', 'update')->whereNumber('subject');
+    });
+});
+
+Route::prefix('api/finance')->group(function (): void {
+    Route::prefix('fee-categories')->controller(FeeCategoryController::class)->group(function (): void {
+        Route::middleware(["can:has-permission,'finance.fees.view'", 'web'])->group(function (): void {
+            Route::get('/', 'index');
+            Route::get('/{category}', 'show')->whereNumber('category');
+        });
+        Route::middleware(["can:has-permission,'finance.fees.manage'", 'web'])->group(function (): void {
+            Route::post('/', 'store');
+            Route::patch('/{category}', 'update')->whereNumber('category');
+        });
+    });
+
+    Route::prefix('discounts')->controller(DiscountController::class)->group(function (): void {
+        Route::middleware(["can:has-permission,'finance.discounts.view'", 'web'])->group(function (): void {
+            Route::get('/', 'index');
+            Route::get('/{discount}', 'show')->whereNumber('discount');
+        });
+        Route::middleware(["can:has-permission,'finance.discounts.manage'", 'web'])->group(function (): void {
+            Route::post('/', 'store');
+            Route::patch('/{discount}', 'update')->whereNumber('discount');
+        });
+    });
+
+    Route::prefix('years/{year}')->whereNumber('year')->group(function (): void {
+        Route::prefix('fee-structures')->controller(FeeStructureController::class)->group(function (): void {
+            Route::get('/', 'index')->middleware(["can:has-permission,'finance.fees.view'", 'web']);
+            Route::middleware(["can:has-permission,'finance.fees.manage'", 'web'])->group(function (): void {
+                Route::post('/', 'store');
+                Route::patch('/{structure}', 'update')->whereNumber('structure');
+            });
+        });
+
+        Route::controller(StudentFeeSetupController::class)->prefix('students/{student}')->whereNumber('student')->group(function (): void {
+            Route::get('/fee-assignments', 'fees')->middleware(["can:has-permission,'finance.fees.view'", 'web']);
+            Route::post('/fee-assignments', 'assignFee')->middleware(["can:has-permission,'finance.fees.manage'", 'web']);
+            Route::get('/discounts', 'discounts')->middleware(["can:has-permission,'finance.discounts.view'", 'web']);
+            Route::post('/discounts', 'assignDiscount')->middleware(["can:has-permission,'finance.discounts.manage'", 'web']);
+        });
+
+        Route::post('/invoices/generate', [InvoiceController::class, 'generate'])->middleware(["can:has-permission,'finance.invoices.manage'", 'web']);
+    });
+
+    Route::delete('/fee-assignments/{assignment}', [StudentFeeSetupController::class, 'removeFee'])->whereNumber('assignment')
+        ->middleware(["can:has-permission,'finance.fees.manage'", 'web']);
+    Route::delete('/student-discounts/{assignment}', [StudentFeeSetupController::class, 'removeDiscount'])->whereNumber('assignment')
+        ->middleware(["can:has-permission,'finance.discounts.manage'", 'web']);
+
+    Route::prefix('invoices')->controller(InvoiceController::class)->group(function (): void {
+        Route::middleware(["can:has-permission,'finance.invoices.view'", 'web'])->group(function (): void {
+            Route::get('/', 'index');
+            Route::get('/{invoice}', 'show')->whereNumber('invoice');
+        });
+        Route::post('/{invoice}/void', 'void')->whereNumber('invoice')->middleware(["can:has-permission,'finance.invoices.manage'", 'web']);
+    });
+
+    Route::prefix('payments')->controller(PaymentController::class)->group(function (): void {
+        Route::middleware(["can:has-permission,'finance.payments.view'", 'web'])->group(function (): void {
+            Route::get('/', 'index');
+            Route::get('/{payment}', 'show')->whereNumber('payment');
+        });
+        Route::middleware(["can:has-permission,'finance.payments.manage'", 'web'])->group(function (): void {
+            Route::post('/', 'store');
+            Route::post('/{payment}/allocations', 'allocate')->whereNumber('payment');
+        });
+        Route::post('/{payment}/refunds', 'refund')->whereNumber('payment')->middleware(["can:has-permission,'finance.refunds.manage'", 'web']);
+    });
+
+    Route::prefix('students/{student}')->whereNumber('student')->controller(StudentAccountController::class)->middleware(["can:has-permission,'finance.accounts.view'", 'web'])->group(function (): void {
+        Route::get('/balance', 'balance');
+        Route::get('/statement', 'statement');
     });
 });
 

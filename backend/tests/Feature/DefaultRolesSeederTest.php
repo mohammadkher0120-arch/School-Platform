@@ -29,6 +29,19 @@ class DefaultRolesSeederTest extends TestCase
         $this->assertSame([], Role::query()->where('name', 'guardian')->sole()->permissions()->pluck('name')->all());
     }
 
+    public function test_the_accountant_template_carries_the_finance_permissions(): void
+    {
+        foreach (['finance.invoices.manage', 'finance.payments.manage', 'finance.refunds.manage', 'finance.accounts.view', 'academic.students.view'] as $name) {
+            $this->permission($name);
+        }
+
+        $this->seed(DefaultRolesSeeder::class);
+
+        $granted = Role::query()->where('name', 'accountant')->sole()->permissions()->pluck('name')->all();
+        $this->assertEqualsCanonicalizing(['finance.invoices.manage', 'finance.payments.manage', 'finance.refunds.manage', 'finance.accounts.view', 'academic.students.view'], $granted);
+        $this->assertNotContains('academic.marks.manage', $granted);
+    }
+
     public function test_it_is_idempotent_and_keeps_administrator_changes(): void
     {
         $this->permission('academic.marks.view_own');

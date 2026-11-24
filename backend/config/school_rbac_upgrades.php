@@ -377,4 +377,50 @@ return [
             ],
         ],
     ],
+    22 => [
+        'source_version' => 21,
+        'group' => 'finance',
+        'permissions' => [
+            'finance.fees.view' => [
+                'display_name_ar' => 'عرض الفئات والرسوم والتكليفات المالية',
+                'display_name_en' => 'View fee categories, fee structures and fee assignments',
+            ],
+            'finance.fees.manage' => [
+                'display_name_ar' => 'إدارة الفئات والرسوم والتكليفات المالية',
+                'display_name_en' => 'Manage fee categories, fee structures and fee assignments',
+            ],
+            'finance.discounts.view' => [
+                'display_name_ar' => 'عرض الخصومات والمنح',
+                'display_name_en' => 'View discounts and scholarships',
+            ],
+            'finance.discounts.manage' => [
+                'display_name_ar' => 'إدارة الخصومات والمنح',
+                'display_name_en' => 'Manage discounts and scholarships',
+            ],
+            'finance.invoices.view' => [
+                'display_name_ar' => 'عرض الفواتير',
+                'display_name_en' => 'View invoices',
+            ],
+            'finance.invoices.manage' => [
+                'display_name_ar' => 'إصدار الفواتير وإلغاؤها',
+                'display_name_en' => 'Issue and void invoices',
+            ],
+            'finance.payments.view' => [
+                'display_name_ar' => 'عرض المدفوعات',
+                'display_name_en' => 'View payments',
+            ],
+            'finance.payments.manage' => [
+                'display_name_ar' => 'تسجيل المدفوعات وتوزيعها',
+                'display_name_en' => 'Record and apply payments',
+            ],
+            'finance.refunds.manage' => [
+                'display_name_ar' => 'إجراء المبالغ المستردة',
+                'display_name_en' => 'Process refunds',
+            ],
+            'finance.accounts.view' => [
+                'display_name_ar' => 'عرض أرصدة الطلاب وكشوف حساباتهم',
+                'display_name_en' => 'View student balances and statements',
+            ],
+        ],
+    ],
 ];
