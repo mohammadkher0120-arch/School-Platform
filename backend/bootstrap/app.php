@@ -7,6 +7,7 @@ use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\StudentEnrollmentController;
 use App\Http\Controllers\StudentSectionTransferController;
 use App\Http\Middleware\AuthorizeSectionAccess;
+use App\Http\Middleware\BoundLockWaits;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\RecordAuditContext;
 use App\Support\ConstraintConflicts;
@@ -40,7 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
-            Route::middleware(['auth:web', EnsureUserIsActive::class, 'throttle:api', RecordAuditContext::class])->group(__DIR__.'/../routes/school.php');
+            Route::middleware(['auth:web', EnsureUserIsActive::class, 'throttle:api', BoundLockWaits::class, RecordAuditContext::class])->group(__DIR__.'/../routes/school.php');
         },
     )
     ->withCommands([
