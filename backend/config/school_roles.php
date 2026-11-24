@@ -20,6 +20,8 @@ return [
             'academic.subjects.view',
             'academic.sections.view',
             'academic.holidays.view',
+            'academic.daily_attendance.view_own',
+            'academic.daily_attendance.manage_own',
         ],
     ],
     'registrar' => [
@@ -42,6 +44,9 @@ return [
             'academic.enrollments.promote',
             'academic.rooms.view',
             'academic.holidays.view',
+            'academic.results.view',
+            'academic.report_cards.view',
+            'academic.attendance.view',
         ],
     ],
     'accountant' => [

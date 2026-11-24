@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StudentMarkRequest;
+use App\Services\Grading\PublicationGuard;
 use App\Services\HistoricalSectionEnrollment;
 use App\Support\Keyset;
 use Brick\Math\BigDecimal;
@@ -31,6 +32,7 @@ class StudentMarkController extends Controller
         $actor = $request->user('web')->getAuthIdentifier();
         $data = DB::transaction(function () use ($year, $term, $section, $assessment, $records, $actor, $history): array {
             $parent = $this->assessment($year, $term, $section, $assessment, write: true);
+            app(PublicationGuard::class)->assertTermOpen((int) $parent->academic_year_id, (int) $parent->academic_term_id, (int) $parent->class_section_id);
             $studentIds = array_column($records, 'student_id');
             $enrollments = $history->eligible(
                 (int) $parent->academic_year_id, (int) $parent->class_section_id, $parent->scheduled_date, $studentIds,
@@ -71,6 +73,7 @@ class StudentMarkController extends Controller
         $actor = $request->user('web')->getAuthIdentifier();
         $record = DB::transaction(function () use ($year, $term, $section, $assessment, $mark, $attributes, $actor): object {
             $parent = $this->assessment($year, $term, $section, $assessment, write: true);
+            app(PublicationGuard::class)->assertTermOpen((int) $parent->academic_year_id, (int) $parent->academic_term_id, (int) $parent->class_section_id);
             $query = $this->marks($parent)->where('id', $this->id($mark));
             $record = (clone $query)->lock('for no key update nowait')->first();
             abort_if($record === null, 404);

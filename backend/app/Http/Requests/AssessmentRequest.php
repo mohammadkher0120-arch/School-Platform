@@ -24,6 +24,7 @@ class AssessmentRequest extends FormRequest
             'scheduled_date' => [...$required, 'string', 'regex:/\A(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', 'date_format:Y-m-d'],
             'maximum_score' => [...$required, 'numeric', 'regex:/\A[0-9]{1,8}(?:\.[0-9]{1,4})?\z/', 'gt:0'],
             'category' => ['bail', 'nullable', 'string', 'max:100'],
+            'assessment_type_id' => ['bail', 'nullable', 'integer:strict', 'min:1'],
         ];
         if (! $updating) {
             $rules['subject_id'] = ['bail', 'required', 'integer:strict', 'min:1'];

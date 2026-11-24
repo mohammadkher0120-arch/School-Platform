@@ -46,6 +46,7 @@ class Assessment extends Model
             'curriculum_is_elective' => 'boolean',
             'scheduled_date' => 'immutable_date',
             'maximum_score' => 'decimal:4',
+            'assessment_type_id' => 'integer',
         ];
     }
 }

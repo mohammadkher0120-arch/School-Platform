@@ -327,4 +327,54 @@ return [
             ],
         ],
     ],
+    21 => [
+        'source_version' => 20,
+        'group' => 'academic',
+        'permissions' => [
+            'academic.daily_attendance.view' => [
+                'display_name_ar' => 'عرض الحضور اليومي',
+                'display_name_en' => 'View daily attendance',
+            ],
+            'academic.daily_attendance.manage' => [
+                'display_name_ar' => 'تسجيل الحضور اليومي',
+                'display_name_en' => 'Record daily attendance',
+            ],
+            'academic.daily_attendance.view_own' => [
+                'display_name_ar' => 'عرض الحضور اليومي للشعب المسندة إليه',
+                'display_name_en' => 'View daily attendance of assigned sections',
+            ],
+            'academic.daily_attendance.manage_own' => [
+                'display_name_ar' => 'تسجيل الحضور اليومي للشعب المسندة إليه',
+                'display_name_en' => 'Record daily attendance of assigned sections',
+            ],
+            'academic.staff_attendance.view' => [
+                'display_name_ar' => 'عرض حضور الموظفين',
+                'display_name_en' => 'View staff attendance',
+            ],
+            'academic.staff_attendance.manage' => [
+                'display_name_ar' => 'تسجيل حضور الموظفين',
+                'display_name_en' => 'Record staff attendance',
+            ],
+            'academic.grading.view' => [
+                'display_name_ar' => 'عرض سلالم التقدير وأنواع التقييم والأوزان',
+                'display_name_en' => 'View grading scales, assessment types and weights',
+            ],
+            'academic.grading.manage' => [
+                'display_name_ar' => 'إدارة سلالم التقدير وأنواع التقييم والأوزان',
+                'display_name_en' => 'Manage grading scales, assessment types and weights',
+            ],
+            'academic.results.view' => [
+                'display_name_ar' => 'عرض النتائج',
+                'display_name_en' => 'View results',
+            ],
+            'academic.results.publish' => [
+                'display_name_ar' => 'اعتماد النتائج ونشرها وإلغاؤها',
+                'display_name_en' => 'Publish and revoke results',
+            ],
+            'academic.report_cards.view' => [
+                'display_name_ar' => 'تنزيل الشهادات وكشوف الدرجات',
+                'display_name_en' => 'Download report cards and transcripts',
+            ],
+        ],
+    ],
 ];

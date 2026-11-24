@@ -4,6 +4,8 @@ use App\Http\Controllers\AcademicTermController;
 use App\Http\Controllers\AcademicYearController;
 use App\Http\Controllers\AdmissionController;
 use App\Http\Controllers\AssessmentController;
+use App\Http\Controllers\AssessmentTypeController;
+use App\Http\Controllers\AssessmentWeightController;
 use App\Http\Controllers\AttendanceSummaryController;
 use App\Http\Controllers\ClassSectionController;
 use App\Http\Controllers\CurriculumSubjectController;
@@ -12,9 +14,11 @@ use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EducationalStageController;
 use App\Http\Controllers\EnrollmentLifecycleController;
 use App\Http\Controllers\GradeLevelController;
+use App\Http\Controllers\GradingScaleController;
 use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PromotionController;
+use App\Http\Controllers\ResultController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\SchoolHolidayController;
@@ -178,9 +182,11 @@ Route::prefix('api/academic/staff-attendance/{date}')->controller(StaffAttendanc
 Route::prefix('api/academic/years/{year}/terms/{term}/sections/{section}/assessments')
     ->whereNumber(['year', 'term', 'section'])->controller(AssessmentController::class)->group(function (): void {
         Route::get('/', 'index')->middleware(['section.access:assessments,view', 'web']);
+        Route::get('/{assessment}', 'show')->whereNumber('assessment')->middleware(['section.access:assessments,view', 'web']);
         Route::middleware(['section.access:assessments,manage', 'web'])->group(function (): void {
             Route::post('/', 'store');
             Route::patch('/{assessment}', 'update')->whereNumber('assessment');
+            Route::delete('/{assessment}', 'destroy')->whereNumber('assessment');
         });
     });
 
@@ -366,6 +372,64 @@ Route::prefix('api/academic/admissions')->controller(AdmissionController::class)
         Route::delete('/{application}/documents/{document}', 'destroyDocument')->whereNumber(['application', 'document']);
     });
 });
+
+Route::prefix('api/academic/grading-scales')->controller(GradingScaleController::class)->group(function (): void {
+    Route::middleware(["can:has-permission,'academic.grading.view'", 'web'])->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{scale}', 'show')->whereNumber('scale');
+    });
+    Route::middleware(["can:has-permission,'academic.grading.manage'", 'web'])->group(function (): void {
+        Route::post('/', 'store');
+        Route::patch('/{scale}', 'update')->whereNumber('scale');
+        Route::put('/{scale}/bands', 'replaceBands')->whereNumber('scale');
+    });
+});
+
+Route::prefix('api/academic/assessment-types')->controller(AssessmentTypeController::class)->group(function (): void {
+    Route::middleware(["can:has-permission,'academic.grading.view'", 'web'])->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{type}', 'show')->whereNumber('type');
+    });
+    Route::middleware(["can:has-permission,'academic.grading.manage'", 'web'])->group(function (): void {
+        Route::post('/', 'store');
+        Route::patch('/{type}', 'update')->whereNumber('type');
+    });
+});
+
+Route::prefix('api/academic/years/{year}/terms/{term}/grades/{grade}')->whereNumber(['year', 'term', 'grade'])
+    ->controller(AssessmentWeightController::class)->group(function (): void {
+        Route::get('/assessment-weights', 'index')->middleware(["can:has-permission,'academic.grading.view'", 'web']);
+        Route::put('/subjects/{subject}/assessment-weights', 'replace')->whereNumber('subject')
+            ->middleware(["can:has-permission,'academic.grading.manage'", 'web']);
+    });
+
+Route::prefix('api/academic/years/{year}/terms/{term}/sections/{section}/results')->whereNumber(['year', 'term', 'section'])
+    ->controller(ResultController::class)->group(function (): void {
+        Route::middleware(["can:has-permission,'academic.results.view'", 'web'])->group(function (): void {
+            Route::get('/completeness', 'completeness');
+            Route::get('/preview', 'preview');
+            Route::get('/publications', 'publications');
+            Route::get('/', 'current');
+            Route::get('/{publication}', 'show')->whereNumber('publication');
+        });
+        Route::middleware(["can:has-permission,'academic.results.publish'", 'web'])->group(function (): void {
+            Route::post('/publish', 'publish');
+            Route::post('/{publication}/revoke', 'revoke')->whereNumber('publication');
+        });
+    });
+
+Route::prefix('api/academic/years/{year}/sections/{section}/final-results')->whereNumber(['year', 'section'])
+    ->controller(ResultController::class)->group(function (): void {
+        Route::middleware(["can:has-permission,'academic.results.view'", 'web'])->group(function (): void {
+            Route::get('/publications', 'publicationsFinal');
+            Route::get('/', 'currentFinal');
+            Route::get('/{publication}', 'showFinal')->whereNumber('publication');
+        });
+        Route::middleware(["can:has-permission,'academic.results.publish'", 'web'])->group(function (): void {
+            Route::post('/publish', 'publishFinal');
+            Route::post('/{publication}/revoke', 'revokeFinal')->whereNumber('publication');
+        });
+    });
 
 Route::prefix('api/academic/subjects')->controller(SubjectController::class)->group(function (): void {
     Route::middleware(["can:has-permission,'academic.subjects.view'", 'web'])->group(function (): void {

@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\DomainConflict;
 use App\Http\Requests\AssessmentRequest;
 use App\Models\AcademicTerm;
 use App\Models\AcademicYear;
 use App\Models\Assessment;
 use App\Models\ClassSection;
 use App\Models\CurriculumSubject;
+use App\Services\Grading\PublicationGuard;
 use App\Services\SchoolCalendar;
 use App\Support\Keyset;
 use Illuminate\Database\Eloquent\Builder;
@@ -35,6 +37,9 @@ class AssessmentController extends Controller
 
         $record = DB::transaction(function () use ($year, $term, $section, $subject, $attributes): Assessment {
             [$academicTerm, $classSection] = $this->context($year, $term, $section, write: true);
+            app(PublicationGuard::class)->assertTermOpen($academicTerm->academic_year_id, $academicTerm->getKey(), $classSection->getKey());
+            $type = $this->resolveType($attributes);
+            $attributes = $type['attributes'];
             $curriculum = CurriculumSubject::query()->where([
                 'academic_year_id' => $academicTerm->academic_year_id,
                 'grade_level_id' => $classSection->grade_level_id,
@@ -46,6 +51,7 @@ class AssessmentController extends Controller
 
             $this->validateDate($academicTerm, $attributes['scheduled_date'], checkHolidays: true);
             $record = new Assessment($attributes);
+            $record->assessment_type_id = $type['id'];
             $record->academic_year_id = $academicTerm->academic_year_id;
             $record->academic_term_id = $academicTerm->id;
             $record->class_section_id = $classSection->id;
@@ -68,10 +74,16 @@ class AssessmentController extends Controller
 
         $record = DB::transaction(function () use ($year, $term, $section, $id, $attributes): Assessment {
             [$academicTerm, $classSection] = $this->context($year, $term, $section, write: true);
+            app(PublicationGuard::class)->assertTermOpen($academicTerm->academic_year_id, $academicTerm->getKey(), $classSection->getKey());
             $record = $this->assessments($academicTerm, $classSection)->lock('for no key update nowait')->find($id);
             abort_if($record === null, 404);
 
+            $typeChange = $this->resolveType($attributes);
+            $attributes = $typeChange['attributes'];
             $record->fill($attributes);
+            if ($typeChange['given']) {
+                $record->assessment_type_id = $typeChange['id'];
+            }
             $this->validateDate($academicTerm, $record->scheduled_date->toDateString(), checkHolidays: $record->isDirty('scheduled_date'));
             if ($record->isDirty()) {
                 abort_unless($record->save(), 500);
@@ -113,6 +125,53 @@ class AssessmentController extends Controller
         ]);
     }
 
+    /**
+     * Resolve the optional assessment_type_id. The free-text category defaults to the type name for older clients.
+     *
+     * @return array{id: int|null, given: bool, attributes: array<string, mixed>}
+     */
+    private function resolveType(array $attributes): array
+    {
+        $given = array_key_exists('assessment_type_id', $attributes);
+        $id = $attributes['assessment_type_id'] ?? null;
+        unset($attributes['assessment_type_id']);
+        if ($id !== null) {
+            $type = DB::table('public.assessment_types')->where('id', $id)->where('is_active', true)->first();
+            if ($type === null) {
+                throw ValidationException::withMessages(['assessment_type_id' => 'Select an active assessment type.']);
+            }
+            $attributes['category'] ??= $type->name_ar;
+        }
+
+        return ['id' => $id, 'given' => $given, 'attributes' => $attributes];
+    }
+
+    public function show(string $year, string $term, string $section, string $assessment): JsonResponse
+    {
+        [$academicTerm, $classSection] = $this->context($year, $term, $section);
+        $record = $this->assessments($academicTerm, $classSection)->find($this->id($assessment));
+        abort_if($record === null, 404);
+
+        return $this->response($this->data($record));
+    }
+
+    public function destroy(string $year, string $term, string $section, string $assessment): JsonResponse
+    {
+        $id = $this->id($assessment);
+        DB::transaction(function () use ($year, $term, $section, $id): void {
+            [$academicTerm, $classSection] = $this->context($year, $term, $section, write: true);
+            app(PublicationGuard::class)->assertTermOpen($academicTerm->academic_year_id, $academicTerm->getKey(), $classSection->getKey());
+            $record = $this->assessments($academicTerm, $classSection)->lock('for no key update nowait')->find($id);
+            abort_if($record === null, 404);
+            if (DB::table('public.student_marks')->where('assessment_id', $id)->exists()) {
+                throw new DomainConflict('An assessment with recorded marks cannot be deleted.');
+            }
+            $record->delete();
+        });
+
+        return response()->json(['message' => 'The assessment was deleted.'], 200, ['Cache-Control' => 'no-store, private']);
+    }
+
     private function validateDate(AcademicTerm $term, string $date, bool $checkHolidays = false): void
     {
         if ($date < $term->start_date->toDateString() || $date > $term->end_date->toDateString()) {
@@ -143,6 +202,7 @@ class AssessmentController extends Controller
             'scheduled_date' => $record->scheduled_date->toDateString(),
             'maximum_score' => $record->maximum_score,
             'category' => $record->category,
+            'assessment_type_id' => $record->assessment_type_id,
         ];
     }
 

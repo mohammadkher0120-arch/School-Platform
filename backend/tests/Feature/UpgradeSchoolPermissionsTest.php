@@ -180,8 +180,8 @@ class UpgradeSchoolPermissionsTest extends TestCase
     {
         DB::shouldReceive('connection')->never();
 
-        foreach ([null, '1', '21', '04', '05', '06', '07', '08', '09', '010', '011', '012', '013', '014', '015', '016', '017'] as $version) {
-            $this->upgradeCommand(['--to' => $version])->expectsOutput('Supply a supported target version with --to=2, --to=3, --to=4, --to=5, --to=6, --to=7, --to=8, --to=9, --to=10, --to=11, --to=12, --to=13, --to=14, --to=15, --to=16, --to=17, --to=18, --to=19, or --to=20.')
+        foreach ([null, '1', '22', '04', '05', '06', '07', '08', '09', '010', '011', '012', '013', '014', '015', '016', '017'] as $version) {
+            $this->upgradeCommand(['--to' => $version])->expectsOutput('Supply a supported target version with --to=2, --to=3, --to=4, --to=5, --to=6, --to=7, --to=8, --to=9, --to=10, --to=11, --to=12, --to=13, --to=14, --to=15, --to=16, --to=17, --to=18, --to=19, --to=20, or --to=21.')
                 ->assertExitCode(Command::FAILURE)->run();
         }
     }
@@ -2677,6 +2677,11 @@ class UpgradeSchoolPermissionsTest extends TestCase
         $this->assertVersionGrantsOnlyItsPermissions(20, 'academic.calendar.lock');
     }
 
+    public function test_version_21_grants_only_the_attendance_grading_and_results_permissions_and_preserves_revocations(): void
+    {
+        $this->assertVersionGrantsOnlyItsPermissions(21, 'academic.holidays.manage');
+    }
+
     private function assertVersionGrantsOnlyItsPermissions(int $version, string $revokedName): void
     {
         $administrator = $this->administratorWithVersion8History();
@@ -2875,6 +2880,7 @@ class UpgradeSchoolPermissionsTest extends TestCase
                 18 => 'Apply permission catalog version 18 in school_platform_test?',
                 19 => 'Apply permission catalog version 19 in school_platform_test?',
                 20 => 'Apply permission catalog version 20 in school_platform_test?',
+                21 => 'Apply permission catalog version 21 in school_platform_test?',
             }, 'yes');
     }
 
