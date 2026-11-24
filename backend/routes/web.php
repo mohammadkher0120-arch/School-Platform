@@ -10,6 +10,10 @@ Route::get('/', function () {
 });
 
 Route::prefix('api/auth')->group(function (): void {
+    // The frontend calls this once before its first write. The response carries the XSRF-TOKEN cookie, whose value it
+    // sends back in the X-XSRF-TOKEN header of every POST, PUT, PATCH and DELETE.
+    Route::get('csrf-cookie', fn () => response()->noContent())->middleware('throttle:api');
+
     Route::post('login', [AuthenticationController::class, 'login']);
 
     Route::post('forgot-password', [PasswordController::class, 'forgot'])->middleware('throttle:password-reset');

@@ -358,4 +358,26 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return null;
         });
+
+        // The last resort for every API route: a failure nobody above described still answers {"message": ...}.
+        // Validation and authentication keep Laravel's own bodies, which already use the same envelope.
+        $exceptions->render(function (Throwable $exception, Request $request): ?JsonResponse {
+            if (! $request->is('api/*') || $exception instanceof ValidationException || $exception instanceof AuthenticationException) {
+                return null;
+            }
+            $status = $exception instanceof HttpExceptionInterface ? $exception->getStatusCode() : 500;
+            // abort($status, $message) in application code is deliberate and keeps its message. The texts Laravel writes
+            // itself (unknown route, missing model, wrong method) name internals, so those are replaced by the status text.
+            $own = $exception instanceof HttpExceptionInterface && $exception->getMessage() !== ''
+                && preg_match('/\A(?:The route |No query results |The [A-Z]+ method is not supported)/', $exception->getMessage()) !== 1
+                ? $exception->getMessage() : null;
+            $message = $own ?? match (true) {
+                $status === 403 => 'This action is unauthorized.',
+                $status === 419 => 'CSRF token mismatch.',
+                $status >= 500 => 'The service is temporarily unavailable.',
+                default => Response::$statusTexts[$status] ?? 'Request failed.',
+            };
+
+            return response()->json(['message' => $message], $status, ($exception instanceof HttpExceptionInterface ? $exception->getHeaders() : []) + ['Cache-Control' => 'no-store, private']);
+        });
     })->create();
