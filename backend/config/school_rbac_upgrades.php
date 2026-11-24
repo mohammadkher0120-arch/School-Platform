@@ -423,4 +423,14 @@ return [
             ],
         ],
     ],
+    23 => [
+        'source_version' => 22,
+        'group' => 'admin',
+        'permissions' => [
+            'admin.audit_logs.view' => [
+                'display_name_ar' => 'عرض سجل التدقيق',
+                'display_name_en' => 'View the audit log',
+            ],
+        ],
+    ],
 ];

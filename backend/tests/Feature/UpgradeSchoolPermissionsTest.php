@@ -180,8 +180,8 @@ class UpgradeSchoolPermissionsTest extends TestCase
     {
         DB::shouldReceive('connection')->never();
 
-        foreach ([null, '1', '23', '04', '05', '06', '07', '08', '09', '010', '011', '012', '013', '014', '015', '016', '017'] as $version) {
-            $this->upgradeCommand(['--to' => $version])->expectsOutput('Supply a supported target version with --to=2, --to=3, --to=4, --to=5, --to=6, --to=7, --to=8, --to=9, --to=10, --to=11, --to=12, --to=13, --to=14, --to=15, --to=16, --to=17, --to=18, --to=19, --to=20, --to=21, or --to=22.')
+        foreach ([null, '1', '24', '04', '05', '06', '07', '08', '09', '010', '011', '012', '013', '014', '015', '016', '017'] as $version) {
+            $this->upgradeCommand(['--to' => $version])->expectsOutput('Supply a supported target version with --to=2, --to=3, --to=4, --to=5, --to=6, --to=7, --to=8, --to=9, --to=10, --to=11, --to=12, --to=13, --to=14, --to=15, --to=16, --to=17, --to=18, --to=19, --to=20, --to=21, --to=22, or --to=23.')
                 ->assertExitCode(Command::FAILURE)->run();
         }
     }
@@ -2687,6 +2687,11 @@ class UpgradeSchoolPermissionsTest extends TestCase
         $this->assertVersionGrantsOnlyItsPermissions(22, 'academic.results.view');
     }
 
+    public function test_version_23_grants_only_the_audit_permission_and_preserves_revocations(): void
+    {
+        $this->assertVersionGrantsOnlyItsPermissions(23, 'finance.fees.view');
+    }
+
     private function assertVersionGrantsOnlyItsPermissions(int $version, string $revokedName): void
     {
         $administrator = $this->administratorWithVersion8History();
@@ -2718,11 +2723,12 @@ class UpgradeSchoolPermissionsTest extends TestCase
             $this->assertTrue(Gate::forUser($teacher)->denies('has-permission', $name));
         }
 
-        $role->permissions()->detach(Permission::query()->where('name', $names[1])->sole());
+        $removed = $names[1] ?? $names[0];
+        $role->permissions()->detach(Permission::query()->where('name', $removed)->sole());
         $this->upgradeCommand(['--to' => (string) $version])
             ->expectsOutput("Permission catalog version {$version} was previously applied, but its grants have changed. Restoration requires separate authorization.")
             ->assertFailed()->run();
-        $this->assertTrue(Gate::forUser($administrator)->denies('has-permission', $names[1]));
+        $this->assertTrue(Gate::forUser($administrator)->denies('has-permission', $removed));
     }
 
     private function administratorWithVersion8History(): User
@@ -2887,6 +2893,7 @@ class UpgradeSchoolPermissionsTest extends TestCase
                 20 => 'Apply permission catalog version 20 in school_platform_test?',
                 21 => 'Apply permission catalog version 21 in school_platform_test?',
                 22 => 'Apply permission catalog version 22 in school_platform_test?',
+                23 => 'Apply permission catalog version 23 in school_platform_test?',
             }, 'yes');
     }
 

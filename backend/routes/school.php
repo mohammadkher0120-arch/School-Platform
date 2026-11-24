@@ -7,6 +7,7 @@ use App\Http\Controllers\AssessmentController;
 use App\Http\Controllers\AssessmentTypeController;
 use App\Http\Controllers\AssessmentWeightController;
 use App\Http\Controllers\AttendanceSummaryController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\ClassSectionController;
 use App\Http\Controllers\CurriculumSubjectController;
 use App\Http\Controllers\DailyAttendanceController;
@@ -533,6 +534,9 @@ Route::prefix('api/finance')->group(function (): void {
 Route::prefix('api/admin')->group(function (): void {
     Route::get('/permissions', [PermissionController::class, 'index'])
         ->middleware(["can:has-permission,'admin.roles.view'", 'web']);
+
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])
+        ->middleware(["can:has-permission,'admin.audit_logs.view'", 'web']);
 
     Route::prefix('roles')->controller(RoleController::class)->group(function (): void {
         Route::middleware(["can:has-permission,'admin.roles.view'", 'web'])->group(function (): void {
