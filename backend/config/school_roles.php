@@ -47,6 +47,7 @@ return [
             'academic.results.view',
             'academic.report_cards.view',
             'academic.attendance.view',
+            'reports.academic.export',
         ],
     ],
     'accountant' => [
@@ -63,6 +64,7 @@ return [
             'finance.payments.manage',
             'finance.refunds.manage',
             'finance.accounts.view',
+            'reports.finance.export',
             'academic.years.view',
             'academic.grades.view',
             'academic.sections.view',

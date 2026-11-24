@@ -17,7 +17,7 @@ class InvoiceController extends Controller
 {
     use RespondsWithJson;
 
-    private const NET_PAID = '(coalesce((select sum(amount) from public.payment_allocations where invoice_id = invoice.id), 0) - coalesce((select sum(amount) from public.refunds where invoice_id = invoice.id), 0))';
+    public const NET_PAID = '(coalesce((select sum(amount) from public.payment_allocations where invoice_id = invoice.id), 0) - coalesce((select sum(amount) from public.refunds where invoice_id = invoice.id), 0))';
 
     private const MAX_BULK = 2000;
 

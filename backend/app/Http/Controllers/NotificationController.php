@@ -49,7 +49,7 @@ class NotificationController extends Controller
         abort_unless(Str::isUuid($notification), 404);
         $query = $this->mine($request)->where('id', $notification);
         abort_if(! (clone $query)->exists(), 404);
-        (clone $query)->whereNull('read_at')->update(['read_at' => now(), 'updated_at' => now()]);
+        (clone $query)->whereNull('read_at')->update(['read_at' => DB::raw('now()'), 'updated_at' => DB::raw('now()')]);
 
         return $this->respond($this->present((clone $query)->first()));
     }
@@ -57,7 +57,7 @@ class NotificationController extends Controller
     public function markAllRead(Request $request): JsonResponse
     {
         $this->noBody($request);
-        $updated = $this->mine($request)->whereNull('read_at')->update(['read_at' => now(), 'updated_at' => now()]);
+        $updated = $this->mine($request)->whereNull('read_at')->update(['read_at' => DB::raw('now()'), 'updated_at' => DB::raw('now()')]);
 
         return $this->respond(['marked' => $updated]);
     }

@@ -32,9 +32,9 @@ class AnnouncementController extends Controller
             $query->where('announcement.audience', $filters['audience']);
         }
         match ($filters['status']) {
-            'scheduled' => $query->where('announcement.publish_at', '>', now()),
+            'scheduled' => $query->whereRaw('announcement.publish_at > now()'),
             'active' => $this->audience->active($query),
-            'expired' => $query->whereNotNull('announcement.expires_at')->where('announcement.expires_at', '<=', now()),
+            'expired' => $query->whereRaw('announcement.expires_at <= now()'),
             default => null,
         };
         Keyset::apply($query, $filters['after_id'], 'public.announcements', ['publish_at' => 'desc']);
@@ -58,7 +58,7 @@ class AnnouncementController extends Controller
         $id = DB::table('public.announcements')->insertGetId([
             'title' => $data['title'], 'body' => $data['body'], 'audience' => $data['audience'],
             'grade_level_id' => $data['grade_level_id'] ?? null, 'class_section_id' => $data['class_section_id'] ?? null,
-            'publish_at' => $data['publish_at'] ?? now(), 'expires_at' => $data['expires_at'] ?? null,
+            'publish_at' => $data['publish_at'] ?? DB::raw('now()'), 'expires_at' => $data['expires_at'] ?? null,
             'created_by_user_id' => $request->user('web')->getAuthIdentifier(),
         ]);
 
@@ -83,7 +83,7 @@ class AnnouncementController extends Controller
             DB::table('public.announcements')->where('id', $id)->update([
                 'title' => $merged['title'], 'body' => $merged['body'], 'audience' => $merged['audience'],
                 'grade_level_id' => $merged['grade_level_id'], 'class_section_id' => $merged['class_section_id'],
-                'publish_at' => $merged['publish_at'], 'expires_at' => $merged['expires_at'], 'updated_at' => now(),
+                'publish_at' => $merged['publish_at'], 'expires_at' => $merged['expires_at'], 'updated_at' => DB::raw('now()'),
             ]);
         });
 

@@ -34,7 +34,8 @@ class AnnouncementAudience
 
     public function active(Builder $query): Builder
     {
-        return $query->where('announcement.publish_at', '<=', now())->where(fn (Builder $open) => $open->whereNull('announcement.expires_at')->orWhere('announcement.expires_at', '>', now()));
+        // The database clock decides, so the window does not depend on the session time zone.
+        return $query->whereRaw('announcement.publish_at <= now()')->whereRaw('(announcement.expires_at is null or announcement.expires_at > now())');
     }
 
     private function guardianProfiles(int $userId): \Closure

@@ -447,4 +447,18 @@ return [
             ],
         ],
     ],
+    25 => [
+        'source_version' => 24,
+        'group' => 'reports',
+        'permissions' => [
+            'reports.academic.export' => [
+                'display_name_ar' => 'تصدير التقارير الأكاديمية',
+                'display_name_en' => 'Export academic reports',
+            ],
+            'reports.finance.export' => [
+                'display_name_ar' => 'تصدير التقارير المالية',
+                'display_name_en' => 'Export financial reports',
+            ],
+        ],
+    ],
 ];

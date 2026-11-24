@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AcademicReportController;
 use App\Http\Controllers\AcademicTermController;
 use App\Http\Controllers\AcademicYearController;
 use App\Http\Controllers\AdmissionController;
@@ -12,12 +13,14 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\ClassSectionController;
 use App\Http\Controllers\CurriculumSubjectController;
 use App\Http\Controllers\DailyAttendanceController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\DiscountController;
 use App\Http\Controllers\EducationalStageController;
 use App\Http\Controllers\EnrollmentLifecycleController;
 use App\Http\Controllers\FeeCategoryController;
 use App\Http\Controllers\FeeStructureController;
+use App\Http\Controllers\FinanceReportController;
 use App\Http\Controllers\GradeLevelController;
 use App\Http\Controllers\GradingScaleController;
 use App\Http\Controllers\GuardianController;
@@ -530,6 +533,23 @@ Route::prefix('api/finance')->group(function (): void {
     Route::prefix('students/{student}')->whereNumber('student')->controller(StudentAccountController::class)->middleware(["can:has-permission,'finance.accounts.view'", 'web'])->group(function (): void {
         Route::get('/balance', 'balance');
         Route::get('/statement', 'statement');
+    });
+});
+
+// The dashboard shows each user only the sections their permissions open.
+Route::get('/api/dashboard', DashboardController::class)->middleware('web');
+
+Route::prefix('api/reports')->group(function (): void {
+    Route::middleware(["can:has-permission,'reports.academic.export'", 'web'])->controller(AcademicReportController::class)->group(function (): void {
+        Route::get('/enrollments', 'enrollments');
+        Route::get('/sections/{section}/roster', 'roster')->whereNumber('section');
+        Route::get('/attendance', 'attendance');
+        Route::get('/results', 'results');
+    });
+    Route::middleware(["can:has-permission,'reports.finance.export'", 'web'])->controller(FinanceReportController::class)->group(function (): void {
+        Route::get('/invoices', 'invoices');
+        Route::get('/payments', 'payments');
+        Route::get('/balances', 'balances');
     });
 });
 
