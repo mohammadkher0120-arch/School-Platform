@@ -3,6 +3,7 @@
 use App\Http\Controllers\AcademicTermController;
 use App\Http\Controllers\AcademicYearController;
 use App\Http\Controllers\AdmissionController;
+use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\AssessmentController;
 use App\Http\Controllers\AssessmentTypeController;
 use App\Http\Controllers\AssessmentWeightController;
@@ -538,6 +539,25 @@ Route::prefix('api/notifications')->middleware('web')->controller(NotificationCo
     Route::get('/unread-count', 'unreadCount');
     Route::post('/read-all', 'markAllRead');
     Route::post('/{notification}/read', 'markRead');
+});
+
+// The feed is scoped to the signed-in user: an announcement outside the user's audience is reported as missing.
+Route::prefix('api/announcements')->middleware('web')->controller(AnnouncementController::class)->group(function (): void {
+    Route::get('/', 'feed');
+    Route::get('/{announcement}', 'feedShow');
+    Route::post('/{announcement}/read', 'markRead');
+});
+
+Route::prefix('api/communications/announcements')->controller(AnnouncementController::class)->group(function (): void {
+    Route::middleware(["can:has-permission,'communications.announcements.view'", 'web'])->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{announcement}', 'show')->whereNumber('announcement');
+    });
+    Route::middleware(["can:has-permission,'communications.announcements.manage'", 'web'])->group(function (): void {
+        Route::post('/', 'store');
+        Route::patch('/{announcement}', 'update')->whereNumber('announcement');
+        Route::delete('/{announcement}', 'destroy')->whereNumber('announcement');
+    });
 });
 
 Route::prefix('api/admin')->group(function (): void {

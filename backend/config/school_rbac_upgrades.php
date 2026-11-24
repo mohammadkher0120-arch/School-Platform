@@ -433,4 +433,18 @@ return [
             ],
         ],
     ],
+    24 => [
+        'source_version' => 23,
+        'group' => 'communications',
+        'permissions' => [
+            'communications.announcements.view' => [
+                'display_name_ar' => 'عرض الإعلانات كلها',
+                'display_name_en' => 'View all announcements',
+            ],
+            'communications.announcements.manage' => [
+                'display_name_ar' => 'إدارة الإعلانات',
+                'display_name_en' => 'Manage announcements',
+            ],
+        ],
+    ],
 ];

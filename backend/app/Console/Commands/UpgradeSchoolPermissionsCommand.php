@@ -20,7 +20,7 @@ class UpgradeSchoolPermissionsCommand extends Command
     use VerifiesSchoolDatabase;
 
     protected $signature = 'school:upgrade-permissions
-                            {--to= : Target catalog version (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, or 23)}
+                            {--to= : Target catalog version (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, or 24)}
                             {--connection= : Explicitly select the pgsql connection}
                             {--expected-database= : Exact name of this school deployment database}';
 
@@ -92,10 +92,14 @@ class UpgradeSchoolPermissionsCommand extends Command
         23 => [
             'admin.audit_logs.view',
         ],
+        24 => [
+            'communications.announcements.view',
+            'communications.announcements.manage',
+        ],
     ];
 
     /** Catalog versions whose permissions belong to a group other than "academic". */
-    private const CATALOG_GROUPS = [18 => 'admin', 22 => 'finance', 23 => 'admin'];
+    private const CATALOG_GROUPS = [18 => 'admin', 22 => 'finance', 23 => 'admin', 24 => 'communications'];
 
     private const TIMESTAMP_FORMAT = 'Y-m-d\TH:i:s.u\Z';
 

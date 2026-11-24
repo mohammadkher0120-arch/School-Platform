@@ -767,6 +767,42 @@ class SchoolTestMigrateIncrementalCommand extends Command
                 'uq_notifications_dedupe',
             ],
         ],
+        'announcements-v1' => [
+            'files' => [
+                '2026_11_28_000003_create_announcements_tables.php',
+            ],
+            'tables' => [
+                'announcements',
+                'announcement_reads',
+            ],
+            'extensions' => [],
+            'alter' => [],
+            'references' => [
+                'grade_levels',
+                'class_sections',
+                'users',
+            ],
+            'prerequisites' => [],
+            'constraints' => [
+                'announcements.chk_announcement_audience' => 'c',
+                'announcements.chk_announcement_target' => 'c',
+                'announcements.chk_announcement_window' => 'c',
+                'announcements.chk_announcement_text' => 'c',
+                'announcements.fk_announcement_grade' => 'f',
+                'announcements.fk_announcement_section' => 'f',
+                'announcements.fk_announcement_creator' => 'f',
+                'announcement_reads.pk_announcement_reads' => 'p',
+                'announcement_reads.fk_announcement_read_announcement' => 'f',
+                'announcement_reads.fk_announcement_read_user' => 'f',
+            ],
+            'indexes' => [
+                'idx_announcement_feed',
+                'idx_announcement_grade',
+                'idx_announcement_section',
+                'idx_announcement_creator',
+                'idx_announcement_read_user',
+            ],
+        ],
     ];
 
     public function handle(Migrator $migrator): int
