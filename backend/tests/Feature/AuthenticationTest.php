@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -30,7 +33,7 @@ class AuthenticationTest extends TestCase
             ->postJson('/api/auth/login', $this->credentials($user))
             ->assertOk()
             ->assertExactJson([
-                'data' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email],
+                'data' => $this->unlinkedPayload($user),
             ])
             ->assertHeaderContains('Cache-Control', 'no-store');
 
@@ -100,7 +103,7 @@ class AuthenticationTest extends TestCase
             ->getJson('/api/auth/me')
             ->assertOk()
             ->assertExactJson([
-                'data' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email],
+                'data' => $this->unlinkedPayload($user),
             ]);
     }
 
@@ -193,7 +196,8 @@ class AuthenticationTest extends TestCase
     {
         $this->app->instance(
             PreventRequestForgery::class,
-            new class($this->app, $this->app->make(Encrypter::class)) extends PreventRequestForgery {
+            new class($this->app, $this->app->make(Encrypter::class)) extends PreventRequestForgery
+            {
                 protected function runningUnitTests(): bool
                 {
                     return false;
@@ -219,6 +223,113 @@ class AuthenticationTest extends TestCase
             ->withCookie($session->getName(), $session->getId())
             ->postJson('/api/auth/login', $this->credentials($user), ['X-CSRF-TOKEN' => $token])
             ->assertOk();
+    }
+
+    public function test_me_lists_the_roles_and_effective_permissions_of_a_scoped_role(): void
+    {
+        $user = $this->createUser();
+        $this->roleFromTemplate('teacher', $user);
+        $this->roleFromTemplate('accountant', $user);
+        $expected = array_values(array_unique([...config('school_roles.teacher.permissions'), ...config('school_roles.accountant.permissions')]));
+        sort($expected, SORT_STRING);
+
+        $this->actingAs($user, 'web')->getJson('/api/auth/me')->assertOk()
+            ->assertJsonPath('data.roles', ['accountant', 'teacher'])->assertJsonPath('data.permissions', $expected);
+
+        $teacherOnly = $this->createUser();
+        $this->roleFromTemplate('teacher', $teacherOnly);
+        $response = $this->actingAs($teacherOnly, 'web')->getJson('/api/auth/me')->assertOk();
+        $this->assertContains('academic.marks.manage_own', $response->json('data.permissions'));
+        $this->assertNotContains('finance.invoices.manage', $response->json('data.permissions'));
+    }
+
+    public function test_me_matches_the_backend_gate_for_every_permission(): void
+    {
+        $user = $this->createUser();
+        $this->roleFromTemplate('registrar', $user);
+        foreach (['academic.students.view', 'finance.fees.view', 'reports.academic.export'] as $name) {
+            $this->permission($name);
+        }
+        $granted = $this->actingAs($user, 'web')->getJson('/api/auth/me')->json('data.permissions');
+
+        foreach (Permission::query()->pluck('name') as $name) {
+            $this->assertSame($user->hasPermission($name), in_array($name, $granted, true), $name);
+        }
+    }
+
+    public function test_school_admin_receives_every_permission_it_holds(): void
+    {
+        $admin = $this->createUser();
+        foreach (['school.profile.view', 'finance.fees.manage', 'admin.audit_logs.view'] as $name) {
+            $this->permission($name);
+        }
+        $role = Role::query()->forceCreate(['name' => Role::ADMINISTRATOR, 'display_name_ar' => 'مدير المدرسة', 'is_system' => true]);
+        $role->permissions()->sync(Permission::query()->pluck('id'));
+        $admin->roles()->attach($role);
+
+        $data = $this->actingAs($admin, 'web')->getJson('/api/auth/me')->assertOk()->json('data');
+
+        $this->assertSame(['school_admin'], $data['roles']);
+        $everything = Permission::query()->orderBy('name')->pluck('name')->all();
+        sort($everything, SORT_STRING);
+        $this->assertSame($everything, $data['permissions']);
+        $this->assertContains('admin.audit_logs.view', $data['permissions']);
+    }
+
+    public function test_me_includes_the_linked_profile_ids_and_ignores_archived_ones(): void
+    {
+        $user = $this->createUser();
+        $teacher = DB::table('teachers')->insertGetId(['user_id' => $user->id, 'employee_number' => 'T-ME', 'name_ar' => 'معلم']);
+        $guardian = DB::table('guardians')->insertGetId(['user_id' => $user->id, 'name_ar' => 'ولي أمر']);
+        $student = DB::table('students')->insertGetId(['user_id' => $user->id, 'student_number' => 'S-ME', 'name_ar' => 'طالب']);
+        $staff = DB::table('staff_members')->insertGetId(['user_id' => $user->id, 'employee_number' => 'E-ME', 'name_ar' => 'موظف']);
+
+        $this->actingAs($user, 'web')->getJson('/api/auth/me')->assertOk()->assertJsonPath('data.teacher_id', $teacher)
+            ->assertJsonPath('data.guardian_id', $guardian)->assertJsonPath('data.student_id', $student)->assertJsonPath('data.staff_id', $staff);
+
+        DB::table('students')->where('id', $student)->update(['deleted_at' => now()]);
+        DB::table('teachers')->where('id', $teacher)->update(['deleted_at' => now()]);
+        $this->actingAs($user, 'web')->getJson('/api/auth/me')->assertJsonPath('data.student_id', null)->assertJsonPath('data.teacher_id', null)
+            ->assertJsonPath('data.guardian_id', $guardian);
+    }
+
+    public function test_login_returns_the_same_payload_as_me(): void
+    {
+        $user = $this->createUser();
+        $this->roleFromTemplate('accountant', $user);
+
+        $login = $this->postJson('/api/auth/login', $this->credentials($user))->assertOk()->json('data');
+
+        $this->assertSame($login, $this->getJson('/api/auth/me')->json('data'));
+        $this->assertSame(['accountant'], $login['roles']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function unlinkedPayload(User $user): array
+    {
+        return [
+            'id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'roles' => [], 'permissions' => [],
+            'teacher_id' => null, 'guardian_id' => null, 'student_id' => null, 'staff_id' => null,
+        ];
+    }
+
+    private function permission(string $name): Permission
+    {
+        return Permission::query()->where('name', $name)->first()
+            ?? Permission::query()->forceCreate(['name' => $name, 'group' => explode('.', $name)[0], 'display_name_ar' => 'صلاحية']);
+    }
+
+    private function roleFromTemplate(string $name, User $user): void
+    {
+        $role = Role::query()->where('name', $name)->first() ?? Role::query()->forceCreate(['name' => $name, 'display_name_ar' => $name]);
+        foreach (config("school_roles.$name.permissions") as $permission) {
+            $role->permissions()->syncWithoutDetaching([
+                $this->permission($permission)->getKey(),
+            ]);
+        }
+        $user->roles()->syncWithoutDetaching([$role->getKey()]);
     }
 
     private function createUser(): User

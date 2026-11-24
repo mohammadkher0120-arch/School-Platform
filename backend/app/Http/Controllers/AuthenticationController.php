@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
@@ -54,8 +55,28 @@ class AuthenticationController extends Controller
 
     public function me(Request $request): JsonResponse
     {
+        /** @var User $user */
+        $user = $request->user('web');
+
+        // Permissions are exactly what User::hasPermission() checks: the grants of the user's roles. school_admin has no
+        // implicit access, it simply holds every permission, so its list is the full catalog.
+        $permissions = DB::table('public.permissions')->join('public.permission_role', 'permission_role.permission_id', '=', 'permissions.id')
+            ->join('public.role_user', 'role_user.role_id', '=', 'permission_role.role_id')->where('role_user.user_id', $user->getKey())
+            ->distinct()->orderBy('permissions.name')->pluck('permissions.name')->all();
+        $link = fn (string $table): ?int => ($id = DB::table('public.'.$table)->where('user_id', $user->getKey())->when(
+            in_array($table, ['teachers', 'guardians', 'students'], true), fn ($query) => $query->whereNull('deleted_at'),
+        )->value('id')) === null ? null : (int) $id;
+
         return response()->json(
-            ['data' => $request->user('web')->only(['id', 'name', 'email'])],
+            ['data' => [
+                ...$user->only(['id', 'name', 'email']),
+                'roles' => $user->roles()->orderBy('roles.name')->pluck('roles.name')->all(),
+                'permissions' => $permissions,
+                'teacher_id' => $link('teachers'),
+                'guardian_id' => $link('guardians'),
+                'student_id' => $link('students'),
+                'staff_id' => $link('staff_members'),
+            ]],
             headers: ['Cache-Control' => 'no-store, private'],
         );
     }

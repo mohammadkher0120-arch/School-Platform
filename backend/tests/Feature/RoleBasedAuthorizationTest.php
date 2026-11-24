@@ -154,7 +154,10 @@ class RoleBasedAuthorizationTest extends TestCase
     {
         $password = 'rbac-authentication-test-password';
         $user = User::factory()->create(['password' => $password]);
-        $profile = ['data' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email]];
+        $profile = ['data' => [
+            'id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'roles' => [], 'permissions' => [],
+            'teacher_id' => null, 'guardian_id' => null, 'student_id' => null, 'staff_id' => null,
+        ]];
 
         $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => $password])
             ->assertOk()
@@ -172,7 +175,7 @@ class RoleBasedAuthorizationTest extends TestCase
             ->withCookie($session->getName(), $sessionId)
             ->getJson('/api/auth/me')
             ->assertOk()
-            ->assertExactJson($profile);
+            ->assertExactJson(['data' => [...$profile['data'], 'roles' => ['test-viewer'], 'permissions' => [self::VIEW]]]);
 
         $this->postJson('/api/auth/logout')->assertNoContent();
         $this->assertGuest('web');
