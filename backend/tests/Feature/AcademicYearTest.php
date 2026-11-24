@@ -385,7 +385,7 @@ class AcademicYearTest extends TestCase
             $this->put(self::URI.'/'.$second.'/current')->assertConflict()
                 ->assertExactJson(['message' => 'The academic year conflicts with another change.']);
             Exceptions::assertReported(fn (QueryException $exception): bool => $exception->getCode() === '55P03'
-                && $exception->getSql() === 'LOCK TABLE public.academic_years IN EXCLUSIVE MODE NOWAIT');
+                && $exception->getSql() === 'LOCK TABLE public.academic_years IN EXCLUSIVE MODE');
         } finally {
             try {
                 if ($other->transactionLevel() > 0) {

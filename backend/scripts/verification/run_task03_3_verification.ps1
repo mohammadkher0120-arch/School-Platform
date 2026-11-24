@@ -4,7 +4,7 @@
 # =====================================================================
 
 $psql = "C:\Program Files\PostgreSQL\18\bin\psql.exe"
-$sqlScript = "D:\School_Platform\backend\verify_task03_3.sql"
+$sqlScript = Join-Path $PSScriptRoot "verify_task03_3.sql"
 
 Write-Host "====================================================================" -ForegroundColor Cyan
 Write-Host "TASK 03.3 — PART 1: CATALOG PRIVILEGES & SECURITY AUDIT (Admin)" -ForegroundColor Cyan

@@ -77,7 +77,10 @@ class AcademicYearController extends Controller
         }
 
         $year = DB::transaction(function () use ($id): AcademicYear {
-            DB::statement('LOCK TABLE public.academic_years IN EXCLUSIVE MODE NOWAIT');
+            // EXCLUSIVE conflicts with the SHARE UPDATE EXCLUSIVE lock autovacuum holds, so NOWAIT would fail spuriously.
+            // Wait briefly instead. A timeout raises the same 55P03 state and answers 409.
+            DB::statement("SET LOCAL lock_timeout = '2s'");
+            DB::statement('LOCK TABLE public.academic_years IN EXCLUSIVE MODE');
             $year = $this->findYear($id);
 
             if ($year->is_current) {
