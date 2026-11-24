@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\RespondsWithJson;
 use App\Http\Requests\StudentAttendanceRequest;
+use App\Jobs\SendAbsenceAlerts;
 use App\Services\HistoricalSectionEnrollment;
 use App\Services\SchoolCalendar;
 use App\Support\Keyset;
@@ -65,6 +66,8 @@ class DailyAttendanceController extends Controller
                 ->whereIn('student_id', $studentIds)->orderBy('student_id')->get()->all();
         });
 
+        SendAbsenceAlerts::forAbsent('daily', $created);
+
         return $this->respond(array_map($this->present(...), $created), 201);
     }
 
@@ -74,7 +77,8 @@ class DailyAttendanceController extends Controller
         $id = $this->identifier($record);
         $status = $request->validated('status');
         $actor = $request->user('web')->getAuthIdentifier();
-        $updated = DB::transaction(function () use ($scope, $id, $status, $actor): object {
+        $changed = false;
+        $updated = DB::transaction(function () use ($scope, $id, $status, $actor, &$changed): object {
             $this->context($scope, write: true);
             $row = DB::table('public.daily_attendance_records')->where('class_section_id', $scope['class_section_id'])
                 ->where('attendance_date', $scope['attendance_date'])->lockForUpdate()->find($id);
@@ -85,10 +89,14 @@ class DailyAttendanceController extends Controller
                 ]);
                 DB::table('public.daily_attendance_records')->where('id', $id)->update(['status' => $status, 'updated_at' => now()]);
                 $row->status = $status;
+                $changed = true;
             }
 
             return $row;
         });
+        if ($changed) {
+            SendAbsenceAlerts::forAbsent('daily', [$updated]);
+        }
 
         return $this->respond($this->present($updated));
     }

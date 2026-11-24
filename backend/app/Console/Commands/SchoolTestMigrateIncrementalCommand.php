@@ -748,6 +748,25 @@ class SchoolTestMigrateIncrementalCommand extends Command
                 ['refunds', 'trg_audit_refunds', 'record_audit_change'],
             ],
         ],
+        'notifications-v1' => [
+            'files' => [
+                '2026_11_28_000002_create_notifications_table.php',
+            ],
+            'tables' => [
+                'notifications',
+            ],
+            'extensions' => [],
+            'alter' => [],
+            'prerequisites' => [],
+            'constraints' => [
+                'notifications.uq_notifications_seq' => 'u',
+                'notifications.chk_notifications_data_object' => 'c',
+            ],
+            'indexes' => [
+                'idx_notifications_recipient',
+                'uq_notifications_dedupe',
+            ],
+        ],
     ];
 
     public function handle(Migrator $migrator): int

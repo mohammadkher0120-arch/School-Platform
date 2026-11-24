@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\RespondsWithJson;
 use App\Http\Requests\PublishResultsRequest;
 use App\Http\Requests\RevokeResultsRequest;
+use App\Jobs\NotifyResultsPublished;
 use App\Services\Grading\ResultCompleteness;
 use App\Services\Grading\ResultEngine;
 use App\Services\Grading\ResultPublisher;
@@ -120,6 +121,7 @@ class ResultController extends Controller
         } else {
             $id = $this->publisher->publishFinal($yearId, $sectionId, $scaleId, $actor);
         }
+        NotifyResultsPublished::dispatch($id);
 
         return $this->respond($this->publication(DB::table('public.result_publications')->find($id)), 201);
     }

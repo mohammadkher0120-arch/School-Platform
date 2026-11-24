@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Models\ClassSection;
 use App\Models\User;
+use App\Notifications\Sms\LogSmsGateway;
+use App\Notifications\Sms\SmsGateway;
 use App\Policies\ClassSectionPolicy;
 use App\Services\TeachingScope;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -13,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use InvalidArgumentException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -22,6 +25,10 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(TeachingScope::class);
+        $this->app->bind(SmsGateway::class, fn (): SmsGateway => match (config('school_notifications.sms_driver')) {
+            'log' => new LogSmsGateway,
+            default => throw new InvalidArgumentException('Unsupported SMS driver. Bind an SmsGateway implementation for it.'),
+        });
     }
 
     /**

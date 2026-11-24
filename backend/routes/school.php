@@ -21,6 +21,7 @@ use App\Http\Controllers\GradeLevelController;
 use App\Http\Controllers\GradingScaleController;
 use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PromotionController;
@@ -529,6 +530,14 @@ Route::prefix('api/finance')->group(function (): void {
         Route::get('/balance', 'balance');
         Route::get('/statement', 'statement');
     });
+});
+
+// A user's own notifications need no permission: every query is scoped to the signed-in user.
+Route::prefix('api/notifications')->middleware('web')->controller(NotificationController::class)->group(function (): void {
+    Route::get('/', 'index');
+    Route::get('/unread-count', 'unreadCount');
+    Route::post('/read-all', 'markAllRead');
+    Route::post('/{notification}/read', 'markRead');
 });
 
 Route::prefix('api/admin')->group(function (): void {

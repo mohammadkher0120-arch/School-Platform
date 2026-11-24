@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\RespondsWithJson;
 use App\Http\Requests\GenerateInvoicesRequest;
 use App\Http\Requests\VoidInvoiceRequest;
+use App\Jobs\NotifyInvoiceIssued;
 use App\Services\Finance\InvoiceGenerator;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -92,6 +93,10 @@ class InvoiceController extends Controller
             if ($result['status'] === InvoiceGenerator::CREATED) {
                 $report['invoice_ids'][] = (string) $result['invoice_id'];
             }
+        }
+
+        foreach ($report['invoice_ids'] as $invoiceId) {
+            NotifyInvoiceIssued::dispatch((int) $invoiceId);
         }
 
         return $this->respond($report, $report['created'] > 0 ? 201 : 200);

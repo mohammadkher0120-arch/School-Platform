@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StudentAttendanceRequest;
+use App\Jobs\SendAbsenceAlerts;
 use App\Services\HistoricalSectionEnrollment;
 use App\Services\SchoolCalendar;
 use App\Support\Keyset;
@@ -86,6 +87,8 @@ class StudentAttendanceController extends Controller
             return $this->sessionData($session) + ['records' => $saved->map($this->recordData(...))->all()];
         });
 
+        SendAbsenceAlerts::forAbsent('lesson', array_map(fn (array $record): object => (object) $record, $data['records']));
+
         return $this->response($data, 201);
     }
 
@@ -95,7 +98,8 @@ class StudentAttendanceController extends Controller
         $id = $this->id($record);
         $status = $request->validated('status');
         $actor = $request->user('web')->getAuthIdentifier();
-        $updated = DB::transaction(function () use ($scope, $id, $status, $actor): object {
+        $changed = false;
+        $updated = DB::transaction(function () use ($scope, $id, $status, $actor, &$changed): object {
             $this->verifyContext($scope, write: true);
             $query = DB::table('public.student_attendance_records')->whereIn('attendance_session_id', $this->sessions($scope)->select('id'));
             $record = (clone $query)->lock('for no key update nowait')->find($id);
@@ -107,10 +111,14 @@ class StudentAttendanceController extends Controller
                 ]);
                 $query->where('id', $id)->update(['status' => $status]);
                 $record->status = $status;
+                $changed = true;
             }
 
             return $record;
         });
+        if ($changed) {
+            SendAbsenceAlerts::forAbsent('lesson', [$updated]);
+        }
 
         return $this->response($this->recordData($updated));
     }
