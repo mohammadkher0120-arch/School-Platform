@@ -3,12 +3,15 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['enrollment_date', 'enrollment_type'])]
 class StudentEnrollment extends Model
 {
+    use HasFactory;
+
     protected $table = 'public.student_enrollments';
 
     public static function isValidIdentifier(mixed $id): bool

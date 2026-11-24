@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StudentMarkCorrection extends Model
 {
+    use HasFactory;
+
     public const UPDATED_AT = null;
 
     protected $table = 'public.student_mark_corrections';

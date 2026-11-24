@@ -3,12 +3,15 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['name_ar', 'name_en', 'holiday_type', 'start_date', 'end_date'])]
 class SchoolHoliday extends Model
 {
+    use HasFactory;
+
     public const TYPES = ['holiday', 'break', 'non_instructional'];
 
     protected $table = 'public.school_holidays';

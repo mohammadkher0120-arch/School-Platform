@@ -3,12 +3,15 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['name', 'start_date', 'end_date'])]
 class AcademicYear extends Model
 {
+    use HasFactory;
+
     protected $table = 'public.academic_years';
 
     public function terms(): HasMany

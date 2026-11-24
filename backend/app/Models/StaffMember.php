@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Fillable(['name_ar', 'name_en', 'national_id', 'gender', 'birth_date', 'phone', 'email', 'hire_date', 'department_id', 'position_id', 'is_active'])]
 class StaffMember extends Model
 {
+    use HasFactory;
     use SoftDeletes;
 
     protected $table = 'public.staff_members';

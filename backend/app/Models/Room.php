@@ -3,12 +3,15 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['name_ar', 'name_en', 'room_type', 'capacity', 'is_active'])]
 class Room extends Model
 {
+    use HasFactory;
+
     public const TYPES = ['classroom', 'laboratory', 'library', 'gym', 'hall', 'other'];
 
     protected $table = 'public.rooms';

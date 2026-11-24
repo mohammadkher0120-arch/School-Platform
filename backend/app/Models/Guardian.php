@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -12,6 +13,7 @@ use Illuminate\Notifications\Notifiable;
 #[Fillable(['name_ar', 'name_en', 'national_id', 'primary_phone', 'secondary_phone', 'email', 'occupation', 'address', 'is_active'])]
 class Guardian extends Model
 {
+    use HasFactory;
     use Notifiable, SoftDeletes;
 
     public const RELATIONSHIP_TYPES = ['father', 'mother', 'legal_guardian', 'brother', 'sister', 'uncle', 'aunt', 'grandfather', 'grandmother', 'other'];
