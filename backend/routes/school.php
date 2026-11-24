@@ -18,6 +18,7 @@ use App\Http\Controllers\GradingScaleController;
 use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PromotionController;
+use App\Http\Controllers\ReportCardController;
 use App\Http\Controllers\ResultController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\RoomController;
@@ -430,6 +431,12 @@ Route::prefix('api/academic/years/{year}/sections/{section}/final-results')->whe
             Route::post('/{publication}/revoke', 'revokeFinal')->whereNumber('publication');
         });
     });
+
+Route::middleware(["can:has-permission,'academic.report_cards.view'", 'web'])->controller(ReportCardController::class)->group(function (): void {
+    Route::get('/api/academic/years/{year}/terms/{term}/students/{student}/report-card', 'term')->whereNumber(['year', 'term', 'student']);
+    Route::get('/api/academic/years/{year}/students/{student}/report-card', 'final')->whereNumber(['year', 'student']);
+    Route::get('/api/academic/students/{student}/transcript', 'transcript')->whereNumber('student');
+});
 
 Route::prefix('api/academic/subjects')->controller(SubjectController::class)->group(function (): void {
     Route::middleware(["can:has-permission,'academic.subjects.view'", 'web'])->group(function (): void {
