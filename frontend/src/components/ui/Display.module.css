@@ -1,0 +1,250 @@
+/* ---------- Chips ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--chip-height);
+  padding-inline: var(--space-2);
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-control);
+  background: var(--color-panel);
+  color: var(--color-status-text);
+  font: var(--text-chip);
+  white-space: nowrap;
+}
+
+.statusDot {
+  width: var(--status-dot-size);
+  height: var(--status-dot-size);
+  flex: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--color-marker-outline);
+}
+
+.dot_success {
+  background: var(--color-success);
+}
+.dot_warning {
+  background: var(--color-warning);
+}
+.dot_error {
+  background: var(--color-error);
+}
+.dot_neutral {
+  background: var(--color-text-secondary);
+  box-shadow: none;
+}
+
+/* ---------- Copper NOW marker ---------- */
+.copperDot {
+  display: inline-block;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-current);
+}
+
+/* ---------- Avatar ---------- */
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-10);
+  height: var(--space-10);
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-avatar-bg);
+  color: var(--color-avatar-fg);
+  font: var(--text-panel);
+}
+
+.avatarLarge {
+  width: var(--space-14);
+  height: var(--space-14);
+  font: var(--text-section);
+}
+
+/* ---------- Panel ---------- */
+.panel {
+  min-width: 0;
+  padding: var(--card-padding);
+  background: var(--color-panel);
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-panel);
+}
+
+.flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+.panelHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
+}
+
+.flush .panelHeader {
+  padding: var(--card-padding) var(--card-padding) 0;
+}
+
+.panelTitle {
+  font: var(--text-section);
+  color: var(--color-text);
+}
+
+.panelActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---------- Alert ---------- */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-panel);
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-panel);
+  color: var(--color-text);
+  font: var(--text-body);
+}
+
+.alert_info {
+  border-color: var(--color-info);
+}
+.alert_success {
+  border-color: var(--color-success);
+}
+.alert_warning {
+  border-color: var(--color-warning);
+}
+.alert_error {
+  border-color: var(--color-error);
+}
+
+.alertIcon {
+  flex: none;
+}
+.alert_info .alertIcon {
+  color: var(--color-info);
+}
+.alert_success .alertIcon {
+  color: var(--color-success-marker);
+}
+.alert_warning .alertIcon {
+  color: var(--color-warning-marker);
+}
+.alert_error .alertIcon {
+  color: var(--color-error-marker);
+}
+
+.alertBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.alertTitle {
+  font: var(--text-label);
+}
+
+.alertAction {
+  flex: none;
+}
+
+/* ---------- Empty / error state ---------- */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-6);
+  text-align: center;
+}
+
+.emptyIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-12);
+  height: var(--space-12);
+  margin-block-end: var(--space-2);
+  border-radius: 50%;
+  background: var(--color-page);
+  color: var(--color-text-secondary);
+}
+
+.emptyIconError {
+  color: var(--color-error-marker);
+}
+
+.emptyTitle {
+  font: var(--text-panel);
+  color: var(--color-text);
+}
+
+.emptyDescription {
+  max-width: 48ch;
+  color: var(--color-text-secondary);
+}
+
+.emptyAction {
+  margin-block-start: var(--space-3);
+}
+
+/* ---------- Skeleton ---------- */
+.skeleton {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--radius-control);
+  background: var(--color-skeleton);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* ---------- Stat ---------- */
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+}
+
+.statLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.statValue {
+  font: var(--text-kpi);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: end;
+  align-self: flex-start;
+}
+
+.statUnavailable {
+  font: var(--text-body-strong);
+  color: var(--color-text-secondary);
+}

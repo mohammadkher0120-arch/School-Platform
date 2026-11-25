@@ -1,0 +1,317 @@
+/* Desktop: the photo panel takes ~57% on the inline end (left in RTL), the form column the rest — as in the references. */
+.layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: 43fr 57fr;
+  min-height: 100vh;
+  background: var(--color-page);
+}
+
+/* ---------- Form side (right in RTL) ---------- */
+.formSide {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-12) var(--space-10);
+  overflow: hidden;
+}
+
+.cardVariant .formSide {
+  background: var(--auth-wash);
+}
+
+.plainVariant .formSide {
+  background: var(--color-page);
+}
+
+/* The single faint copper line allowed in the approved login background (master-brief exception). */
+.line {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.line path {
+  fill: none;
+  stroke: var(--copper);
+  stroke-width: 1.5;
+  opacity: 0.45;
+  vector-effect: non-scaling-stroke;
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  max-width: calc(var(--auth-form-column) + 2 * var(--space-10));
+  color: var(--color-text);
+}
+
+.cardVariant .card {
+  padding: var(--space-12) var(--space-10);
+  background: var(--color-panel);
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-card);
+}
+
+.plainVariant .card {
+  max-width: calc(var(--auth-form-column) + var(--space-16));
+}
+
+.cardHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-end: var(--space-8);
+  text-align: center;
+}
+
+.title {
+  font: var(--text-auth-headline);
+}
+
+.description {
+  max-width: 44ch;
+  color: var(--color-text-secondary);
+  font: var(--text-auth-lead);
+}
+
+/* Auth labels and links are 16px (references); the dense app keeps 14px. */
+.card label,
+.card a {
+  font: var(--text-auth-label);
+}
+
+/* ---------- Visual side (left in RTL) ---------- */
+.visual {
+  position: relative;
+  overflow: hidden;
+  background: var(--obsidian);
+  color: var(--obsidian);
+}
+
+/* The photo fills the panel as in the references (the only clean copy is 836×470, so it is upscaled). */
+.photoFrame {
+  position: absolute;
+  inset: 0;
+}
+
+.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 45% 70%;
+}
+
+/* Paper veil behind the brand so the wordmark reads on the bright sky. */
+.visual::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--auth-sky-veil);
+}
+
+/* Login: the photo melts into the Obsidian form side along its inner edge, as in the reference. */
+.cardVariant .visual::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 1;
+  width: 28%;
+  background: var(--auth-edge-fade);
+}
+
+.brand {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: var(--space-8);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.wordmark {
+  display: inline-flex;
+  margin-block: var(--space-3) var(--space-1);
+  color: var(--obsidian);
+}
+
+.tagline {
+  font: 500 22px/32px var(--font-ui);
+  color: var(--obsidian);
+}
+
+.plainVariant .tagline {
+  font: 500 20px/28px var(--font-ui);
+}
+
+.wave {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 2;
+  width: 100%;
+  height: 34%;
+}
+
+.waveFill {
+  fill: var(--obsidian);
+}
+
+.plainVariant .wave {
+  height: 16%;
+}
+
+.features {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: var(--space-12);
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--paper);
+}
+
+.feature {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: 184px;
+  padding-inline: var(--space-4);
+  font: var(--text-auth-label);
+  text-align: center;
+}
+
+/* Thin dividers between the three badges, as in the reference. */
+.feature + .feature {
+  border-inline-start: var(--hairline) solid var(--auth-feature-divider);
+}
+
+.featureIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-14);
+  height: var(--space-14);
+  border-radius: var(--radius-control);
+  background: var(--slate-700);
+  color: var(--paper);
+}
+
+.mobileBrand {
+  display: none;
+}
+
+/* ---------- Tablet: 60% form, 40% visual ---------- */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .layout {
+    grid-template-columns: 3fr 2fr;
+  }
+
+  .features {
+    display: none;
+  }
+}
+
+/* ---------- Mobile: compact brand header, no floating card ---------- */
+@media (max-width: 767px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .visual {
+    display: none;
+  }
+
+  .formSide,
+  .cardVariant .formSide {
+    justify-content: flex-start;
+    padding: 0;
+    background: var(--color-page);
+  }
+
+  .line {
+    display: none;
+  }
+
+  .mobileBrand {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 180px;
+    overflow: hidden;
+    background: var(--obsidian);
+  }
+
+  .mobileBrand::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--auth-mobile-wash);
+  }
+
+  .mobilePhoto {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .mobileBrandContent {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: var(--space-4);
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    color: var(--paper);
+  }
+
+  .mobileWordmark {
+    display: inline-flex;
+    color: var(--paper);
+  }
+
+  .card,
+  .cardVariant .card,
+  .plainVariant .card {
+    max-width: none;
+    padding: var(--space-6) var(--space-4) var(--space-10);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .cardHeader {
+    margin-block-end: var(--space-6);
+  }
+
+  .title {
+    font: var(--text-page-title-mobile);
+  }
+}
+
+/* Auth controls: 48px (rules) with 16px text, as in the references. */
+.card input,
+.card button[type='submit'] {
+  font-size: 16px;
+}
+.card button[type='submit'] {
+  font-weight: 600;
+}

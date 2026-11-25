@@ -1,0 +1,293 @@
+/*
+ * NASAQ — Obsidian & Copper. The single source of truth for colour, type and geometry.
+ * Raw hex values live here and nowhere else. Components consume the semantic roles (--color-*), never primitives.
+ */
+
+:root {
+  /* ---------- Primitives (constitution §2) ---------- */
+  --obsidian: #202c32;
+  --obsidian-900: #141c20;
+  --slate: #45636b;
+  --slate-700: #365058;
+  --slate-300: #8fb6bf;
+  --paper: #f4f6f7;
+  --mist: #dce5e8;
+  --white: #ffffff;
+  --copper: #eca47c;
+  --copper-700: #a24f25;
+  --copper-100: #fbe9df;
+  --muted: #5b6e75;
+  --success: #1f7a55;
+  --warning: #8a5a00;
+  --error: #b3263e;
+  --dark-hairline: #2e3f47;
+
+  /* ---------- Semantic roles: light ---------- */
+  --color-page: var(--paper);
+  --color-panel: var(--white);
+  --color-recessed: var(--mist);
+  --color-divider: var(--mist);
+  --color-text: var(--obsidian);
+  --color-text-secondary: var(--muted);
+  --color-text-table-header: var(--slate);
+  --color-link: var(--slate);
+  --color-control-outline: var(--muted);
+  --color-focus: var(--slate);
+
+  --color-primary-bg: var(--obsidian);
+  --color-primary-fg: var(--paper);
+  --color-primary-hover-bg: var(--slate-700);
+  --color-primary-pressed-bg: var(--obsidian-900);
+
+  --color-secondary-bg: var(--white);
+  --color-secondary-fg: var(--slate);
+  --color-secondary-border: var(--slate);
+  --color-secondary-hover-bg: var(--mist);
+  --color-secondary-pressed-bg: var(--paper);
+
+  --color-ghost-hover-bg: var(--paper);
+  --color-ghost-pressed-bg: var(--mist);
+
+  --color-danger-bg: var(--error);
+  --color-danger-fg: var(--white);
+
+  --color-disabled-bg: var(--mist);
+  --color-disabled-fg: var(--slate);
+
+  --color-sidebar-bg: var(--obsidian);
+  --color-sidebar-text: var(--mist);
+  --color-sidebar-active-bg: var(--slate-700);
+  --color-sidebar-active-text: var(--paper);
+  --color-sidebar-divider: var(--dark-hairline);
+
+  --color-row-hover: var(--paper);
+  --color-row-selected-bg: var(--copper-100);
+  --color-row-selected-text: var(--obsidian);
+
+  --color-current: var(--copper);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-status-text: var(--obsidian);
+  --color-field-error-text: var(--error);
+  /* Semantic markers (status dots, alert icons). In dark mode the Error/Success/Warning fills lack 3:1 contrast on
+     Obsidian, so markers switch to Paper and keep the semantic colour as an outline (§2 dark strategy). */
+  --color-error-marker: var(--error);
+  --color-success-marker: var(--success);
+  --color-warning-marker: var(--warning);
+  --color-marker-outline: transparent;
+  --color-info: var(--slate);
+
+  --color-skeleton: var(--mist);
+  --color-avatar-bg: var(--slate);
+  --color-avatar-fg: var(--paper);
+  --color-checkbox: var(--slate);
+  --color-tooltip-bg: var(--obsidian);
+  --color-tooltip-fg: var(--paper);
+
+  /* Documented overlays and shadow (rgba of approved colours only) */
+  --overlay-modal: rgb(20 28 32 / 0.56);
+  --shadow-card: 0 1px 0 rgb(32 44 50 / 0.06), 0 2px 8px rgb(32 44 50 / 0.08);
+
+  /* Approved auth-only brand treatment: Obsidian-to-Slate wash */
+  --auth-wash: linear-gradient(160deg, var(--obsidian-900) 0%, var(--obsidian) 45%, var(--slate-700) 100%);
+  /* Auth photo: a Paper veil behind the brand on the sky (fading out by mid-height), Paper hairlines between badges. */
+  --auth-sky-veil: linear-gradient(180deg, rgb(244 246 247 / 0.82) 0%, rgb(244 246 247 / 0.7) 26%, rgb(244 246 247 / 0.35) 36%, rgb(244 246 247 / 0) 50%);
+  --auth-feature-divider: rgb(244 246 247 / 0.24);
+  --auth-edge-fade: linear-gradient(270deg, var(--obsidian) 0%, rgb(32 44 50 / 0.55) 35%, rgb(32 44 50 / 0) 100%);
+  --auth-mobile-wash: linear-gradient(180deg, rgb(32 44 50 / 0.15) 0%, rgb(32 44 50 / 0.82) 100%);
+
+  /* ---------- Typography (constitution §3) ---------- */
+  --font-display: 'Aref Ruqaa', serif;
+  --font-ui: 'IBM Plex Sans Arabic', sans-serif;
+
+  --text-page-title: 700 32px/48px var(--font-display);
+  --text-page-title-mobile: 700 28px/40px var(--font-display);
+  --text-auth-headline: 700 40px/56px var(--font-display);
+  --text-auth-headline-mobile: 700 24px/36px var(--font-display);
+  /* Auth screens read larger than the dense app (references): labels and lead copy at 16px. */
+  --text-auth-label: 600 16px/24px var(--font-ui);
+  --text-auth-lead: 400 16px/26px var(--font-ui);
+  --text-section: 600 20px/28px var(--font-ui);
+  --text-panel: 600 16px/24px var(--font-ui);
+  --text-body-strong: 500 16px/24px var(--font-ui);
+  --text-body: 400 14px/20px var(--font-ui);
+  --text-label: 500 14px/20px var(--font-ui);
+  --text-helper: 400 12px/20px var(--font-ui);
+  --text-chip: 500 12px/20px var(--font-ui);
+  --text-kpi: 600 32px/40px var(--font-ui);
+
+  /* ---------- Spacing scale (4px grid) ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-14: 56px;
+  --space-16: 64px;
+
+  /* ---------- Geometry ---------- */
+  --radius-control: 10px;
+  --radius-panel: 18px;
+  --radius-logo: 27%;
+  /* A 20px checkbox with the 10px control radius would read as a radio; it keeps a square 4px corner. */
+  --radius-checkbox: 4px;
+  --hairline: 1px;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --icon-stroke: 1.75;
+  --icon-inline: 16px;
+  --icon-control: 20px;
+  --icon-nav: 24px;
+  --dot-size: 8px;
+  --status-dot-size: 6px;
+  --nav-marker: 3px;
+  --row-marker: 4px;
+
+  --control-height: 44px;
+  --control-height-auth: 48px;
+  --touch-target: 44px;
+  --row-height: 44px;
+  --chip-height: 28px;
+  --sidebar-width: 240px;
+  --sidebar-collapsed-width: 72px;
+  --drawer-width: 280px;
+  --topbar-height: 64px;
+  --page-padding: 24px;
+  --card-padding: 24px;
+  --logo-shell: 40px;
+  /* Measured from the approved auth references (form column ≈ 480px at 1440px). */
+  --auth-form-column: 480px;
+  --dialog-standard: 480px;
+  --dialog-complex: 640px;
+  --dialog-wide: 960px;
+  --toast-width: 360px;
+  --menu-max-height: 320px;
+  --action-column: 64px;
+
+  /* ---------- Motion (constitution §10) ---------- */
+  --duration-hover: 150ms;
+  --duration-menu: 180ms;
+  --duration-dialog: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  color-scheme: light;
+}
+
+/* ---------- Semantic roles: dark (explicit choice, then the system preference when no choice is saved) ---------- */
+:root[data-theme='dark'] {
+  --color-page: var(--obsidian-900);
+  --color-panel: var(--obsidian);
+  --color-recessed: var(--obsidian-900);
+  --color-divider: var(--dark-hairline);
+  --color-text: var(--paper);
+  --color-text-secondary: var(--mist);
+  --color-text-table-header: var(--mist);
+  --color-link: var(--slate-300);
+  --color-control-outline: var(--slate-300);
+  --color-focus: var(--slate-300);
+
+  --color-primary-bg: var(--slate-300);
+  --color-primary-fg: var(--obsidian);
+  --color-primary-hover-bg: var(--mist);
+  --color-primary-pressed-bg: var(--paper);
+
+  --color-secondary-bg: transparent;
+  --color-secondary-fg: var(--slate-300);
+  --color-secondary-border: var(--slate-300);
+  --color-secondary-hover-bg: var(--obsidian-900);
+  --color-secondary-pressed-bg: var(--obsidian);
+
+  --color-ghost-hover-bg: var(--obsidian);
+  --color-ghost-pressed-bg: var(--obsidian-900);
+
+  --color-disabled-bg: var(--obsidian-900);
+  --color-disabled-fg: var(--mist);
+
+  --color-row-hover: var(--obsidian-900);
+  --color-row-selected-bg: var(--slate-700);
+  --color-row-selected-text: var(--paper);
+
+  --color-status-text: var(--paper);
+  --color-field-error-text: var(--paper);
+  --color-error-marker: var(--paper);
+  --color-success-marker: var(--paper);
+  --color-warning-marker: var(--paper);
+  --color-marker-outline: var(--paper);
+  --color-info: var(--slate-300);
+
+  --color-skeleton: var(--dark-hairline);
+  --color-avatar-bg: var(--slate-300);
+  --color-avatar-fg: var(--obsidian);
+  --color-checkbox: var(--slate-300);
+  --color-tooltip-bg: var(--paper);
+  --color-tooltip-fg: var(--obsidian);
+
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-page: var(--obsidian-900);
+    --color-panel: var(--obsidian);
+    --color-recessed: var(--obsidian-900);
+    --color-divider: var(--dark-hairline);
+    --color-text: var(--paper);
+    --color-text-secondary: var(--mist);
+    --color-text-table-header: var(--mist);
+    --color-link: var(--slate-300);
+    --color-control-outline: var(--slate-300);
+    --color-focus: var(--slate-300);
+
+    --color-primary-bg: var(--slate-300);
+    --color-primary-fg: var(--obsidian);
+    --color-primary-hover-bg: var(--mist);
+    --color-primary-pressed-bg: var(--paper);
+
+    --color-secondary-bg: transparent;
+    --color-secondary-fg: var(--slate-300);
+    --color-secondary-border: var(--slate-300);
+    --color-secondary-hover-bg: var(--obsidian-900);
+    --color-secondary-pressed-bg: var(--obsidian);
+
+    --color-ghost-hover-bg: var(--obsidian);
+    --color-ghost-pressed-bg: var(--obsidian-900);
+
+    --color-disabled-bg: var(--obsidian-900);
+    --color-disabled-fg: var(--mist);
+
+    --color-row-hover: var(--obsidian-900);
+    --color-row-selected-bg: var(--slate-700);
+    --color-row-selected-text: var(--paper);
+
+    --color-status-text: var(--paper);
+    --color-field-error-text: var(--paper);
+    --color-error-marker: var(--paper);
+    --color-success-marker: var(--paper);
+    --color-warning-marker: var(--paper);
+    --color-marker-outline: var(--paper);
+    --color-info: var(--slate-300);
+
+    --color-skeleton: var(--dark-hairline);
+    --color-avatar-bg: var(--slate-300);
+    --color-avatar-fg: var(--obsidian);
+    --color-checkbox: var(--slate-300);
+    --color-tooltip-bg: var(--paper);
+    --color-tooltip-fg: var(--obsidian);
+
+    color-scheme: dark;
+  }
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --page-padding: 16px;
+    --card-padding: 20px;
+  }
+}

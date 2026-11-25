@@ -1,0 +1,33 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.when {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 80px;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding-block-start: var(--space-4);
+}
+
+.loadError {
+  color: var(--color-field-error-text);
+  font: var(--text-helper);
+}
+
+@media (max-width: 767px) {
+  .when {
+    flex-direction: row;
+  }
+}

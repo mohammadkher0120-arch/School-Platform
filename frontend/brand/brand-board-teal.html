@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نَسَق — الهوية البصرية (بترولي)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* نَسَق — design tokens, teal identity (option 2: petrol + white + coral).
+   Logical properties only: the product is RTL first and mirrors for LTR. */
+
+:root {
+  /* Petrol: the brand colour. 900 = text, 800 = brand surfaces */
+  --petrol-900: #04242a;
+  --petrol-800: #06434c;
+  --petrol-700: #0a5a66;
+  --petrol-600: #0a7482;
+  --petrol-500: #1b95a4;
+  --petrol-300: #7fd6df;
+  --petrol-200: #b6e8ed;
+  --petrol-100: #dff3f5;
+  --petrol-50:  #f3f8f8;
+
+  /* Coral: the dot. 500 is fill only. 700 is the coral you may read as text */
+  --coral-700: #c2371a;
+  --coral-600: #e8431f;
+  --coral-500: #ff5533;
+  --coral-300: #ff9a85;
+  --coral-100: #ffe1da;
+
+  /* Mist: cool neutrals for surfaces and hairlines */
+  --mist-50:  #fafcfc;
+  --mist-100: #f3f8f8;
+  --mist-200: #e5eeef;
+  --mist-300: #d1e0e2;
+  --muted-600: #4a6a70;
+
+  /* Status */
+  --success-600: #1d7a3f;
+  --danger-600:  #b3213f;
+  --amber-700:   #8a5a00;
+
+  /* Semantic: light */
+  --bg:            var(--mist-100);
+  --bg-raised:     #ffffff;
+  --bg-sunken:     var(--mist-200);
+  --bg-brand:      var(--petrol-800);
+  --text:          var(--petrol-900);
+  --text-muted:    var(--muted-600);
+  --text-on-brand: var(--mist-100);
+  --line:          var(--mist-300);
+  --action:        var(--petrol-600);
+  --action-strong: var(--petrol-800);
+  --focus:         var(--petrol-600);
+  --signal:        var(--coral-500);   /* "now": current term, today, unread, selected */
+  --success:       var(--success-600);
+  --danger:        var(--danger-600);
+  --warning-text:  var(--amber-700);
+  --glow: linear-gradient(135deg, var(--petrol-800) 0%, var(--petrol-700) 45%, #c04a3a 100%);
+
+  /* Type */
+  --font-display: "Aref Ruqaa", "Noto Naskh Arabic", serif;
+  --font-ui:      "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
+  --text-xs: 0.75rem;   --text-sm: 0.875rem;  --text-base: 1rem;
+  --text-lg: 1.1875rem; --text-xl: 1.5rem;    --text-2xl: 2rem;
+  --text-3xl: 3rem;     --text-hero: clamp(5rem, 17vw, 15rem);
+  --leading-ui: 1.55;   --leading-tight: 1.15; --leading-display: 1.3;
+
+  /* Space: 4px base */
+  --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem;
+  --s-5: 1.5rem;  --s-6: 2rem;   --s-7: 3rem;    --s-8: 4.5rem;
+
+  /* Shape: three radii with meaning */
+  --r-control: 10px;
+  --r-surface: 18px;
+  --r-tile: 28%;
+
+  /* Elevation: tinted with the brand */
+  --shadow-1: 0 1px 0 rgb(6 67 76 / .06), 0 2px 8px rgb(6 67 76 / .08);
+  --shadow-2: 0 10px 30px rgb(6 67 76 / .18);
+
+  /* Motion */
+  --ease-settle: cubic-bezier(.2, .9, .25, 1.15);
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --dur-quick: 120ms; --dur-base: 200ms; --dur-dot: 620ms;
+}
+
+[data-theme="dark"] {
+  --bg:            #06161a;
+  --bg-raised:     #0c2429;
+  --bg-sunken:     #040f12;
+  --bg-brand:      #06434c;
+  --text:          var(--mist-100);
+  --text-muted:    #8fb0b6;
+  --line:          #173a41;
+  --action:        var(--petrol-300);
+  --action-strong: var(--mist-100);
+  --focus:         var(--petrol-300);
+  --success:       #5fd68a;
+  --danger:        #ff8aa0;
+  --warning-text:  #ffc14d;
+  --shadow-1: 0 1px 0 rgb(0 0 0 / .4);
+  --shadow-2: 0 10px 30px rgb(0 0 0 / .5);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #06161a; --bg-raised: #0c2429; --bg-sunken: #040f12; --bg-brand: #06434c;
+    --text: var(--mist-100); --text-muted: #8fb0b6; --line: #173a41;
+    --action: var(--petrol-300); --action-strong: var(--mist-100); --focus: var(--petrol-300);
+    --success: #5fd68a; --danger: #ff8aa0; --warning-text: #ffc14d;
+    --shadow-1: 0 1px 0 rgb(0 0 0 / .4); --shadow-2: 0 10px 30px rgb(0 0 0 / .5);
+  }
+}
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+
+</style>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 400 var(--text-base)/var(--leading-ui) var(--font-ui); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, p { margin: 0; }
+  .wrap { width: min(1120px, 100% - 3rem); margin-inline: auto; }
+  .display { font-family: var(--font-display); font-weight: 700; line-height: var(--leading-display); }
+  .latin { font-family: "IBM Plex Sans", var(--font-ui); direction: ltr; unicode-bidi: isolate; }
+
+  /* ---- hero: the dot lands once ---- */
+  .hero { position: relative; overflow: hidden; background: radial-gradient(90% 70% at 15% 105%, rgba(255,85,51,.38) 0%, rgba(255,85,51,0) 60%), var(--petrol-800); color: var(--mist-100); min-height: 100svh; display: grid; align-content: end; padding-block: 3rem; isolation: isolate; }
+  .hero-bowl { position: absolute; inset-block-start: 6%; inset-inline-end: -8%; width: min(78vw, 760px); z-index: -1; }
+  .hero-bowl path { stroke: rgb(243 248 248 / .09); }
+  .hero-dot { transform-origin: center; animation: land var(--dur-dot) var(--ease-settle) 350ms both; }
+  @keyframes land { from { transform: translateY(-420px) scale(.6); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
+  .hero h1 { font-size: var(--text-hero); line-height: 1.05; }
+  .hero .tag { font-size: var(--text-xl); max-width: 30ch; color: var(--petrol-300); margin-top: var(--s-4); }
+  .hero-top { position: absolute; inset-block-start: 1.5rem; inset-inline: 0; }
+  .hero-top .wrap { display: flex; justify-content: space-between; align-items: center; }
+  .hero-top span { font-size: var(--text-sm); color: var(--petrol-300); }
+  .theme-btn { font: inherit; font-size: var(--text-sm); background: transparent; color: var(--mist-100); border: 1px solid rgb(243 248 248 / .35); padding: .45rem .9rem; border-radius: var(--r-control); cursor: pointer; }
+  .theme-btn:hover { border-color: var(--coral-500); }
+
+  /* ---- sections ---- */
+  section { padding-block: var(--s-8); border-block-end: 1px solid var(--line); }
+  .sec-head { display: grid; grid-template-columns: 1fr 2fr; gap: var(--s-6); margin-block-end: var(--s-7); align-items: start; }
+  .sec-head h2 { font-family: var(--font-display); font-weight: 700; font-size: var(--text-3xl); line-height: 1.2; }
+  .sec-head p { color: var(--text-muted); max-width: 62ch; font-size: var(--text-lg); }
+  @media (max-width: 760px) { .sec-head { grid-template-columns: 1fr; gap: var(--s-3); } }
+
+  /* ---- concept ---- */
+  .concept { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-6); }
+  .concept > div { padding-block-start: var(--s-4); border-block-start: 3px solid var(--text); }
+  .concept > div:nth-child(2) { border-color: var(--coral-500); }
+  .concept > div:nth-child(3) { border-color: var(--petrol-600); }
+  .concept h3 { font-family: var(--font-display); font-size: var(--text-xl); margin-block-end: var(--s-2); }
+  .concept p { color: var(--text-muted); }
+  @media (max-width: 760px) { .concept { grid-template-columns: 1fr; } }
+
+  /* ---- logo ---- */
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-4); }
+  .tile { aspect-ratio: 1; border-radius: var(--r-surface); display: grid; place-items: center; }
+  .tile svg { width: 46%; }
+  .t-light { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+  .t-brand { background: var(--petrol-800); }
+  .t-saffron { background: var(--coral-500); }
+  .t-ink { background: var(--petrol-900); }
+  @media (max-width: 760px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+  .lockups { display: grid; grid-template-columns: 1.4fr 1fr; gap: var(--s-4); margin-block-start: var(--s-4); }
+  .lockup { border-radius: var(--r-surface); padding: var(--s-7) var(--s-6); display: flex; align-items: center; gap: var(--s-5); }
+  .lockup svg { width: 84px; flex: none; }
+  .lockup .word { font-family: var(--font-display); font-weight: 700; font-size: 4.2rem; line-height: 1; }
+  .lockup .sub { font-size: var(--text-sm); letter-spacing: .02em; opacity: .8; margin-block-start: .35rem; }
+  .lk-light { background: #fff; box-shadow: inset 0 0 0 1px var(--line); color: var(--petrol-800); }
+  .lk-brand { background: var(--petrol-800); color: var(--mist-100); }
+  @media (max-width: 760px) { .lockups { grid-template-columns: 1fr; } .lockup .word { font-size: 3rem; } }
+  .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-4); margin-block-start: var(--s-4); }
+  .rule { background: var(--bg-raised); border-radius: var(--r-surface); padding: var(--s-5); box-shadow: var(--shadow-1); }
+  .rule h3 { font-size: var(--text-base); font-weight: 600; margin-block-end: var(--s-2); }
+  .rule p { color: var(--text-muted); font-size: var(--text-sm); }
+  .clear { display: grid; place-items: center; padding: var(--s-4) 0; }
+  .clear .box { position: relative; padding: 28px; outline: 1.5px dashed var(--petrol-600); outline-offset: 0; }
+  .clear svg { width: 56px; display: block; }
+  .sizes { display: flex; align-items: end; gap: var(--s-4); padding: var(--s-4) 0; }
+  .sizes svg { display: block; }
+  @media (max-width: 760px) { .rules { grid-template-columns: 1fr; } }
+
+  /* ---- colour ---- */
+  .swatches { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: auto auto; gap: var(--s-3); }
+  .sw { border-radius: var(--r-surface); padding: var(--s-5); min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; }
+  .sw b { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; }
+  .sw small { font-size: var(--text-sm); opacity: .85; display: block; }
+  .sw .hex { font-family: "IBM Plex Sans", sans-serif; direction: ltr; text-align: end; font-size: var(--text-sm); }
+  .sw.big { grid-row: span 2; min-height: 320px; }
+  .sw-damson { background: var(--petrol-800); color: var(--mist-100); }
+  .sw-saffron { background: var(--coral-500); color: var(--petrol-900); }
+  .sw-chalk { background: var(--mist-100); color: var(--petrol-900); box-shadow: inset 0 0 0 1px var(--mist-300); }
+  .sw-orchid { background: var(--petrol-600); color: #fff; }
+  .sw-ink { background: var(--petrol-900); color: var(--mist-100); }
+  @media (max-width: 760px) { .swatches { grid-template-columns: 1fr 1fr; } .sw.big { grid-column: span 2; grid-row: auto; min-height: 200px; } }
+  .semantic { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-block-start: var(--s-4); }
+  .chip { display: inline-flex; align-items: center; gap: .6rem; padding: .55rem .95rem; border-radius: var(--r-control); background: var(--bg-raised); box-shadow: var(--shadow-1); font-size: var(--text-sm); }
+  .chip i { width: 14px; height: 14px; border-radius: 50%; display: block; }
+  .contrast { margin-block-start: var(--s-5); color: var(--text-muted); font-size: var(--text-sm); max-width: 78ch; }
+
+
+  /* ---- scales ---- */
+  .scale-row { display: grid; grid-template-columns: repeat(9, 1fr); border-radius: var(--r-surface); overflow: hidden; margin-block-end: var(--s-3); }
+  .scale-row div { padding: var(--s-5) var(--s-2) var(--s-3); display: flex; flex-direction: column; justify-content: end; gap: .2rem; min-height: 120px; text-align: center; }
+  .scale-row b { font-size: var(--text-sm); font-weight: 600; }
+  .scale-row span { font: 400 .68rem "IBM Plex Sans", sans-serif; direction: ltr; opacity: .85; }
+  .glows { display: grid; grid-template-columns: 1.4fr 1fr; gap: var(--s-3); margin-block-start: var(--s-4); }
+  .glow { border-radius: var(--r-surface); padding: var(--s-6); min-height: 190px; display: flex; flex-direction: column; justify-content: end; color: #f3f8f8; gap: .4rem; }
+  .glow b { font-family: var(--font-display); font-size: var(--text-2xl); }
+  .glow span { font-size: var(--text-sm); max-width: 46ch; opacity: .92; }
+  .g1 { background: radial-gradient(120% 140% at 0% 100%, rgba(255,85,51,.85) 0%, rgba(255,85,51,0) 55%), linear-gradient(160deg, #0a5a66 0%, #06434c 55%, #04242a 100%); }
+  .g2 { background: linear-gradient(180deg, #06434c 0%, #04242a 100%); }
+  @media (max-width: 760px) { .scale-row { grid-template-columns: repeat(3, 1fr); } .glows { grid-template-columns: 1fr; } }
+
+  /* ---- type ---- */
+  .type { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); }
+  .spec { background: var(--bg-raised); border-radius: var(--r-surface); padding: var(--s-6); box-shadow: var(--shadow-1); }
+  .spec .name { color: var(--text-muted); font-size: var(--text-sm); margin-block-end: var(--s-4); }
+  .spec .glyphs { font-size: 5.5rem; line-height: 1.2; }
+  .spec.ruqaa .glyphs { font-family: var(--font-display); font-weight: 700; color: var(--petrol-800); }
+  [data-theme="dark"] .spec.ruqaa .glyphs { color: var(--petrol-300); }
+  .spec p { margin-block-start: var(--s-3); max-width: 46ch; }
+  .scale { margin-block-start: var(--s-4); background: var(--bg-raised); border-radius: var(--r-surface); padding: var(--s-5) var(--s-6); box-shadow: var(--shadow-1); }
+  .scale div { display: grid; grid-template-columns: 9rem 1fr; align-items: baseline; padding-block: .55rem; border-block-end: 1px solid var(--line); }
+  .scale div:last-child { border: 0; }
+  .scale span:first-child { color: var(--text-muted); font-size: var(--text-sm); }
+  @media (max-width: 760px) { .type { grid-template-columns: 1fr; } .spec .glyphs { font-size: 3.8rem; } }
+
+  /* ---- the dot system ---- */
+  .dots { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-4); }
+  .demo { background: var(--bg-raised); border-radius: var(--r-surface); padding: var(--s-5); box-shadow: var(--shadow-1); }
+  .demo h3 { font-size: var(--text-base); font-weight: 600; }
+  .demo > p { color: var(--text-muted); font-size: var(--text-sm); margin-block: var(--s-1) var(--s-4); }
+  .dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--signal); flex: none; }
+  .terms { display: flex; flex-direction: column; gap: var(--s-2); }
+  .term { display: flex; align-items: center; justify-content: space-between; padding: .7rem 1rem; border-radius: var(--r-control); background: var(--bg-sunken); }
+  .term.now { background: var(--petrol-800); color: var(--mist-100); }
+  .term .l { display: flex; align-items: center; gap: .6rem; }
+  .term small { opacity: .75; font-size: var(--text-sm); }
+  .inbox .row { display: flex; align-items: center; gap: .75rem; padding: .7rem 0; border-block-end: 1px solid var(--line); }
+  .inbox .row:last-child { border: 0; }
+  .inbox .row .dotslot { width: .6rem; flex: none; }
+  .inbox .row.read { color: var(--text-muted); }
+  .week { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; text-align: center; font-size: var(--text-sm); }
+  .week div { padding: .55rem 0; border-radius: var(--r-control); background: var(--bg-sunken); }
+  .week div.today { background: var(--petrol-800); color: var(--mist-100); position: relative; font-weight: 600; }
+  .week div.today::after { content: ""; position: absolute; inset-block-start: 5px; inset-inline-end: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--signal); }
+  .week .slot { grid-column: span 5; display: grid; grid-template-columns: subgrid; }
+  .picked { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+  .picked td { padding: .6rem .5rem; border-block-end: 1px solid var(--line); }
+  .picked tr.sel td { background: var(--petrol-100); color: var(--petrol-900); }
+  .picked tr.sel td:first-child { box-shadow: inset -4px 0 0 var(--coral-500); }
+  [data-theme="dark"] .picked tr.sel td { background: #0d3a42; color: var(--mist-100); }
+  @media (max-width: 760px) { .dots { grid-template-columns: 1fr; } }
+
+  /* ---- in product ---- */
+  .app { display: grid; grid-template-columns: 220px 1fr; border-radius: var(--r-surface); overflow: hidden; box-shadow: var(--shadow-2); background: var(--bg); min-height: 520px; }
+  .side { background: var(--petrol-800); color: var(--mist-100); padding: var(--s-5) var(--s-4); display: flex; flex-direction: column; gap: var(--s-1); }
+  .side .brand { display: flex; align-items: center; gap: .6rem; padding-inline: .5rem; margin-block-end: var(--s-5); }
+  .side .brand svg { width: 34px; }
+  .side .brand b { font-family: var(--font-display); font-size: 1.6rem; }
+  .nav { display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem; border-radius: var(--r-control); color: rgb(243 248 248 / .78); font-size: var(--text-sm); }
+  .nav.on { background: rgb(243 248 248 / .12); color: #fff; font-weight: 600; box-shadow: inset -3px 0 0 var(--coral-500); }
+  .nav.grp { margin-block-start: var(--s-3); color: var(--petrol-300); font-size: var(--text-xs); }
+  .main { padding: var(--s-6); display: flex; flex-direction: column; gap: var(--s-5); }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
+  .bar h3 { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 700; }
+  .btn { font: 600 var(--text-sm) var(--font-ui); padding: .65rem 1.1rem; border-radius: var(--r-control); border: 0; background: var(--petrol-800); color: var(--mist-100); cursor: pointer; transition: transform var(--dur-quick) var(--ease-out), background var(--dur-base); }
+  [data-theme="dark"] .btn { background: var(--petrol-300); color: var(--petrol-900); }
+  .btn:hover { transform: translateY(-1px); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-3); }
+  .stat { background: var(--bg-raised); border-radius: var(--r-surface); padding: var(--s-4) var(--s-5); box-shadow: var(--shadow-1); }
+  .stat small { color: var(--text-muted); font-size: var(--text-sm); }
+  .stat b { display: block; font-size: var(--text-2xl); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .stat.hot { background: var(--petrol-800); color: var(--mist-100); }
+  .stat.hot small { color: var(--petrol-300); }
+  .table { background: var(--bg-raised); border-radius: var(--r-surface); box-shadow: var(--shadow-1); overflow: hidden; }
+  .table table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+  .table th { text-align: start; font-weight: 500; color: var(--text-muted); padding: .8rem 1rem; background: var(--bg-sunken); }
+  .table td { padding: .75rem 1rem; border-block-end: 1px solid var(--line); }
+  .table tr:last-child td { border: 0; }
+  .st { display: inline-flex; align-items: center; gap: .4rem; font-weight: 500; }
+  .st::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
+  .st.ok { color: var(--success); } .st.late { color: var(--warning-text); } .st.no { color: var(--danger); }
+  .num { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; display: inline-block; }
+  @media (max-width: 860px) { .app { grid-template-columns: 1fr; } .side { flex-direction: row; flex-wrap: wrap; } .side .brand { margin: 0; } .stats { grid-template-columns: 1fr; } }
+
+  /* ---- voice ---- */
+  .voice { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-4); }
+  .say { background: var(--bg-raised); border-radius: var(--r-surface); padding: var(--s-5); box-shadow: var(--shadow-1); }
+  .say .no { color: var(--text-muted); text-decoration: line-through; text-decoration-color: var(--danger); }
+  .say .yes { font-weight: 600; margin-block-start: .3rem; }
+  .say small { display: block; color: var(--text-muted); margin-block-start: .5rem; font-size: var(--text-sm); }
+  @media (max-width: 760px) { .voice { grid-template-columns: 1fr; } }
+  td.num { display: table-cell; text-align: start; }
+  footer { padding-block: var(--s-7); color: var(--text-muted); font-size: var(--text-sm); }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="bowl" viewBox="0 0 120 120"><path d="M30 56 V62 A26 26 0 0 0 56 88 H92" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="mark" viewBox="0 0 120 120">
+    <rect width="120" height="120" rx="33" fill="#06434c"/>
+    <path d="M30 56 V62 A26 26 0 0 0 56 88 H92" fill="none" stroke="#f3f8f8" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="62" cy="38" r="12" fill="#ff5533"/>
+  </symbol>
+  <symbol id="mark-light" viewBox="0 0 120 120">
+    <rect width="120" height="120" rx="33" fill="#f3f8f8"/>
+    <path d="M30 56 V62 A26 26 0 0 0 56 88 H92" fill="none" stroke="#06434c" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="62" cy="38" r="12" fill="#ff5533"/>
+  </symbol>
+  <symbol id="mark-saffron" viewBox="0 0 120 120">
+    <rect width="120" height="120" rx="33" fill="#ff5533"/>
+    <path d="M30 56 V62 A26 26 0 0 0 56 88 H92" fill="none" stroke="#06434c" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="62" cy="38" r="12" fill="#06434c"/>
+  </symbol>
+  <symbol id="mark-mono" viewBox="0 0 120 120">
+    <rect width="120" height="120" rx="33" fill="none" stroke="#f3f8f8" stroke-width="4"/>
+    <path d="M30 56 V62 A26 26 0 0 0 56 88 H92" fill="none" stroke="#f3f8f8" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="62" cy="38" r="12" fill="#f3f8f8"/>
+  </symbol>
+</svg>
+
+<header class="hero">
+  <svg class="hero-bowl" viewBox="0 0 120 120" aria-hidden="true">
+    <path d="M30 56 V62 A26 26 0 0 0 56 88 H92" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle class="hero-dot" cx="62" cy="38" r="12" fill="#ff5533"/>
+  </svg>
+  <div class="hero-top"><div class="wrap">
+    <span class="latin">Nasaq · identity v1 · petrol</span>
+    <button class="theme-btn" id="theme" type="button">الوضع الداكن</button>
+  </div></div>
+  <div class="wrap">
+    <h1 class="display">نَسَق</h1>
+    <p class="tag">كل شيء في المدرسة في مكانه، والمهم الآن يظهر أولاً.</p>
+  </div>
+</header>
+
+<section id="concept"><div class="wrap">
+  <div class="sec-head">
+    <h2>الفكرة</h2>
+    <p>«نَسَق» تعني الترتيب الذي يجعل أجزاء كثيرة تعمل كأنها شيء واحد، وهذا بالضبط عمل المدرسة: جداول وعلامات وحضور ورسوم في نظام واحد.</p>
+  </div>
+  <div class="concept">
+    <div><h3>الحرف</h3><p>الشعار هو حرف النون مبنياً من خط مسطّر واحد ودورة واحدة. النون أول حرف في «نَسَق» وأقدم ما يتعلمه الطفل من الخط.</p></div>
+    <div><h3>النقطة</h3><p>نقطة النون هي توقيع المنتج. أصفر المرجاني يُستخدم لها وحدها: ما هو «الآن»، الفصل الحالي واليوم والرسالة الجديدة والصف المحدد.</p></div>
+    <div><h3>الرقعة</h3><p>خط الرقعة هو خط الدفتر والسبورة والكتابة اليومية في العالم العربي. نستعمله للعناوين والأرقام الكبيرة، ويبقى الجدول والنموذج بخط واضح هادئ.</p></div>
+  </div>
+</div></section>
+
+<section id="logo"><div class="wrap">
+  <div class="sec-head">
+    <h2>الشعار</h2>
+    <p>أيقونة مربعة بزوايا ناعمة، وكلمة بخط الرقعة. الأيقونة تعمل وحدها في أي مكان: تبويب المتصفح، التطبيق المثبّت، ختم الشهادة.</p>
+  </div>
+  <div class="tiles">
+    <div class="tile t-light"><svg viewBox="0 0 120 120" role="img" aria-label="على الأبيض"><use href="#mark"/></svg></div>
+    <div class="tile t-brand"><svg viewBox="0 0 120 120" role="img" aria-label="على البترولي"><use href="#mark-light"/></svg></div>
+    <div class="tile t-saffron"><svg viewBox="0 0 120 120" role="img" aria-label="على المرجاني"><use href="#mark-saffron"/></svg></div>
+    <div class="tile t-ink"><svg viewBox="0 0 120 120" role="img" aria-label="أحادي اللون"><use href="#mark-mono"/></svg></div>
+  </div>
+  <div class="lockups">
+    <div class="lockup lk-light"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#mark"/></svg><div><div class="word">نَسَق</div><div class="sub latin">Nasaq · School management</div></div></div>
+    <div class="lockup lk-brand"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#mark-light"/></svg><div><div class="word" style="font-size:3.2rem">نَسَق</div><div class="sub latin">Nasaq</div></div></div>
+  </div>
+  <div class="rules">
+    <div class="rule"><h3>المساحة الحرة</h3><p>اترك حول الأيقونة نصف عرضها من كل جهة. لا تضع نصاً أو حافة في هذه المساحة.</p>
+      <div class="clear"><div class="box"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#mark"/></svg></div></div></div>
+    <div class="rule"><h3>أصغر حجم</h3><p>الأيقونة حتى 16 بكسل، والكلمة مع الأيقونة حتى 96 بكسل عرضاً. تحت ذلك استخدم الأيقونة وحدها.</p>
+      <div class="sizes"><svg width="64" height="64" viewBox="0 0 120 120"><use href="#mark"/></svg><svg width="32" height="32" viewBox="0 0 120 120"><use href="#mark"/></svg><svg width="16" height="16" viewBox="0 0 120 120"><use href="#mark"/></svg></div></div>
+    <div class="rule"><h3>ممنوع</h3><p>لا تلوّن النقطة بغير المرجاني (إلا في النسخة أحادية اللون)، ولا تمدّد الأيقونة، ولا تضف ظلاً أو تدرجاً، ولا تستبدل الحرف بخط آخر.</p></div>
+  </div>
+</div></section>
+
+<section id="color"><div class="wrap">
+  <div class="sec-head">
+    <h2>اللون</h2>
+    <p>أخضر بترولي عميق وبرتقالي مرجاني حاد. زوجان متقابلان على العجلة اللونية، فيبرز المرجاني فوق البترولي دون أن يصرخ. هذا مختلف عن أزرق المدارس المعتاد، وأقرب إلى الدفء من البنفسجي. الخلفية ضبابية باردة بميل بترولي خفيف.</p>
+  </div>
+  <div class="swatches">
+    <div class="sw sw-damson big"><div><b>بترولي</b><small>اللون الأساسي: الشريط الجانبي، العناوين، الأزرار</small></div><span class="hex">#06434C</span></div>
+    <div class="sw sw-saffron"><div><b>مرجاني</b><small>النقطة فقط</small></div><span class="hex">#FF5533</span></div>
+    <div class="sw sw-orchid"><div><b>أكوا</b><small>الروابط والتركيز</small></div><span class="hex">#0A7482</span></div>
+    <div class="sw sw-chalk"><div><b>ضباب</b><small>سطح الصفحة</small></div><span class="hex">#F3F8F8</span></div>
+    <div class="sw sw-ink"><div><b>حبر</b><small>النص</small></div><span class="hex">#04242A</span></div>
+  </div>
+  <div class="semantic">
+    <span class="chip"><i style="background:var(--success)"></i>نجاح · حاضر · مدفوع</span>
+    <span class="chip"><i style="background:var(--warning-text)"></i>تنبيه · متأخر</span>
+    <span class="chip"><i style="background:var(--danger)"></i>خطأ · غائب · متأخر السداد</span>
+    <span class="chip"><i style="background:var(--action)"></i>إجراء · تركيز</span>
+  </div>
+  <p class="contrast">التباين مقاس: الحبر على الضباب 15.2، والبترولي على الضباب 10.2، والأكوا على الأبيض 5.5، والمرجاني على الحبر 5.1. المرجاني <bdi dir="ltr">#FF5533</bdi> على الأبيض 3.2 فقط، لذلك هو للنقطة والتعبئة والأيقونات، أما المرجاني الذي يُقرأ نصاً فهو <bdi dir="ltr">#C2371A</bdi> (5.1). الأخطاء بلون وردي قرمزي <bdi dir="ltr">#B3213F</bdi> كي لا تختلط بنقطة «الآن». حالة الحضور تُرفق دائماً بنقطة ونص.</p>
+</div></section>
+
+<section id="scales"><div class="wrap">
+  <div class="sec-head">
+    <h2>التدرجات</h2>
+    <p>كل لون له سلّم من تسع درجات. 900 للنص و800 للأسطح البترولية و600 للروابط، والدرجات الفاتحة (100 و200) لخلفيات الاختيار والتنبيهات الهادئة.</p>
+  </div>
+  <div class="scale-row" aria-label="سلّم البترولي">
+    <div style="background:#04242a;color:#f3f8f8"><b>900</b><span>#04242A</span></div>
+    <div style="background:#06434c;color:#f3f8f8"><b>800</b><span>#06434C</span></div>
+    <div style="background:#0a5a66;color:#f3f8f8"><b>700</b><span>#0A5A66</span></div>
+    <div style="background:#0a7482;color:#fff"><b>600</b><span>#0A7482</span></div>
+    <div style="background:#1b95a4;color:#04242a"><b>500</b><span>#1B95A4</span></div>
+    <div style="background:#7fd6df;color:#04242a"><b>300</b><span>#7FD6DF</span></div>
+    <div style="background:#b6e8ed;color:#04242a"><b>200</b><span>#B6E8ED</span></div>
+    <div style="background:#dff3f5;color:#04242a"><b>100</b><span>#DFF3F5</span></div>
+    <div style="background:#f3f8f8;color:#04242a;box-shadow:inset 0 0 0 1px #d1e0e2"><b>50</b><span>#F3F8F8</span></div>
+  </div>
+  <div class="scale-row coral" aria-label="سلّم المرجاني">
+    <div style="background:#7a1f0b;color:#fff"><b>900</b><span>#7A1F0B</span></div>
+    <div style="background:#a02c13;color:#fff"><b>800</b><span>#A02C13</span></div>
+    <div style="background:#c2371a;color:#fff"><b>700</b><span>#C2371A</span></div>
+    <div style="background:#e8431f;color:#04242a"><b>600</b><span>#E8431F</span></div>
+    <div style="background:#ff5533;color:#04242a"><b>500</b><span>#FF5533</span></div>
+    <div style="background:#ff7a5c;color:#04242a"><b>400</b><span>#FF7A5C</span></div>
+    <div style="background:#ff9a85;color:#04242a"><b>300</b><span>#FF9A85</span></div>
+    <div style="background:#ffc3b5;color:#04242a"><b>200</b><span>#FFC3B5</span></div>
+    <div style="background:#ffe1da;color:#04242a"><b>100</b><span>#FFE1DA</span></div>
+  </div>
+  <div class="glows">
+    <div class="glow g1"><b>الوهج</b><span>بترولي ← مرجاني خافت. للأغلفة وصفحة الدخول وبطاقة الإنجاز الرئيسية فقط، لا للأزرار ولا للجداول.</span></div>
+    <div class="glow g2"><b>الأعماق</b><span>بترولي 900 ← 800. لخلفيات الوضع الداكن والشريط الجانبي.</span></div>
+  </div>
+</div></section>
+
+<section id="type"><div class="wrap">
+  <div class="sec-head">
+    <h2>الخط</h2>
+    <p>خطان فقط، مختلفان بوضوح. الرقعة للصوت والعناوين والأرقام الكبيرة. وIBM Plex Sans Arabic لكل ما يُقرأ ويُقارن: الجداول والنماذج والأزرار.</p>
+  </div>
+  <div class="type">
+    <div class="spec ruqaa"><div class="name">Aref Ruqaa · العناوين</div><div class="glyphs">النتائج</div><p style="font-family:var(--font-display);font-size:1.4rem;line-height:1.7">نُشرت نتائج الفصل الأول</p></div>
+    <div class="spec"><div class="name">IBM Plex Sans Arabic · الواجهة</div><div class="glyphs" style="font-weight:500">الحضور</div><p>سجّل حضور اليوم لـ 28 طالباً. يمكنك تعديل أي سجل لاحقاً وسيُحفظ التعديل في السجل.</p></div>
+  </div>
+  <div class="scale">
+    <div><span>صغير 12 / 14</span><span style="font-size:.75rem">تاريخ آخر تعديل</span></div>
+    <div><span>واجهة 14 / 16</span><span style="font-size:.875rem">محتوى الجداول والأزرار</span></div>
+    <div><span>نص 16 / 18.5</span><span>الفقرات والنماذج وكل ما يُقرأ</span></div>
+    <div><span>عنوان 32 رقعة</span><span class="display" style="font-size:2rem">سجل الطلاب</span></div>
+    <div><span>أرقام جدولية</span><span class="num" style="font-size:1.5rem;font-weight:600">1,150.50 JOD</span></div>
+  </div>
+</div></section>
+
+<section id="dot"><div class="wrap">
+  <div class="sec-head">
+    <h2>النقطة في المنتج</h2>
+    <p>قاعدة واحدة تُعلّم المستخدم كيف يقرأ الشاشة: النقطة المرجانيية تعني «الآن». أينما رآها فهمها، ولا نضعها للزينة.</p>
+  </div>
+  <div class="dots">
+    <div class="demo"><h3>الفصل الحالي</h3><p>الفصل الذي يعمل عليه الجميع الآن.</p>
+      <div class="terms">
+        <div class="term"><span class="l">الفصل الأول <small>انتهى</small></span><small>2026-09-01 ← 2026-12-31</small></div>
+        <div class="term now"><span class="l"><i class="dot"></i>الفصل الثاني <small>الحالي</small></span><small class="num">2027-01-10 ← 2027-05-31</small></div>
+      </div></div>
+    <div class="demo inbox"><h3>غير المقروء</h3><p>النقطة تختفي عند القراءة، والنص يخفت.</p>
+      <div class="row"><span class="dotslot"><i class="dot"></i></span><span>تغيّب أحمد علي بتاريخ 2026-09-08</span></div>
+      <div class="row"><span class="dotslot"><i class="dot"></i></span><span>صدرت الفاتورة INV-2026-000030</span></div>
+      <div class="row read"><span class="dotslot"></span><span>نُشرت نتائج الصف الثالث (أ)</span></div></div>
+    <div class="demo"><h3>اليوم</h3><p>في الجداول الأسبوعية.</p>
+      <div class="week"><div>الأحد</div><div>الاثنين</div><div class="today">الثلاثاء</div><div>الأربعاء</div><div>الخميس</div></div></div>
+    <div class="demo"><h3>الصف المحدد</h3><p>شريط مرجانيي على حافة الصف المفتوح.</p>
+      <table class="picked"><tr><td>S-0041</td><td>أحمد علي</td></tr><tr class="sel"><td>S-0042</td><td>سارة خالد</td></tr><tr><td>S-0043</td><td>ياسر محمد</td></tr></table></div>
+  </div>
+</div></section>
+
+<section id="product"><div class="wrap">
+  <div class="sec-head">
+    <h2>الهوية داخل الشاشة</h2>
+    <p>لوحة المدير: شريط جانبي بترولي، سطح هادئ، أرقام جدولية، وحالات تُقرأ بالنقطة واللون معاً. الشيء المميز الوحيد على الشاشة هو النقطة.</p>
+  </div>
+  <div class="app">
+    <aside class="side">
+      <div class="brand"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#mark-light"/></svg><b>نَسَق</b></div>
+      <div class="nav on">لوحة المتابعة</div>
+      <div class="nav">الطلاب</div><div class="nav">الحضور</div><div class="nav">العلامات والنتائج</div>
+      <div class="nav grp">المالية</div><div class="nav">الفواتير</div><div class="nav">الدفعات</div>
+    </aside>
+    <div class="main">
+      <div class="bar"><h3>صباح الخير، هدى</h3><button class="btn" type="button">سجّل حضور اليوم</button></div>
+      <div class="stats">
+        <div class="stat hot"><small>نسبة الحضور اليوم</small><b class="num">96.02%</b></div>
+        <div class="stat"><small>الطلاب النشطون</small><b class="num">640</b></div>
+        <div class="stat"><small>مستحق متأخر</small><b class="num">40,500.00</b></div>
+      </div>
+      <div class="table"><table>
+        <thead><tr><th>الطالب</th><th>الشعبة</th><th>الحالة</th><th>وقت الوصول</th></tr></thead>
+        <tbody>
+          <tr><td>أحمد علي</td><td>الثالث (أ)</td><td><span class="st ok">حاضر</span></td><td class="num">07:52</td></tr>
+          <tr><td>سارة خالد</td><td>الثالث (أ)</td><td><span class="st late">متأخرة</span></td><td class="num">08:21</td></tr>
+          <tr><td>ياسر محمد</td><td>الثالث (ب)</td><td><span class="st no">غائب</span></td><td>—</td></tr>
+        </tbody></table></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="voice"><div class="wrap">
+  <div class="sec-head">
+    <h2>الصوت</h2>
+    <p>عربية فصيحة بسيطة تخاطب المستخدم بما يفهمه. فعل واضح على الزر، ونفس الكلمة تتكرر في الرسالة التالية. الأخطاء تشرح ما حدث وما العمل، ولا تعتذر.</p>
+  </div>
+  <div class="voice">
+    <div class="say"><div class="no">إرسال</div><div class="yes">احفظ الحضور</div><small>الزر يسمّي ما سيحدث. وبعد الحفظ تقول الرسالة «حُفظ الحضور».</small></div>
+    <div class="say"><div class="no">حدث خطأ غير متوقع، نعتذر عن الإزعاج</div><div class="yes">السنة الدراسية مقفلة. افتح القفل من الإعدادات ثم أعد المحاولة.</div><small>السبب أولاً ثم الحل.</small></div>
+    <div class="say"><div class="no">لا توجد بيانات</div><div class="yes">لا طلاب في هذه الشعبة بعد. أضف طالباً أو انقل طالباً إليها.</div><small>الفراغ دعوة لعمل شيء.</small></div>
+    <div class="say"><div class="no">تم رفض العملية بنجاح</div><div class="yes">لا يمكن حذف تقييم عليه علامات.</div><small>جملة واحدة، فاعلها واضح، بلا مجاملة.</small></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">الملفات: <span class="latin">tokens-teal.css · logo/nasaq-mark.svg · BRAND_IDENTITY.md</span></div></footer>
+
+<script>
+  const btn = document.getElementById('theme');
+  btn.addEventListener('click', () => {
+    const dark = document.documentElement.dataset.theme !== 'dark';
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    btn.textContent = dark ? 'الوضع الفاتح' : 'الوضع الداكن';
+  });
+</script>
+</body>
+</html>

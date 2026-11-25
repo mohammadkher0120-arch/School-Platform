@@ -1,0 +1,417 @@
+.bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 30;
+  background: var(--color-panel);
+  border-block-end: var(--hairline) solid var(--color-divider);
+}
+
+.main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  height: var(--topbar-height);
+  padding-inline: var(--page-padding);
+}
+
+.context,
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.tools {
+  flex: none;
+}
+
+.divider {
+  width: var(--hairline);
+  height: var(--space-8);
+  background: var(--color-divider);
+  flex: none;
+}
+
+.school {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font: var(--text-label);
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.school span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+/* ---------- Academic selector ---------- */
+.selector {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding-inline: var(--space-3);
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-control);
+  background: var(--color-panel);
+  color: var(--color-text);
+  font: var(--text-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.selector:hover {
+  background: var(--color-ghost-hover-bg);
+}
+
+.selectorStatic {
+  cursor: default;
+}
+
+.selectorStatic:hover {
+  background: var(--color-panel);
+}
+
+.selectorPlain {
+  min-height: var(--space-8);
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.selectorPlain:hover {
+  background: transparent;
+  color: var(--color-text);
+}
+
+.selectorYear {
+  font-weight: 600;
+}
+
+.selectorPlain .selectorYear {
+  font-weight: 400;
+}
+
+.selectorTerm {
+  color: inherit;
+}
+
+.chevron {
+  color: var(--color-text-secondary);
+  flex: none;
+}
+
+.popoverTitle,
+.popoverHeading {
+  font: var(--text-panel);
+  color: var(--color-text);
+}
+
+.popoverTitle {
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border-block-end: var(--hairline) solid var(--color-divider);
+}
+
+.yearGroup {
+  padding: var(--space-2);
+}
+
+.yearGroup + .yearGroup {
+  border-block-start: var(--hairline) solid var(--color-divider);
+}
+
+.yearLabel {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  font: var(--text-helper);
+  color: var(--color-text-secondary);
+  text-align: end;
+  direction: rtl;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  font: var(--text-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.option:hover,
+.option:focus-visible {
+  background: var(--color-ghost-hover-bg);
+}
+
+.option:focus-visible {
+  outline-offset: -2px;
+}
+
+.optionSelected {
+  background: var(--color-ghost-hover-bg);
+  color: var(--color-link);
+}
+
+.optionMarker {
+  display: inline-flex;
+  width: var(--dot-size);
+  flex: none;
+}
+
+.optionText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.optionHint {
+  font: var(--text-helper);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Notifications popover ---------- */
+.bellDot {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: 50%;
+  background: var(--color-current);
+  box-shadow: 0 0 0 2px var(--color-panel);
+}
+
+.popoverHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-block-end: var(--hairline) solid var(--color-divider);
+}
+
+.textButton {
+  min-height: var(--touch-target);
+  padding-inline: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-link);
+  font: var(--text-chip);
+  cursor: pointer;
+}
+
+.textButton:hover {
+  background: var(--color-ghost-hover-bg);
+}
+
+.textButton:disabled {
+  color: var(--color-disabled-fg);
+  cursor: progress;
+}
+
+.popoverState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.popoverLoading {
+  display: flex;
+  flex-direction: column;
+}
+
+.popoverSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-block-end: var(--hairline) solid var(--color-divider);
+}
+
+.notificationList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notificationList li + li {
+  border-block-start: var(--hairline) solid var(--color-divider);
+}
+
+.notification {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.notification:hover {
+  background: var(--color-ghost-hover-bg);
+}
+
+.notification:focus-visible {
+  outline-offset: -2px;
+}
+
+.notificationUnread {
+  background: var(--color-page);
+}
+
+.notificationMarker {
+  display: inline-flex;
+  width: var(--dot-size);
+  padding-block-start: var(--space-2);
+  flex: none;
+}
+
+.notificationIcon {
+  flex: none;
+  margin-block-start: 2px;
+  color: var(--color-text-secondary);
+}
+
+.notificationText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.notificationTitle {
+  font: var(--text-label);
+  font-weight: 600;
+}
+
+.notificationBody {
+  font: var(--text-helper);
+  color: var(--color-text-secondary);
+}
+
+.notificationDate {
+  font: var(--text-helper);
+  color: var(--color-text-secondary);
+  align-self: flex-start;
+}
+
+.popoverFooter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  border-block-start: var(--hairline) solid var(--color-divider);
+  color: var(--color-text);
+  font: var(--text-label);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.popoverFooter:hover {
+  background: var(--color-ghost-hover-bg);
+}
+
+.popoverFooter:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ---------- User menu ---------- */
+.userTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding-inline: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.userTrigger:hover {
+  background: var(--color-ghost-hover-bg);
+}
+
+.userHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-block-end: var(--hairline) solid var(--color-divider);
+}
+
+.userText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.userName {
+  font: var(--text-label);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.userRole {
+  font: var(--text-helper);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+/* ---------- Mobile ---------- */
+.mobileBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+  text-decoration: none;
+  border-radius: var(--radius-control);
+}
+
+.mobileWordmark {
+  font: 700 24px/32px var(--font-display);
+}
+
+.subBar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding: var(--space-2) var(--page-padding);
+  border-block-start: var(--hairline) solid var(--color-divider);
+}
+
+@media (max-width: 767px) {
+  .main {
+    gap: var(--space-2);
+  }
+}

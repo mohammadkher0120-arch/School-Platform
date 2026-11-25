@@ -1,0 +1,139 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.link {
+  color: var(--color-text);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--color-link);
+  text-decoration: underline;
+}
+
+/* Detail: main data on the RTL start (right), workflow side panel on the end (left), as in the reference. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.main,
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.headerFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.factLabel {
+  color: var(--color-text-secondary);
+  font: var(--text-helper);
+}
+
+.factValue {
+  font: var(--text-body-strong);
+}
+
+/* ---------- Status steps ---------- */
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--color-text-secondary);
+}
+
+.stepDone {
+  color: var(--color-text);
+}
+
+.stepCurrent {
+  background: var(--color-recessed);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.stepIcon {
+  display: inline-flex;
+  flex: none;
+}
+
+.stepDone .stepIcon {
+  color: var(--color-success-marker);
+}
+
+.stepCurrent .stepIcon {
+  color: var(--color-link);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.muted {
+  color: var(--color-text-secondary);
+}
+
+.docName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.docActions {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.fileInput {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.fileInput input[type='file'] {
+  min-height: var(--control-height);
+  padding: var(--space-2);
+  border: var(--hairline) dashed var(--color-control-outline);
+  border-radius: var(--radius-control);
+  background: var(--color-panel);
+  color: var(--color-text);
+  font: var(--text-body);
+}
+
+@media (max-width: 1023px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

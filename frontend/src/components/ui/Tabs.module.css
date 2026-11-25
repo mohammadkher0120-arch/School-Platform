@@ -1,0 +1,50 @@
+.list {
+  display: flex;
+  gap: var(--space-2);
+  border-block-end: var(--hairline) solid var(--color-divider);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding-inline: var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: var(--text-label);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--duration-hover) var(--ease-standard);
+}
+
+.tab:hover {
+  color: var(--color-text);
+}
+
+.tab:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--radius-control);
+}
+
+.selected {
+  color: var(--color-link);
+}
+
+.selected::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(var(--hairline) * -1);
+  height: 2px;
+  background: var(--color-link);
+}
+
+.count {
+  font: var(--text-chip);
+  font-variant-numeric: tabular-nums;
+}

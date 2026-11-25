@@ -1,0 +1,114 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Complex tables scroll inside their own container; the page never scrolls sideways. */
+.scroller {
+  overflow-x: auto;
+  border-radius: var(--radius-control);
+}
+
+.scroller:focus-visible {
+  outline-offset: 0;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font: var(--text-body);
+  color: var(--color-text);
+}
+
+.table th {
+  height: var(--row-height);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-recessed);
+  color: var(--color-text-table-header);
+  font: var(--text-label);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.table th:first-child {
+  border-start-start-radius: var(--radius-control);
+  border-end-start-radius: var(--radius-control);
+}
+
+.table th:last-child {
+  border-start-end-radius: var(--radius-control);
+  border-end-end-radius: var(--radius-control);
+}
+
+.table td {
+  height: var(--row-height);
+  padding: var(--space-2) var(--space-4);
+  border-block-end: var(--hairline) solid var(--color-divider);
+  vertical-align: middle;
+}
+
+.table tbody tr {
+  transition: background-color var(--duration-hover) var(--ease-standard);
+}
+
+.table tbody tr:hover {
+  background: var(--color-row-hover);
+}
+
+/* Selected/open row: theme surface + 4px copper bar on the RTL start edge. */
+.selected,
+.selected:hover {
+  background: var(--color-row-selected-bg) !important;
+  color: var(--color-row-selected-text);
+}
+
+.selected td:first-child {
+  box-shadow: inset calc(var(--row-marker) * -1) 0 0 var(--color-current);
+}
+
+.numeric {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The 44px action target fills the 44px row, so this cell drops its block padding. */
+.table .actionCell {
+  width: var(--action-column);
+  text-align: end;
+  padding-block: 0;
+  padding-inline: var(--space-2);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block-start: var(--space-4);
+}
+
+.footerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.count {
+  color: var(--color-text-secondary);
+  font: var(--text-helper);
+}
+
+.loadError {
+  color: var(--color-field-error-text);
+  font: var(--text-helper);
+}
+
+@media (max-width: 767px) {
+  .hideOnMobile {
+    display: none;
+  }
+}

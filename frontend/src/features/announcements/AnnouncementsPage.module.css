@@ -1,0 +1,62 @@
+.bodyWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.bodyClamped,
+.bodyFull {
+  max-width: 80ch;
+  white-space: pre-line;
+}
+
+.bodyClamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  padding-inline: var(--space-2);
+  margin-inline-start: calc(var(--space-2) * -1);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-link);
+  font: var(--text-label);
+  cursor: pointer;
+}
+
+.more:hover {
+  background: var(--color-ghost-hover-bg);
+}
+
+.more:disabled {
+  color: var(--color-disabled-fg);
+  cursor: progress;
+}
+
+.unreadText {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding-block-start: var(--space-4);
+}
+
+.loadError {
+  color: var(--color-field-error-text);
+  font: var(--text-helper);
+}

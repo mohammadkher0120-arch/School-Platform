@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="نَسَق">
+  <rect width="120" height="120" rx="33" fill="#2e1250"/>
+  <!-- the bowl of the letter noon: one vertical, one round turn, one ruled line -->
+  <path d="M30 56 V62 A26 26 0 0 0 56 88 H92" fill="none" stroke="#f6f3fa" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- the dot: the signal colour -->
+  <circle cx="62" cy="38" r="12" fill="#ffb41f"/>
+</svg>

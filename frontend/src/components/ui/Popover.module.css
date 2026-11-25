@@ -1,0 +1,41 @@
+.panel {
+  position: fixed;
+  z-index: 75;
+  max-height: min(var(--menu-max-height), 70vh);
+  overflow-y: auto;
+  background: var(--color-panel);
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text);
+  animation: enter var(--duration-menu) var(--ease-standard);
+}
+
+.menu {
+  min-width: 220px;
+  max-width: calc(100vw - 2 * var(--space-4));
+}
+
+.wide {
+  width: min(352px, calc(100vw - 2 * var(--space-4)));
+}
+
+.wide:has([role='dialog']),
+.wide[role='dialog'] {
+  max-height: min(480px, 80vh);
+}
+
+.trigger {
+  min-width: 0;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

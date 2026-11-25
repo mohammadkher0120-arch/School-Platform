@@ -1,0 +1,110 @@
+.wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding-inline: var(--space-3);
+  background: var(--color-panel);
+  border: var(--hairline) solid var(--color-control-outline);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  transition: border-color var(--duration-hover) var(--ease-standard);
+}
+
+.auth {
+  min-height: var(--control-height-auth);
+}
+
+.wrap:focus-within {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.invalid {
+  border-color: var(--color-error);
+}
+
+.disabled {
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-fg);
+  border-color: transparent;
+}
+
+.readOnly {
+  background: var(--color-page);
+}
+
+.leading {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: var(--text-body);
+  color: inherit;
+  text-align: start;
+}
+
+.input:focus,
+.input:focus-visible {
+  outline: none;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+
+/* RTL placeholders inside an LTR (password) field stay right-aligned. */
+.input[dir='ltr']:placeholder-shown {
+  direction: rtl;
+}
+
+.input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.trailing {
+  display: flex;
+  align-items: center;
+  margin-inline-end: calc(var(--space-2) * -1);
+}
+
+/* Fills the field height (44px including the field border) for a full touch target. */
+.inlineButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: calc(var(--control-height) - 2 * var(--hairline));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.inlineButton:hover {
+  background: var(--color-ghost-hover-bg);
+  color: var(--color-text);
+}
+
+.textarea {
+  min-height: 96px;
+  resize: vertical;
+  padding: var(--space-3);
+  background: var(--color-panel);
+  border: var(--hairline) solid var(--color-control-outline);
+  border-radius: var(--radius-control);
+  font: var(--text-body);
+  color: var(--color-text);
+}

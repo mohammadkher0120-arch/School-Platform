@@ -1,0 +1,84 @@
+.tile {
+  flex: none;
+  border-radius: var(--radius-logo);
+  user-select: none;
+}
+
+.shell {
+  width: var(--logo-shell);
+  height: var(--logo-shell);
+}
+
+.compact {
+  width: var(--space-10);
+  height: var(--space-10);
+}
+
+.auth {
+  width: 96px;
+  height: 96px;
+}
+
+.authCompact {
+  width: 88px;
+  height: 88px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--paper);
+}
+
+.onLight {
+  color: var(--color-text);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.words {
+  gap: var(--space-1);
+}
+
+/* Mask from the approved lettering (255×134). */
+.wordmark {
+  display: inline-block;
+  flex: none;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  aspect-ratio: 255 / 134;
+}
+
+.wordmark_shell {
+  height: 28px;
+}
+
+.wordmark_mobile {
+  height: 24px;
+}
+
+.wordmark_authCompact {
+  height: 60px;
+}
+
+.wordmark_auth {
+  height: 72px;
+}
+
+/* The only letter-spaced Latin text: the approved NASAQ wordmark. */
+.latin {
+  font: 500 10px/12px var(--font-ui);
+  letter-spacing: 0.3em;
+  margin-inline-start: 0.3em;
+  opacity: 0.85;
+}

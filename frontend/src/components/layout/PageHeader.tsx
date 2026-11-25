@@ -1,0 +1,59 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft, House } from 'lucide-react';
+import styles from './PageHeader.module.css';
+
+export interface Crumb {
+  label: string;
+  to?: string;
+}
+
+interface PageHeaderProps {
+  title: string;
+  description?: string;
+  /** Trail after «الرئيسية»; the last item is the current page. */
+  breadcrumbs: Crumb[];
+  actions?: ReactNode;
+}
+
+/** Breadcrumb, then the Ruqaa title, short secondary copy and one primary action (constitution §7). */
+export function PageHeader({ title, description, breadcrumbs, actions }: PageHeaderProps) {
+  return (
+    <header className={styles.header}>
+      <nav aria-label="مسار التنقل" className={styles.breadcrumb}>
+        <ol>
+          <li>
+            <Link to="/" className={styles.crumbLink}>
+              <House size={16} strokeWidth={1.75} aria-hidden="true" />
+              <span>الرئيسية</span>
+            </Link>
+          </li>
+          {breadcrumbs.map((crumb, index) => {
+            const last = index === breadcrumbs.length - 1;
+            return (
+              <li key={`${crumb.label}-${index}`}>
+                <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" className={styles.separator} />
+                {last || !crumb.to ? (
+                  <span aria-current={last ? 'page' : undefined} className={styles.crumbCurrent}>
+                    {crumb.label}
+                  </span>
+                ) : (
+                  <Link to={crumb.to} className={styles.crumbLink}>
+                    {crumb.label}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+      <div className={styles.row}>
+        <div className={styles.titles}>
+          <h1 className={styles.title}>{title}</h1>
+          {description ? <p className={styles.description}>{description}</p> : null}
+        </div>
+        {actions ? <div className={styles.actions}>{actions}</div> : null}
+      </div>
+    </header>
+  );
+}

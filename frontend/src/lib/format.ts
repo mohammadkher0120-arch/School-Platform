@@ -1,0 +1,132 @@
+/*
+ * Locale helpers (constitution §1): Western digits, dates YYYY-MM-DD, times HH:mm (24 h), money "1,150.50 JOD".
+ * The school time zone is applied when the school profile is readable; otherwise the browser's zone is used.
+ */
+
+const ZONE_KEY = 'nasaq.school-time-zone';
+
+function validZone(timeZone: string | null | undefined): string | undefined {
+  if (!timeZone) return undefined;
+  try {
+    new Intl.DateTimeFormat('en-CA', { timeZone });
+    return timeZone;
+  } catch {
+    return undefined;
+  }
+}
+
+function rememberedZone(): string | undefined {
+  try {
+    return validZone(localStorage.getItem(ZONE_KEY));
+  } catch {
+    return undefined;
+  }
+}
+
+// The last known school zone is reused at start-up so times do not render in the browser zone first.
+let schoolTimeZone: string | undefined = typeof localStorage === 'undefined' ? undefined : rememberedZone();
+
+export function setSchoolTimeZone(timeZone: string | null | undefined): void {
+  const zone = validZone(timeZone);
+  if (!zone) return;
+  schoolTimeZone = zone;
+  try {
+    localStorage.setItem(ZONE_KEY, zone);
+  } catch {
+    /* storage blocked */
+  }
+}
+
+/**
+ * Parses both instant forms the API returns: ISO-8601 (`2026-12-20T10:00:00+00:00`) and raw PostgreSQL strings
+ * (`2026-11-24 14:31:30.184127+04`, `+05:30`). Returns null when the text is not an instant.
+ */
+export function parseInstant(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const match = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2})?)(\.\d+)?(Z|[+-]\d{2}(?::?\d{2})?)?$/.exec(value.trim());
+  if (!match) return null;
+  const [, date = '', time = '', fraction = '', zoneRaw = 'Z'] = match;
+  let zone = zoneRaw;
+  if (/^[+-]\d{2}$/.test(zone)) zone = `${zone}:00`;
+  else if (/^[+-]\d{4}$/.test(zone)) zone = `${zone.slice(0, 3)}:${zone.slice(3)}`;
+  const millis = fraction ? fraction.slice(0, 4).padEnd(4, '0') : '';
+  const parsed = new Date(`${date}T${time.length === 5 ? `${time}:00` : time}${millis}${zone}`);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function parts(date: Date): Record<string, string> {
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: schoolTimeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  const result: Record<string, string> = {};
+  for (const part of formatter.formatToParts(date)) result[part.type] = part.value;
+  return result;
+}
+
+/** `YYYY-MM-DD`. Plain calendar dates are returned unchanged. */
+export function formatDate(value: string | null | undefined): string {
+  if (!value) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = parseInstant(value);
+  if (!date) return '';
+  const p = parts(date);
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+/** `HH:mm`, 24 h. */
+export function formatTime(value: string | null | undefined): string {
+  const date = parseInstant(value);
+  if (!date) return '';
+  const p = parts(date);
+  return `${p.hour}:${p.minute}`;
+}
+
+/** Today's calendar date in the school zone. */
+export function todayIso(now: Date = new Date()): string {
+  const p = parts(now);
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+/**
+ * Formats a 2-decimal money string without converting it to a float: "1150.5" → "1,150.50 JOD".
+ * Returns the original text when it is not a decimal string.
+ */
+export function formatMoney(amount: string | null | undefined, currency: string | null | undefined): string {
+  if (amount === null || amount === undefined || amount === '') return '';
+  const match = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(amount.trim());
+  if (!match) return amount;
+  const [, sign, whole = '0', fraction = ''] = match;
+  const grouped = whole.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const text = `${sign}${grouped}.${fraction.padEnd(2, '0')}`;
+  return currency ? `${text} ${currency}` : text;
+}
+
+/** Integer with thousands separators and Western digits. */
+export function formatCount(value: number): string {
+  return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value);
+}
+
+/** "95.00" → "95.0%" (one decimal, as the reference shows 96.0%). */
+export function formatPercent(value: string | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '';
+  const number = Number(value);
+  if (!Number.isFinite(number)) return '';
+  return `${number.toFixed(1)}%`;
+}
+
+/** First letter of a display name, for the CSS avatar. */
+export function initialOf(name: string | null | undefined): string {
+  const trimmed = (name ?? '').trim();
+  return trimmed ? Array.from(trimmed)[0]! : '';
+}
+
+/** Isolates a left-to-right value (date, number, code) inside an Arabic sentence in plain-text contexts (hints, titles). */
+export function ltr(value: string | number): string {
+  return `⁦${value}⁩`;
+}

@@ -1,0 +1,75 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.inlineLink {
+  display: flex;
+  justify-content: flex-start;
+  margin-block: calc(var(--space-2) * -1);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  color: var(--color-link);
+  font: var(--text-label);
+  text-underline-offset: 4px;
+}
+
+.link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.center {
+  display: flex;
+  justify-content: center;
+}
+
+.block {
+  display: block;
+  margin-block-start: var(--space-1);
+  font: var(--text-helper);
+}
+
+.success {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.emailLine {
+  margin-block-start: calc(var(--space-4) * -1);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.requirement {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  /* Sits 4px under the password field (form gap 20px − 16px). */
+  margin-block-start: calc(var(--space-4) * -1);
+  color: var(--color-text-secondary);
+  font: var(--text-helper);
+}
+
+.requirementMet {
+  color: var(--color-text);
+}
+
+.requirementMet svg {
+  color: var(--color-success-marker);
+}
+
+/* «العودة إلى تسجيل الدخول» is not underlined in the references; «نسيت كلمة المرور؟» is. */
+.backLink {
+  text-decoration: none;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
