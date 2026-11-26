@@ -22,6 +22,12 @@ final class ConstraintConflicts
         'uq_students_number' => ['student_number_taken', 'A student with that number already exists.'],
         'uq_courses_code' => ['course_code_taken', 'A course with that code already exists.'],
         'uq_enrollments_active_student_group' => ['already_enrolled', 'The student is already actively enrolled in this group.'],
+        'uq_homework_submissions_assignment_student' => ['concurrent_update', 'The submission was saved by another request. Reload it and try again.'],
+        'uq_group_sessions_group_date' => ['session_exists', 'The group already has a session on that date.'],
+        'uq_attendance_records_session_student' => ['concurrent_update', 'Attendance for this student was saved by another request. Reload and try again.'],
+        'uq_exam_marks_exam_student' => ['concurrent_update', 'A mark for this student was saved by another request. Reload and try again.'],
+        'Attendance corrections are append-only.' => ['correction_immutable', 'Attendance corrections cannot be changed or removed.'],
+        'Mark corrections are append-only.' => ['correction_immutable', 'Mark corrections cannot be changed or removed.'],
     ];
 
     /** SQLSTATE values meaning another transaction holds a conflicting lock or the statement was rolled back. */

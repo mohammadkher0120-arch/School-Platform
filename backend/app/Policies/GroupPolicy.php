@@ -53,6 +53,46 @@ final class GroupPolicy
         return $this->permit($user, 'enrollments.manage');
     }
 
+    public function viewMaterials(User $user, Group $group): Response
+    {
+        return $this->member($user, $group, 'materials.view');
+    }
+
+    public function manageMaterials(User $user, Group $group): Response
+    {
+        return $this->runner($user, $group, 'materials.manage');
+    }
+
+    public function viewHomework(User $user, Group $group): Response
+    {
+        return $this->member($user, $group, 'homework.view');
+    }
+
+    public function manageHomework(User $user, Group $group): Response
+    {
+        return $this->runner($user, $group, 'homework.manage');
+    }
+
+    public function viewSessions(User $user, Group $group): Response
+    {
+        return $this->member($user, $group, 'attendance.view');
+    }
+
+    public function manageAttendance(User $user, Group $group): Response
+    {
+        return $this->runner($user, $group, 'attendance.manage');
+    }
+
+    public function viewExams(User $user, Group $group): Response
+    {
+        return $this->member($user, $group, 'exams.view');
+    }
+
+    public function manageExams(User $user, Group $group): Response
+    {
+        return $this->runner($user, $group, 'exams.manage');
+    }
+
     /**
      * The account holds the permission and runs the group (administrator or the group's teacher).
      */

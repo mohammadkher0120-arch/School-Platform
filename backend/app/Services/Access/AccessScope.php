@@ -92,6 +92,24 @@ final class AccessScope
     }
 
     /**
+     * Whether the account's student profile holds an active enrollment in the group: the condition for handing in work.
+     */
+    public function activelyAttends(User $user, Group $group): bool
+    {
+        $studentId = $this->studentId($user);
+
+        return $studentId !== null && $group->activeEnrollments()->where('student_id', $studentId)->exists();
+    }
+
+    /**
+     * The student whose own records the viewer is limited to, or null when the viewer runs the group and sees all.
+     */
+    public function restrictedStudentId(User $user, Group $group): ?int
+    {
+        return $this->canRunGroup($user, $group) ? null : $this->studentId($user);
+    }
+
+    /**
      * Every group the account may open.
      *
      * @return Builder<Group>

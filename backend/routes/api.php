@@ -2,12 +2,17 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthenticationController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EnrollmentController;
+use App\Http\Controllers\ExamController;
 use App\Http\Controllers\GroupController;
+use App\Http\Controllers\HomeworkController;
+use App\Http\Controllers\HomeworkSubmissionController;
 use App\Http\Controllers\InstituteProfileController;
+use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\StudentController;
@@ -17,6 +22,7 @@ use App\Http\Middleware\BoundLockWaits;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Models\Course;
 use App\Models\Group;
+use App\Models\HomeworkAssignment;
 use App\Models\InstituteProfile;
 use App\Models\Student;
 use App\Models\Teacher;
@@ -32,7 +38,10 @@ use Illuminate\Support\Facades\Route;
 */
 
 // Path identifiers are positive integers that fit a bigint. Anything else is a 404 before the database is asked.
-Route::patterns(array_fill_keys(['course', 'group', 'teacher', 'student', 'enrollment', 'user'], '[1-9][0-9]{0,17}'));
+Route::patterns(array_fill_keys([
+    'course', 'group', 'teacher', 'student', 'enrollment', 'user', 'material', 'assignment', 'submission', 'session',
+    'record', 'exam', 'mark',
+], '[1-9][0-9]{0,17}'));
 
 Route::prefix('auth')->group(function (): void {
     // Called once before the first write. The response carries the XSRF-TOKEN cookie.
@@ -77,6 +86,47 @@ Route::middleware(['auth:web', EnsureUserIsActive::class, 'throttle:api', BoundL
     Route::get('groups/{group}/enrollments', [EnrollmentController::class, 'index'])->can('viewEnrollments', 'group');
     Route::post('groups/{group}/enrollments', [EnrollmentController::class, 'store'])->can('enroll', 'group');
     Route::patch('enrollments/{enrollment}', [EnrollmentController::class, 'update'])->can('update', 'enrollment');
+
+    // Lecture materials
+    Route::get('groups/{group}/materials', [MaterialController::class, 'index'])->can('viewMaterials', 'group');
+    Route::post('groups/{group}/materials', [MaterialController::class, 'store'])->can('manageMaterials', 'group');
+    Route::patch('materials/{material}', [MaterialController::class, 'update'])->can('update', 'material');
+    Route::delete('materials/{material}', [MaterialController::class, 'destroy'])->can('delete', 'material');
+    Route::get('materials/{material}/download', [MaterialController::class, 'download'])->can('download', 'material');
+
+    // Homework
+    Route::get('groups/{group}/homework', [HomeworkController::class, 'index'])->can('viewHomework', 'group');
+    Route::post('groups/{group}/homework', [HomeworkController::class, 'store'])->can('manageHomework', 'group');
+    Route::get('homework/{assignment}', [HomeworkController::class, 'show'])->can('view', 'assignment');
+    Route::patch('homework/{assignment}', [HomeworkController::class, 'update'])->can('update', 'assignment');
+    Route::delete('homework/{assignment}', [HomeworkController::class, 'destroy'])->can('delete', 'assignment');
+    Route::get('homework/{assignment}/attachment', [HomeworkController::class, 'attachment'])->can('view', 'assignment');
+    Route::get('homework/{assignment}/submissions', [HomeworkController::class, 'submissions'])->can('viewSubmissions', 'assignment');
+    Route::get('homework/{assignment}/submission', [HomeworkSubmissionController::class, 'show'])->can('viewOwnSubmission', 'assignment');
+    Route::put('homework/{assignment}/submission', [HomeworkSubmissionController::class, 'upsert'])->can('submit', 'assignment');
+    Route::get('submissions/{submission}/download', [HomeworkSubmissionController::class, 'download'])->can('download', 'submission');
+    Route::post('submissions/{submission}/grade', [HomeworkSubmissionController::class, 'grade'])->can('grade', 'submission');
+    Route::get('me/homework', [HomeworkController::class, 'mine'])->can('viewOwnList', HomeworkAssignment::class);
+    Route::get('teacher/homework/pending', [HomeworkController::class, 'gradingQueue'])->can('viewGradingQueue', HomeworkAssignment::class);
+
+    // Sessions and attendance
+    Route::get('groups/{group}/sessions', [AttendanceController::class, 'sessions'])->can('viewSessions', 'group');
+    Route::post('groups/{group}/sessions', [AttendanceController::class, 'storeSession'])->can('manageAttendance', 'group');
+    Route::get('sessions/{session}', [AttendanceController::class, 'show'])->can('view', 'session');
+    Route::post('sessions/{session}/attendance', [AttendanceController::class, 'record'])->can('record', 'session');
+    Route::patch('attendance/{record}', [AttendanceController::class, 'correct'])->can('update', 'record');
+    Route::get('attendance/{record}/corrections', [AttendanceController::class, 'corrections'])->can('viewCorrections', 'record');
+
+    // Exams and marks
+    Route::get('groups/{group}/exams', [ExamController::class, 'index'])->can('viewExams', 'group');
+    Route::post('groups/{group}/exams', [ExamController::class, 'store'])->can('manageExams', 'group');
+    Route::get('exams/{exam}', [ExamController::class, 'show'])->can('view', 'exam');
+    Route::patch('exams/{exam}', [ExamController::class, 'update'])->can('update', 'exam');
+    Route::delete('exams/{exam}', [ExamController::class, 'destroy'])->can('delete', 'exam');
+    Route::get('exams/{exam}/marks', [ExamController::class, 'marks'])->can('view', 'exam');
+    Route::post('exams/{exam}/marks', [ExamController::class, 'recordMarks'])->can('recordMarks', 'exam');
+    Route::patch('marks/{mark}', [ExamController::class, 'correct'])->can('update', 'mark');
+    Route::get('marks/{mark}/corrections', [ExamController::class, 'corrections'])->can('viewCorrections', 'mark');
 
     // Institute settings and administration
     Route::get('settings/profile', [InstituteProfileController::class, 'show']);

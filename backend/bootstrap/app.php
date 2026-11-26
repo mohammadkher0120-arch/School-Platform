@@ -86,7 +86,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 default => $status >= 500 ? 'server_error' : 'http_'.$status,
             };
             $message = match ($status) {
-                403 => 'This action is unauthorized.',
+                // Policies write their own denial messages; Laravel's default is used otherwise.
+                403 => $exception->getMessage() !== '' ? $exception->getMessage() : 'This action is unauthorized.',
                 404 => 'The requested resource was not found.',
                 415 => 'Content-Type must be application/json.',
                 419 => 'CSRF token mismatch.',

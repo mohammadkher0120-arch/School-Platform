@@ -71,4 +71,24 @@ class Group extends Model
     {
         return $this->enrollments()->where('status', EnrollmentStatus::Active->value);
     }
+
+    public function materials(): HasMany
+    {
+        return $this->hasMany(GroupMaterial::class);
+    }
+
+    public function homework(): HasMany
+    {
+        return $this->hasMany(HomeworkAssignment::class);
+    }
+
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(GroupSession::class);
+    }
+
+    public function exams(): HasMany
+    {
+        return $this->hasMany(Exam::class);
+    }
 }

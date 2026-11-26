@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\Exams\CorrectMarkRequest;
+use App\Http\Requests\Exams\RecordMarksRequest;
+use App\Http\Requests\Exams\StoreExamRequest;
+use App\Http\Requests\Exams\UpdateExamRequest;
+use App\Http\Resources\CorrectionResource;
+use App\Http\Resources\ExamMarkResource;
+use App\Http\Resources\ExamResource;
+use App\Http\Resources\RosterResource;
+use App\Models\Exam;
+use App\Models\ExamMark;
+use App\Models\Group;
+use App\Services\Access\AccessScope;
+use App\Services\Exams\ExamService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+final class ExamController extends Controller
+{
+    public function __construct(
+        private readonly ExamService $exams,
+        private readonly AccessScope $scope,
+    ) {}
+
+    public function index(Request $request, Group $group): JsonResponse
+    {
+        $studentId = $this->scope->restrictedStudentId($request->user(), $group);
+
+        return $this->respondCollection($this->exams->list($group, $studentId), ExamResource::class);
+    }
+
+    public function store(StoreExamRequest $request, Group $group): JsonResponse
+    {
+        return $this->respond(new ExamResource($this->exams->create($group, $request->user(), $request->validated())), 201);
+    }
+
+    public function show(Exam $exam): JsonResponse
+    {
+        return $this->respond(new ExamResource($exam->loadCount('marks')));
+    }
+
+    public function update(UpdateExamRequest $request, Exam $exam): JsonResponse
+    {
+        return $this->respond(new ExamResource($this->exams->update($exam, $request->validated())));
+    }
+
+    public function destroy(Exam $exam): Response
+    {
+        $this->exams->delete($exam);
+
+        return response()->noContent();
+    }
+
+    /** Every student and their mark. A student sees only their own line. */
+    public function marks(Request $request, Exam $exam): JsonResponse
+    {
+        $studentId = $this->scope->restrictedStudentId($request->user(), $exam->group);
+
+        return $this->respond(RosterResource::present($this->exams->marks($exam, $studentId), 'mark', ExamMarkResource::class, $request));
+    }
+
+    public function recordMarks(RecordMarksRequest $request, Exam $exam): JsonResponse
+    {
+        $this->exams->recordMarks($exam, $request->validated('marks'));
+
+        return $this->respond(RosterResource::present($this->exams->marks($exam, null), 'mark', ExamMarkResource::class, $request));
+    }
+
+    public function correct(CorrectMarkRequest $request, ExamMark $mark): JsonResponse
+    {
+        $corrected = $this->exams->correct($mark, $request->user(), $request->validated('score'), (bool) $request->validated('is_absent'), $request->validated('reason'));
+
+        return $this->respond(new ExamMarkResource($corrected));
+    }
+
+    public function corrections(ExamMark $mark): JsonResponse
+    {
+        return $this->respondCollection($this->exams->corrections($mark), CorrectionResource::class);
+    }
+}
