@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * Isolated executable validation checks for DatabaseSafetyGuard.
  * Strictly in-memory and read-only. Does NOT execute migrations, seeders, or database writes.

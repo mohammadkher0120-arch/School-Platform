@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * Cross-origin access for a single-page frontend served from another origin than the API.
  *
