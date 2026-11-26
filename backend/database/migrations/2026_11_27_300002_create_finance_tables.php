@@ -167,6 +167,10 @@ return new class extends Migration
                 SELECT CASE WHEN paid >= total THEN 'paid' WHEN paid > 0 THEN 'partially_paid' ELSE 'issued' END
             $$;
 
+            -- The application reads these helpers directly and the guard triggers call them with the caller's rights.
+            -- Deployments that revoke EXECUTE from PUBLIC by default (a separate migrator role) still need them.
+            GRANT EXECUTE ON FUNCTION invoice_net_paid(bigint), invoice_payment_status(numeric, numeric) TO PUBLIC;
+
             CREATE FUNCTION prevent_finance_mutation() RETURNS trigger
             LANGUAGE plpgsql AS $$
             BEGIN
