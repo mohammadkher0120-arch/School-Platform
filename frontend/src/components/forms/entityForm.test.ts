@@ -40,3 +40,15 @@ describe('validateValues', () => {
     expect(validateValues(FIELDS, values, 'edit')).toEqual({});
   });
 });
+
+describe('institute field kinds', () => {
+  it('validates money, time and password fields', () => {
+    const fields = [
+      { name: 'price', label: 'السعر', kind: 'money' as const },
+      { name: 'at', label: 'الوقت', kind: 'time' as const },
+      { name: 'secret', label: 'كلمة المرور', kind: 'password' as const },
+    ];
+    expect(Object.keys(validateValues(fields, { price: '150.555', at: '25:00', secret: 'short' }, 'create'))).toEqual(['price', 'at', 'secret']);
+    expect(validateValues(fields, { price: '150.5', at: '17:30', secret: 'a-long-password' }, 'create')).toEqual({});
+  });
+});

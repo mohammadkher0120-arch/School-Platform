@@ -1,7 +1,7 @@
 import { cx } from '../../lib/cx';
 import { Checkbox } from '../ui/Checkbox';
 import { FormField } from '../ui/FormField';
-import { Textarea, TextInput } from '../ui/Input';
+import { PasswordInput, Textarea, TextInput } from '../ui/Input';
 import { Select } from '../ui/Select';
 import { visibleFields, type EntityForm, type FieldSpec, type FormMode } from './entityForm';
 import styles from './FormFields.module.css';
@@ -51,15 +51,26 @@ export function FormFields({ fields, form, mode, columns = 2 }: { fields: FieldS
                     />
                   );
                 }
-                const ltr = field.dir === 'ltr' || field.kind === 'date' || field.kind === 'email' || field.kind === 'integer';
+                if (field.kind === 'password') {
+                  return (
+                    <PasswordInput
+                      {...control}
+                      value={String(value ?? '')}
+                      autoComplete="new-password"
+                      maxLength={field.maxLength}
+                      onChange={(event) => form.set(field.name, event.target.value)}
+                    />
+                  );
+                }
+                const ltr = field.dir === 'ltr' || ['date', 'email', 'integer', 'money', 'time'].includes(field.kind ?? 'text');
                 return (
                   <TextInput
                     {...control}
                     type={field.kind === 'email' ? 'email' : 'text'}
-                    inputMode={field.kind === 'integer' ? 'numeric' : field.kind === 'email' ? 'email' : undefined}
+                    inputMode={field.kind === 'integer' ? 'numeric' : field.kind === 'money' ? 'decimal' : field.kind === 'email' ? 'email' : undefined}
                     dir={ltr ? 'ltr' : 'auto'}
                     value={String(value ?? '')}
-                    placeholder={field.placeholder ?? (field.kind === 'date' ? 'YYYY-MM-DD' : undefined)}
+                    placeholder={field.placeholder ?? (field.kind === 'date' ? 'YYYY-MM-DD' : field.kind === 'time' ? 'HH:MM' : field.kind === 'money' ? '0.00' : undefined)}
                     maxLength={field.maxLength}
                     readOnly={readOnly}
                     onChange={(event) => form.set(field.name, event.target.value)}

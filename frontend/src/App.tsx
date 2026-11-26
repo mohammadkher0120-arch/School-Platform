@@ -10,6 +10,11 @@ import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
 import { OverviewPage } from './features/overview/OverviewPage';
 import { NotificationsPage } from './features/notifications/NotificationsPage';
+import { GroupsPage } from './features/groups/GroupsPage';
+import { StudentProfilePage } from './features/people/StudentProfilePage';
+import { StudentsPage } from './features/people/StudentsPage';
+import { TeacherProfilePage } from './features/people/TeacherProfilePage';
+import { TeachersPage } from './features/people/TeachersPage';
 import { Forbidden, NotFoundPage, PendingModulePage } from './features/system/SystemPages';
 
 // Development-only component gallery; never part of a production build or the navigation.
@@ -80,12 +85,12 @@ export function App() {
               >
                 <Route index element={<OverviewPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
-                <Route path="groups" element={guarded(['groups.view'], <PendingModulePage title="الدورات والمجموعات" />)} />
+                <Route path="groups" element={guarded(['groups.view'], <GroupsPage />)} />
                 <Route path="groups/:groupId" element={guarded(['groups.view'], <PendingModulePage title="صفحة المجموعة" />)} />
-                <Route path="students" element={guarded(['students.view'], <PendingModulePage title="الطلاب" />)} />
-                <Route path="students/:studentId" element={guarded(['students.view', 'finance.view_own'], <PendingModulePage title="ملف الطالب" />)} />
-                <Route path="teachers" element={guarded(['teachers.manage'], <PendingModulePage title="الأساتذة" />)} />
-                <Route path="teachers/:teacherId" element={guarded(['teachers.manage'], <PendingModulePage title="ملف الأستاذ" />)} />
+                <Route path="students" element={guarded(['students.view'], <StudentsPage />)} />
+                <Route path="students/:studentId" element={guarded(['students.view', 'finance.view_own'], <StudentProfilePage />)} />
+                <Route path="teachers" element={guarded(['teachers.manage'], <TeachersPage />)} />
+                <Route path="teachers/:teacherId" element={guarded(['teachers.manage'], <TeacherProfilePage />)} />
                 <Route path="homework" element={guarded(['homework.manage', 'homework.submit'], <PendingModulePage title="الوظائف" />)} />
                 <Route path="messages" element={guarded(['chat.use'], <PendingModulePage title="الرسائل" />)} />
                 <Route path="finance" element={guarded(['finance.manage'], <PendingModulePage title="المالية" />)} />

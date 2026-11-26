@@ -27,3 +27,19 @@ export async function putData<T>(path: string, body: unknown): Promise<T> {
 export async function uploadData<T>(path: string, form: FormData, method: 'POST' | 'PUT' = 'POST'): Promise<T> {
   return (await api.upload<Envelope<T>>(path, form, method)).data;
 }
+
+/**
+ * Every page of a keyset list, for option lists (courses and teachers in a form). Stops after `maxPages` so a
+ * runaway list can never hang the form; callers show what was loaded.
+ */
+export async function getAllPages<T>(fetchPage: (afterId: string | null, signal?: AbortSignal) => Promise<Page<T>>, signal?: AbortSignal, maxPages = 20): Promise<T[]> {
+  const items: T[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < maxPages; page += 1) {
+    const result: Page<T> = await fetchPage(cursor, signal);
+    items.push(...result.data);
+    cursor = result.meta.next_after_id;
+    if (cursor === null) break;
+  }
+  return items;
+}

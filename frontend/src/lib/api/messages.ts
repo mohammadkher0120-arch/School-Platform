@@ -158,3 +158,14 @@ export function nestedFieldErrors(error: unknown, prefix: string): Record<string
   }
   return result;
 }
+
+/**
+ * Renames the keys of a 422 so nested API fields map onto flat form fields, e.g. `account.email` → `account_email`.
+ * Any other error is returned unchanged.
+ */
+export function withFieldAliases(error: unknown, aliases: Readonly<Record<string, string>>): unknown {
+  if (!(error instanceof ApiError) || error.status !== 422) return error;
+  const renamed: Record<string, string[]> = {};
+  for (const [key, messages] of Object.entries(error.fieldErrors)) renamed[aliases[key] ?? key] = messages;
+  return new ApiError(error.status, error.serverMessage, renamed, error.retryAfter, error.errorCode);
+}

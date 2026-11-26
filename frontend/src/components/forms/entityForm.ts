@@ -8,7 +8,7 @@ import { conflictMessage, describeError, fieldErrorsFrom, MESSAGES } from '../..
  * and maps 409/422 answers back to Arabic banner and field messages.
  */
 
-export type FieldKind = 'text' | 'email' | 'date' | 'select' | 'boolean' | 'textarea' | 'integer';
+export type FieldKind = 'text' | 'email' | 'date' | 'select' | 'boolean' | 'textarea' | 'integer' | 'password' | 'money' | 'time';
 
 export interface FieldOption {
   value: string;
@@ -41,6 +41,10 @@ export type FormMode = 'create' | 'edit';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INTEGER = /^\d+$/;
+/** Money as the API accepts it: up to 12 integer digits and 2 decimals, sent as a string. */
+const MONEY = /^(?:0|[1-9]\d{0,11})(?:\.\d{1,2})?$/;
+const TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const PASSWORD_MIN = 12;
 
 export function visibleFields(fields: FieldSpec[], mode: FormMode): FieldSpec[] {
   return fields.filter((field) => !(mode === 'edit' && field.createOnly) && !(mode === 'create' && field.editOnly));
@@ -80,6 +84,9 @@ export function validateValues(fields: FieldSpec[], values: FormValues, mode: Fo
     if (field.kind === 'date' && !DATE.test(text)) errors[field.name] = 'أدخل تاريخاً صحيحاً بصيغة YYYY-MM-DD.';
     else if (field.kind === 'email' && !EMAIL.test(text)) errors[field.name] = MESSAGES.invalidEmail;
     else if (field.kind === 'integer' && !INTEGER.test(text)) errors[field.name] = 'أدخل رقماً صحيحاً.';
+    else if (field.kind === 'money' && !MONEY.test(text)) errors[field.name] = 'أدخل مبلغاً صحيحاً بمنزلتين عشريتين على الأكثر، مثل 150 أو 150.50.';
+    else if (field.kind === 'time' && !TIME.test(text)) errors[field.name] = 'أدخل وقتاً صحيحاً بصيغة HH:MM.';
+    else if (field.kind === 'password' && text.length < PASSWORD_MIN) errors[field.name] = MESSAGES.passwordMin;
     else if (field.maxLength && text.length > field.maxLength) errors[field.name] = 'القيمة أطول من المسموح.';
   }
   return errors;
