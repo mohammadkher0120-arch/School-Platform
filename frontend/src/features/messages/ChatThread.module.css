@@ -1,0 +1,36 @@
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  block-size: min(70vh, 640px);
+  min-block-size: 360px;
+}
+
+.scroller {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-3);
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-panel);
+  background: var(--color-recessed);
+}
+
+.older {
+  display: flex;
+  justify-content: center;
+  margin-block-end: var(--space-3);
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.readOnly {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--color-recessed);
+  color: var(--color-text-secondary);
+  font: var(--text-body);
+}

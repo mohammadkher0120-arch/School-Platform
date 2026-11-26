@@ -130,3 +130,33 @@ export function initialOf(name: string | null | undefined): string {
 export function ltr(value: string | number): string {
   return `⁦${value}⁩`;
 }
+
+/** `2026-12-01T18:00` from a `datetime-local` input → ISO 8601 with offset, as the API requires. Null when empty or invalid. */
+export function localInputToIso(value: string): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+/** An API timestamp → the `YYYY-MM-DDTHH:mm` value of a `datetime-local` input in the browser's zone. */
+export function isoToLocalInput(value: string | null | undefined): string {
+  const date = parseInstant(value);
+  if (!date) return '';
+  const pad = (number: number) => String(number).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** `YYYY-MM-DD HH:mm` for an instant. */
+export function formatDateTime(value: string | null | undefined): string {
+  const date = formatDate(value);
+  const time = formatTime(value);
+  return date && time ? `${date} ${time}` : date;
+}
+
+/** File size in Arabic-friendly units with Western digits: «2.4 MB». */
+export function formatFileSize(bytes: number | null | undefined): string {
+  if (bytes === null || bytes === undefined) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}

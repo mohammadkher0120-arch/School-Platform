@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * One run of a course: a teacher, a capacity, dates and a weekly meeting time.
@@ -70,6 +71,12 @@ class Group extends Model
     public function activeEnrollments(): HasMany
     {
         return $this->enrollments()->where('status', EnrollmentStatus::Active->value);
+    }
+
+    /** The group's chat room, created with the group. */
+    public function conversation(): HasOne
+    {
+        return $this->hasOne(Conversation::class);
     }
 
     public function materials(): HasMany

@@ -38,6 +38,8 @@ final class GroupResource extends JsonResource
             'end_time' => substr($this->end_time, 0, 5),
             'room_name' => $this->room_name,
             'status' => $this->status->value,
+            // Present on the group detail: the room every member (and a moderator) opens from the group page.
+            'conversation_id' => $this->whenLoaded('conversation', fn (): ?int => $this->conversation?->id),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

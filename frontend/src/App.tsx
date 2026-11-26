@@ -11,6 +11,7 @@ import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
 import { OverviewPage } from './features/overview/OverviewPage';
 import { NotificationsPage } from './features/notifications/NotificationsPage';
 import { GroupsPage } from './features/groups/GroupsPage';
+import { GroupHubPage } from './features/groups/hub/GroupHubPage';
 import { StudentProfilePage } from './features/people/StudentProfilePage';
 import { StudentsPage } from './features/people/StudentsPage';
 import { TeacherProfilePage } from './features/people/TeacherProfilePage';
@@ -86,7 +87,7 @@ export function App() {
                 <Route index element={<OverviewPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="groups" element={guarded(['groups.view'], <GroupsPage />)} />
-                <Route path="groups/:groupId" element={guarded(['groups.view'], <PendingModulePage title="صفحة المجموعة" />)} />
+                <Route path="groups/:groupId" element={guarded(['groups.view'], <GroupHubPage />)} />
                 <Route path="students" element={guarded(['students.view'], <StudentsPage />)} />
                 <Route path="students/:studentId" element={guarded(['students.view', 'finance.view_own'], <StudentProfilePage />)} />
                 <Route path="teachers" element={guarded(['teachers.manage'], <TeachersPage />)} />

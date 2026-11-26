@@ -148,6 +148,8 @@ export interface Group {
   end_time: string;
   room_name: string | null;
   status: GroupStatus;
+  /** On the group detail only: the group's chat room. */
+  conversation_id?: Id | null;
   created_at: Timestamp | null;
   updated_at: Timestamp | null;
 }

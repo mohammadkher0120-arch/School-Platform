@@ -37,7 +37,7 @@ final class GroupController extends Controller
 
     public function show(Group $group): JsonResponse
     {
-        return $this->respond(new GroupResource($group->load(GroupService::RELATIONS)->loadCount('activeEnrollments')));
+        return $this->respond(new GroupResource($group->load([...GroupService::RELATIONS, 'conversation:id,group_id'])->loadCount('activeEnrollments')));
     }
 
     public function update(UpdateGroupRequest $request, Group $group): JsonResponse

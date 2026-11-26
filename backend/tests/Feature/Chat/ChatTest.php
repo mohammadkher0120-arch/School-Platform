@@ -29,6 +29,7 @@ final class ChatTest extends TestCase
         ])->assertCreated()->json('data.id');
         $room = Conversation::query()->where('group_id', $groupId)->firstOrFail();
         $this->assertSame([$teacherUser->id], $room->participants()->pluck('user_id')->all());
+        $this->getJson("/api/groups/{$groupId}")->assertOk()->assertJsonPath('data.conversation_id', $room->id);
 
         $enrollment = $this->postJson("/api/groups/{$groupId}/enrollments", ['student_id' => $student->id])->assertCreated()->json('data.id');
         $this->assertTrue($room->participants()->where('user_id', $studentUser->id)->exists());

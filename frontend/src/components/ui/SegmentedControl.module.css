@@ -1,0 +1,72 @@
+.group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-control);
+  background: var(--color-recessed);
+}
+
+.segment {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--touch-target) - var(--space-2));
+  padding-inline: var(--space-3);
+  border: var(--hairline) solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: var(--text-label);
+  cursor: pointer;
+}
+
+.compact .segment {
+  padding-inline: var(--space-2);
+}
+
+.segment:hover:not(:disabled) {
+  background: var(--color-ghost-hover-bg);
+  color: var(--color-text);
+}
+
+.segment:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.checked,
+.checked:hover:not(:disabled) {
+  background: var(--color-row-selected-bg);
+  color: var(--color-row-selected-text);
+  border-color: var(--color-row-selected-text);
+}
+
+.segment:disabled {
+  color: var(--color-disabled-fg);
+  cursor: not-allowed;
+}
+
+.dot {
+  inline-size: var(--status-dot-size);
+  block-size: var(--status-dot-size);
+  border-radius: 50%;
+  flex: none;
+}
+
+.dot_success {
+  background: var(--color-success-marker);
+}
+
+.dot_warning {
+  background: var(--color-warning-marker);
+}
+
+.dot_error {
+  background: var(--color-error-marker);
+}
+
+.dot_neutral {
+  background: var(--color-text-secondary);
+}

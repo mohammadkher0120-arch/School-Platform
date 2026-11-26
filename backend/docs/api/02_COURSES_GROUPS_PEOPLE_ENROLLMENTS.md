@@ -57,7 +57,8 @@ completed enrollment. Keyset list, latest start date first. Filters: `course_id`
 409 `course_inactive`, `teacher_inactive`.
 
 ### `GET /api/groups/{group}`
-`groups.view` and member of the group (404 otherwise). Includes `active_enrollments_count`.
+`groups.view` and member of the group (404 otherwise). Includes `active_enrollments_count` and `conversation_id`, the
+group's chat room (file 05), which members and the administrator open from the group page.
 
 ### `PATCH /api/groups/{group}`
 `groups.manage`. Any create field. A date or time sent alone is checked against the stored other end (422).
