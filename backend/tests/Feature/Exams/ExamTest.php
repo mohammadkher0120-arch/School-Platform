@@ -31,10 +31,13 @@ final class ExamTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('marks.0.score');
         $this->postJson("/api/exams/{$exam}/marks", ['marks' => [['student_id' => $alice->id, 'score' => 10, 'is_absent' => true]]])
             ->assertUnprocessable()->assertJsonValidationErrors('marks.0.score');
-        $this->postJson("/api/exams/{$exam}/marks", ['marks' => [
+        $roster = $this->postJson("/api/exams/{$exam}/marks", ['marks' => [
             ['student_id' => $alice->id, 'score' => 42.5],
             ['student_id' => $bob->id, 'is_absent' => true],
-        ]])->assertOk()->assertJsonPath('data.0.mark.score', '42.50');
+        ]])->assertOk()->json('data');
+        $byStudent = array_column(array_map(static fn (array $row): array => ['id' => $row['student']['id'], 'mark' => $row['mark']], $roster), 'mark', 'id');
+        $this->assertSame('42.50', $byStudent[$alice->id]['score']);
+        $this->assertTrue($byStudent[$bob->id]['is_absent']);
 
         $this->postJson("/api/exams/{$exam}/marks", ['marks' => [['student_id' => $alice->id, 'score' => '42.50']]])->assertOk();
         $this->postJson("/api/exams/{$exam}/marks", ['marks' => [['student_id' => $alice->id, 'score' => 40]]])

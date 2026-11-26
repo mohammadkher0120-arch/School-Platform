@@ -14,6 +14,7 @@ use App\Exceptions\StudentNotActiveException;
 use App\Models\Enrollment;
 use App\Models\Group;
 use App\Models\Student;
+use App\Services\Chat\ChatService;
 use App\Support\Keyset;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -25,6 +26,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class EnrollmentService
 {
+    public function __construct(private readonly ChatService $chat) {}
+
     /**
      * @param  array{after_id: int|null, status: string|null}  $filters
      * @return Collection<int, Enrollment>
@@ -63,13 +66,19 @@ final class EnrollmentService
                 throw new GroupFullException($context);
             }
 
-            return Enrollment::query()->create([
+            $enrollment = Enrollment::query()->create([
                 'student_id' => $student->id,
                 'group_id' => $locked->id,
                 'agreed_price' => $attributes['agreed_price'] ?? $locked->course->default_price,
                 'enrolled_at' => $attributes['enrolled_at'] ?? CarbonImmutable::today()->toDateString(),
                 'notes' => $attributes['notes'] ?? null,
             ]);
+            $conversation = $this->chat->groupConversation($locked->id);
+            if ($conversation !== null && $student->user_id !== null) {
+                $this->chat->join($conversation, $student->user_id);
+            }
+
+            return $enrollment;
         });
     }
 
@@ -92,6 +101,7 @@ final class EnrollmentService
                 if ($target === EnrollmentStatus::Withdrawn) {
                     $withdrawnAt = CarbonImmutable::parse($attributes['withdrawn_at'] ?? CarbonImmutable::today());
                     $locked->withdrawn_at = $withdrawnAt->lessThan($locked->enrolled_at) ? $locked->enrolled_at : $withdrawnAt;
+                    $this->leaveGroupRoom($locked);
                 }
             }
             if (array_key_exists('notes', $attributes)) {
@@ -101,5 +111,17 @@ final class EnrollmentService
 
             return $locked;
         });
+    }
+
+    /**
+     * A withdrawn student leaves the group room. A student who completed the group keeps reading it.
+     */
+    private function leaveGroupRoom(Enrollment $enrollment): void
+    {
+        $userId = Student::withTrashed()->whereKey($enrollment->student_id)->value('user_id');
+        $conversation = $this->chat->groupConversation($enrollment->group_id);
+        if ($userId !== null && $conversation !== null) {
+            $this->chat->leave($conversation, (int) $userId);
+        }
     }
 }

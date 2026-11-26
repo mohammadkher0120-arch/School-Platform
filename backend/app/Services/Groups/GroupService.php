@@ -11,6 +11,7 @@ use App\Models\Group;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Services\Access\AccessScope;
+use App\Services\Chat\ChatService;
 use App\Support\Keyset;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -21,7 +22,10 @@ final class GroupService
     /** The relations every group response includes. */
     public const RELATIONS = ['course', 'teacher'];
 
-    public function __construct(private readonly AccessScope $scope) {}
+    public function __construct(
+        private readonly AccessScope $scope,
+        private readonly ChatService $chat,
+    ) {}
 
     /**
      * One keyset page of the groups the account may open, newest start date first.
@@ -50,7 +54,11 @@ final class GroupService
             $this->assertCourseOpen((int) $attributes['course_id']);
             $this->assertTeacherActive((int) $attributes['teacher_id']);
 
-            return Group::query()->create($attributes);
+            $group = Group::query()->create($attributes);
+            // Every group has its chat room from the start, with its teacher in it.
+            $this->chat->openGroupConversation($group);
+
+            return $group;
         });
     }
 
@@ -79,7 +87,11 @@ final class GroupService
                 }
             }
 
+            $previousTeacherId = $locked->teacher_id;
             $locked->fill($attributes)->save();
+            if ($locked->teacher_id !== $previousTeacherId) {
+                $this->chat->replaceGroupTeacher($locked, $previousTeacherId);
+            }
 
             return $locked;
         });

@@ -11,12 +11,18 @@ use App\Enums\Weekday;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Group;
+use App\Models\HomeworkAssignment;
+use App\Models\HomeworkSubmission;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Services\Access\AccessScope;
+use App\Services\Finance\Money;
+use App\Services\Finance\StudentAccountService;
+use App\Services\Notifications\NotificationService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The figures on the landing screen, tailored to who is asking: the administrator sees the institute, a teacher sees
@@ -24,7 +30,11 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class DashboardService
 {
-    public function __construct(private readonly AccessScope $scope) {}
+    public function __construct(
+        private readonly AccessScope $scope,
+        private readonly NotificationService $notifications,
+        private readonly StudentAccountService $accounts,
+    ) {}
 
     /**
      * @return array{perspective: string, metrics: array<string, mixed>}
@@ -33,12 +43,15 @@ final class DashboardService
     {
         $today = CarbonImmutable::today();
 
-        return match (true) {
+        $view = match (true) {
             $this->scope->managesAllGroups($user) => ['perspective' => 'institute_admin', 'metrics' => $this->institute($today)],
             $this->scope->teacherId($user) !== null => ['perspective' => 'teacher', 'metrics' => $this->teacher((int) $this->scope->teacherId($user), $today)],
             $this->scope->studentId($user) !== null => ['perspective' => 'student', 'metrics' => $this->student((int) $this->scope->studentId($user), $today)],
             default => ['perspective' => 'none', 'metrics' => []],
         };
+        $view['metrics']['unread_notifications'] = $this->notifications->unreadCount($user);
+
+        return $view;
     }
 
     /**
@@ -53,6 +66,28 @@ final class DashboardService
             'running_groups' => Group::query()->whereIn('status', [GroupStatus::Planned->value, GroupStatus::Active->value])->count(),
             'active_enrollments' => Enrollment::query()->where('status', EnrollmentStatus::Active->value)->count(),
             'groups_meeting_today' => $this->meetingOn(Group::query(), $today)->count(),
+            'finance' => $this->finance($today),
+        ];
+    }
+
+    /**
+     * @return array{invoiced: string, collected: string, outstanding: string, overdue_invoices: int}
+     */
+    private function finance(CarbonImmutable $today): array
+    {
+        $totals = DB::selectOne(<<<'SQL'
+            SELECT
+                COALESCE((SELECT sum(total_amount) FROM invoices WHERE status <> 'void'), 0) AS invoiced,
+                COALESCE((SELECT sum(amount) FROM payments), 0) - COALESCE((SELECT sum(amount) FROM refunds), 0) AS collected,
+                COALESCE((SELECT sum(total_amount - invoice_net_paid(id)) FROM invoices WHERE status IN ('issued', 'partially_paid')), 0) AS outstanding,
+                (SELECT count(*) FROM invoices WHERE status IN ('issued', 'partially_paid') AND due_date < :today) AS overdue
+            SQL, ['today' => $today->toDateString()]);
+
+        return [
+            'invoiced' => Money::format(Money::of($totals->invoiced)),
+            'collected' => Money::format(Money::of($totals->collected)),
+            'outstanding' => Money::format(Money::of($totals->outstanding)),
+            'overdue_invoices' => (int) $totals->overdue,
         ];
     }
 
@@ -68,6 +103,8 @@ final class DashboardService
             'active_students' => Enrollment::query()->where('status', EnrollmentStatus::Active->value)
                 ->whereIn('group_id', (clone $groups)->select('id'))->distinct()->count('student_id'),
             'groups_meeting_today' => $this->summaries($this->meetingOn(clone $groups, $today)),
+            'submissions_to_grade' => HomeworkSubmission::query()->whereNull('graded_at')
+                ->whereHas('assignment', fn (Builder $q) => $q->whereIn('group_id', (clone $groups)->select('id')))->count(),
         ];
     }
 
@@ -82,6 +119,12 @@ final class DashboardService
         return [
             'active_groups' => (clone $groups)->count(),
             'groups_meeting_today' => $this->summaries($this->meetingOn(clone $groups, $today)),
+            'homework_due' => HomeworkAssignment::query()
+                ->whereIn('group_id', (clone $groups)->select('id'))
+                ->where('due_at', '>=', CarbonImmutable::now())
+                ->whereDoesntHave('submissions', fn (Builder $q) => $q->where('student_id', $studentId))
+                ->count(),
+            'balance' => $this->accounts->summary(Student::query()->findOrFail($studentId))['balance'],
         ];
     }
 

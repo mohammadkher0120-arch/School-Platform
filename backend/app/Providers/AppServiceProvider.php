@@ -34,6 +34,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('password-reset', fn (Request $request): Limit => Limit::perMinute(5)->by($request->path().'|'.$request->ip()));
         RateLimiter::for('password-change', fn (Request $request): Limit => Limit::perMinute(6)->by((string) $request->user('web')?->getAuthIdentifier()));
 
+        // Chat messages are limited per account so one client cannot flood a room.
+        RateLimiter::for('chat', fn (Request $request): Limit => Limit::perMinute((int) config('institute.chat.messages_per_minute'))
+            ->by('chat|'.$request->user('web')?->getAuthIdentifier()));
+
         // The reset link targets the front end, which later posts the token to /api/auth/reset-password.
         ResetPassword::createUrlUsing(fn (User $user, string $token): string => rtrim((string) config('app.url'), '/')
             .'/reset-password?token='.$token.'&email='.urlencode($user->getEmailForPasswordReset()));

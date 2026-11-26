@@ -49,4 +49,17 @@ final class StudentPolicy
     {
         return $this->create($user);
     }
+
+    /** The ledger of a student: the finance manager, or the student themselves. */
+    public function viewStatement(User $user, Student $student): Response
+    {
+        if ($user->hasPermission('finance.manage')) {
+            return Response::allow();
+        }
+        if (! $user->hasPermission('finance.view_own')) {
+            return Response::deny();
+        }
+
+        return $this->scope->studentId($user) === $student->id ? Response::allow() : Response::denyAsNotFound();
+    }
 }

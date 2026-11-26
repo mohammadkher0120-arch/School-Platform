@@ -15,6 +15,7 @@ use App\Models\Group;
 use App\Models\User;
 use App\Services\Groups\GroupRoster;
 use App\Services\Groups\RosterEntry;
+use App\Services\Notifications\Notifier;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -23,7 +24,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class ExamService
 {
-    public function __construct(private readonly GroupRoster $roster) {}
+    public function __construct(
+        private readonly GroupRoster $roster,
+        private readonly Notifier $notifier,
+    ) {}
 
     /**
      * @return Collection<int, Exam>
@@ -98,7 +102,7 @@ final class ExamService
      */
     public function recordMarks(Exam $exam, array $entries): array
     {
-        return DB::transaction(function () use ($exam, $entries): array {
+        $marked = DB::transaction(function () use ($exam, $entries): array {
             $locked = Exam::query()->with('group')->lockForUpdate()->findOrFail($exam->id);
             $enrolled = $locked->group->activeEnrollments()->pluck('student_id')->map(static fn ($id): int => (int) $id)->all();
             $existing = $locked->marks()->get()->keyBy('student_id');
@@ -138,6 +142,9 @@ final class ExamService
 
             return $marked;
         });
+        $this->notifier->examGraded($exam, $marked);
+
+        return $marked;
     }
 
     public function correct(ExamMark $mark, User $corrector, string|int|float|null $score, bool $absent, string $reason): ExamMark

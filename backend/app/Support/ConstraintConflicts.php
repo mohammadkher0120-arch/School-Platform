@@ -28,6 +28,16 @@ final class ConstraintConflicts
         'uq_exam_marks_exam_student' => ['concurrent_update', 'A mark for this student was saved by another request. Reload and try again.'],
         'Attendance corrections are append-only.' => ['correction_immutable', 'Attendance corrections cannot be changed or removed.'],
         'Mark corrections are append-only.' => ['correction_immutable', 'Mark corrections cannot be changed or removed.'],
+        'uq_invoices_enrollment_open' => ['enrollment_already_invoiced', 'The enrollment already has an invoice. Void it before billing again.'],
+        'The enrollment belongs to another student.' => ['invoice_enrollment_mismatch', 'The enrollment belongs to another student.'],
+        'The payment cannot be applied to this invoice.' => ['allocation_target_invalid', 'The payment can only be applied to an open invoice of the same student.'],
+        'The allocation exceeds the unallocated amount of the payment.' => ['payment_over_allocation', 'The allocations exceed the unallocated amount of the payment.'],
+        'The allocation exceeds the amount due on the invoice.' => ['invoice_over_allocation', 'The allocation exceeds the amount due on the invoice.'],
+        'The refund exceeds the unallocated amount of the payment.' => ['refund_exceeds_available', 'The refund exceeds the unallocated amount of the payment.'],
+        'The refund exceeds the amount applied to the invoice.' => ['refund_exceeds_available', 'The refund exceeds the amount applied to the invoice.'],
+        'An invoice with payments applied cannot be voided.' => ['invoice_not_voidable', 'An invoice with payments applied cannot be voided. Refund the payments first.'],
+        'The invoice lines must add up to the invoice total.' => ['invoice_lines_mismatch', 'The invoice lines must add up to the invoice total.'],
+        'Financial records cannot be changed or removed.' => ['finance_record_immutable', 'Financial records cannot be changed or removed.'],
     ];
 
     /** SQLSTATE values meaning another transaction holds a conflicting lock or the statement was rolled back. */

@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums;
+
+enum NotificationType: string
+{
+    case MaterialPublished = 'material_published';
+    case HomeworkAssigned = 'homework_assigned';
+    case HomeworkGraded = 'homework_graded';
+    case AttendanceAbsent = 'attendance_absent';
+    case ExamGraded = 'exam_graded';
+    case InvoiceIssued = 'invoice_issued';
+}

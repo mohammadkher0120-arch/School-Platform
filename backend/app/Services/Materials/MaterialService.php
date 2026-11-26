@@ -11,6 +11,7 @@ use App\Models\GroupMaterial;
 use App\Models\User;
 use App\Services\Files\PrivateFileStore;
 use App\Services\Files\StoredFile;
+use App\Services\Notifications\Notifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -20,7 +21,10 @@ use Throwable;
 
 final class MaterialService
 {
-    public function __construct(private readonly PrivateFileStore $files) {}
+    public function __construct(
+        private readonly PrivateFileStore $files,
+        private readonly Notifier $notifier,
+    ) {}
 
     /**
      * The group's materials in teaching order. Scheduled ones are listed only for the people who run the group.
@@ -47,7 +51,7 @@ final class MaterialService
             : null;
 
         try {
-            return DB::transaction(function () use ($group, $uploader, $attributes, $type, $stored): GroupMaterial {
+            $material = DB::transaction(function () use ($group, $uploader, $attributes, $type, $stored): GroupMaterial {
                 $material = new GroupMaterial([
                     'title' => $attributes['title'],
                     'description' => $attributes['description'] ?? null,
@@ -67,6 +71,12 @@ final class MaterialService
 
             throw $exception;
         }
+        // Scheduled materials are not announced: students only learn about what they can already open.
+        if ($material->isPublished()) {
+            $this->notifier->materialPublished($material);
+        }
+
+        return $material;
     }
 
     /**

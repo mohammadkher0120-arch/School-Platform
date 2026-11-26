@@ -16,6 +16,7 @@ use App\Models\GroupSession;
 use App\Models\User;
 use App\Services\Groups\GroupRoster;
 use App\Services\Groups\RosterEntry;
+use App\Services\Notifications\Notifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class AttendanceService
 {
-    public function __construct(private readonly GroupRoster $roster) {}
+    public function __construct(
+        private readonly GroupRoster $roster,
+        private readonly Notifier $notifier,
+    ) {}
 
     /**
      * @return Collection<int, GroupSession>
@@ -82,7 +86,7 @@ final class AttendanceService
      */
     public function record(GroupSession $session, array $entries): array
     {
-        return DB::transaction(function () use ($session, $entries): array {
+        $absent = DB::transaction(function () use ($session, $entries): array {
             $locked = GroupSession::query()->with('group')->lockForUpdate()->findOrFail($session->id);
             $enrolled = $locked->group->activeEnrollments()->pluck('student_id')->map(static fn ($id): int => (int) $id)->all();
             $existing = $locked->records()->get()->keyBy('student_id');
@@ -121,6 +125,9 @@ final class AttendanceService
 
             return $absent;
         });
+        $this->notifier->markedAbsent($session, $absent);
+
+        return $absent;
     }
 
     public function correct(AttendanceRecord $record, User $corrector, AttendanceStatus $status, string $reason): AttendanceRecord

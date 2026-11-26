@@ -17,6 +17,7 @@ use App\Services\Access\AccessScope;
 use App\Services\Files\PrivateFileStore;
 use App\Services\Groups\GroupRoster;
 use App\Services\Groups\RosterEntry;
+use App\Services\Notifications\Notifier;
 use App\Support\Keyset;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,6 +33,7 @@ final class HomeworkService
         private readonly PrivateFileStore $files,
         private readonly GroupRoster $roster,
         private readonly AccessScope $scope,
+        private readonly Notifier $notifier,
     ) {}
 
     /**
@@ -57,7 +59,7 @@ final class HomeworkService
         $stored = $attachment === null ? null : $this->files->store($attachment, $this->directory($group->id));
 
         try {
-            return DB::transaction(function () use ($group, $author, $attributes, $stored): HomeworkAssignment {
+            $assignment = DB::transaction(function () use ($group, $author, $attributes, $stored): HomeworkAssignment {
                 $assignment = new HomeworkAssignment($attributes);
                 $assignment->group_id = $group->id;
                 $assignment->created_by = $author->id;
@@ -71,6 +73,9 @@ final class HomeworkService
 
             throw $exception;
         }
+        $this->notifier->homeworkAssigned($assignment);
+
+        return $assignment;
     }
 
     /**
@@ -171,7 +176,7 @@ final class HomeworkService
 
     public function grade(HomeworkSubmission $submission, User $grader, string|int|float|null $score, ?string $feedback): HomeworkSubmission
     {
-        return DB::transaction(function () use ($submission, $grader, $score, $feedback): HomeworkSubmission {
+        $graded = DB::transaction(function () use ($submission, $grader, $score, $feedback): HomeworkSubmission {
             $locked = HomeworkSubmission::query()->lockForUpdate()->findOrFail($submission->id);
             $locked->score = $score === null ? null : (string) $score;
             $locked->feedback = $feedback;
@@ -181,6 +186,9 @@ final class HomeworkService
 
             return $locked;
         });
+        $this->notifier->homeworkGraded($graded);
+
+        return $graded;
     }
 
     /**

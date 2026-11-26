@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthenticationController;
+use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EnrollmentController;
@@ -12,18 +13,25 @@ use App\Http\Controllers\GroupController;
 use App\Http\Controllers\HomeworkController;
 use App\Http\Controllers\HomeworkSubmissionController;
 use App\Http\Controllers\InstituteProfileController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\MaterialController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\StudentAccountController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\BoundLockWaits;
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Models\Conversation;
 use App\Models\Course;
 use App\Models\Group;
 use App\Models\HomeworkAssignment;
 use App\Models\InstituteProfile;
+use App\Models\Invoice;
+use App\Models\Payment;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
@@ -40,7 +48,7 @@ use Illuminate\Support\Facades\Route;
 // Path identifiers are positive integers that fit a bigint. Anything else is a 404 before the database is asked.
 Route::patterns(array_fill_keys([
     'course', 'group', 'teacher', 'student', 'enrollment', 'user', 'material', 'assignment', 'submission', 'session',
-    'record', 'exam', 'mark',
+    'record', 'exam', 'mark', 'conversation', 'message', 'invoice', 'payment', 'notification',
 ], '[1-9][0-9]{0,17}'));
 
 Route::prefix('auth')->group(function (): void {
@@ -127,6 +135,31 @@ Route::middleware(['auth:web', EnsureUserIsActive::class, 'throttle:api', BoundL
     Route::post('exams/{exam}/marks', [ExamController::class, 'recordMarks'])->can('recordMarks', 'exam');
     Route::patch('marks/{mark}', [ExamController::class, 'correct'])->can('update', 'mark');
     Route::get('marks/{mark}/corrections', [ExamController::class, 'corrections'])->can('viewCorrections', 'mark');
+
+    // Chat
+    Route::get('conversations', [ConversationController::class, 'index'])->can('viewAny', Conversation::class);
+    Route::post('conversations/direct', [ConversationController::class, 'openDirect'])->can('createDirect', Conversation::class);
+    Route::get('conversations/{conversation}/messages', [ConversationController::class, 'messages'])->can('view', 'conversation');
+    Route::post('conversations/{conversation}/messages', [ConversationController::class, 'send'])->can('view', 'conversation')->middleware('throttle:chat');
+    Route::post('conversations/{conversation}/read', [ConversationController::class, 'read'])->can('view', 'conversation');
+    Route::delete('messages/{message}', [ConversationController::class, 'destroyMessage'])->can('delete', 'message');
+
+    // Finance
+    Route::get('invoices', [InvoiceController::class, 'index'])->can('viewAny', Invoice::class);
+    Route::post('invoices', [InvoiceController::class, 'store'])->can('create', Invoice::class);
+    Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->can('view', 'invoice');
+    Route::post('invoices/{invoice}/void', [InvoiceController::class, 'void'])->can('void', 'invoice');
+    Route::get('payments', [PaymentController::class, 'index'])->can('viewAny', Payment::class);
+    Route::post('payments', [PaymentController::class, 'store'])->can('create', Payment::class);
+    Route::post('payments/{payment}/allocate', [PaymentController::class, 'allocate'])->can('update', 'payment');
+    Route::post('payments/{payment}/refund', [PaymentController::class, 'refund'])->can('update', 'payment');
+    Route::get('students/{student}/statement', [StudentAccountController::class, 'statement'])->can('viewStatement', 'student');
+    Route::get('me/finance', [StudentAccountController::class, 'mine'])->can('viewOwnAccount', Invoice::class);
+
+    // Notifications
+    Route::get('notifications', [NotificationController::class, 'index']);
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll']);
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->can('update', 'notification');
 
     // Institute settings and administration
     Route::get('settings/profile', [InstituteProfileController::class, 'show']);
