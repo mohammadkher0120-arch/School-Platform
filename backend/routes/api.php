@@ -138,6 +138,7 @@ Route::middleware(['auth:web', EnsureUserIsActive::class, 'throttle:api', BoundL
 
     // Chat
     Route::get('conversations', [ConversationController::class, 'index'])->can('viewAny', Conversation::class);
+    Route::get('conversations/contacts', [ConversationController::class, 'contacts'])->can('createDirect', Conversation::class);
     Route::post('conversations/direct', [ConversationController::class, 'openDirect'])->can('createDirect', Conversation::class);
     Route::get('conversations/{conversation}/messages', [ConversationController::class, 'messages'])->can('view', 'conversation');
     Route::post('conversations/{conversation}/messages', [ConversationController::class, 'send'])->can('view', 'conversation')->middleware('throttle:chat');

@@ -151,6 +151,47 @@ final class ChatService
     }
 
     /**
+     * The people the account may message directly, by name: for a moderator every active chat user; for a teacher the
+     * students of their active groups; for a student the teachers of their active groups; and for everyone the
+     * moderators (the administration). At most 50, filtered by name or email.
+     *
+     * @return Collection<int, User>
+     */
+    public function contacts(User $user, ?string $search): Collection
+    {
+        $query = User::query()
+            ->where('is_active', true)
+            ->whereKeyNot($user->id)
+            ->whereHas('roles.permissions', fn (Builder $q) => $q->where('permissions.name', 'chat.use'))
+            ->with('roles:id,name')
+            ->when($search !== null, fn (Builder $q) => $q->where(fn (Builder $match) => $match
+                ->whereRaw('lower(name) like ?', [Keyset::contains($search)])
+                ->orWhereRaw('lower(email) like ?', [Keyset::contains($search)])));
+
+        if (! $user->hasPermission('chat.moderate')) {
+            $teacherId = $this->scope->teacherId($user);
+            $studentId = $this->scope->studentId($user);
+            $query->where(function (Builder $allowed) use ($teacherId, $studentId): void {
+                $allowed->whereHas('roles.permissions', fn (Builder $q) => $q->where('permissions.name', 'chat.moderate'));
+                if ($teacherId !== null) {
+                    $allowed->orWhereHas('student.enrollments', fn (Builder $q) => $q
+                        ->where('status', EnrollmentStatus::Active->value)
+                        ->whereHas('group', fn (Builder $g) => $g->where('teacher_id', $teacherId)));
+                }
+                if ($studentId !== null) {
+                    $allowed->orWhereHas('teacher', fn (Builder $teachers) => $teachers
+                        ->where('is_active', true)
+                        ->whereHas('groups.enrollments', fn (Builder $q) => $q
+                            ->where('student_id', $studentId)
+                            ->where('status', EnrollmentStatus::Active->value)));
+                }
+            });
+        }
+
+        return $query->orderBy('name')->orderBy('id')->limit(Keyset::PAGE_SIZE)->get();
+    }
+
+    /**
      * Whether two accounts may hold a direct conversation now.
      */
     public function mayTalkDirectly(User $actor, User $target): bool

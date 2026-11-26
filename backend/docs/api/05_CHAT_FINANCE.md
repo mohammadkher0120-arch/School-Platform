@@ -1,6 +1,6 @@
 # 05 — Chat and finance
 
-16 routes. Conventions: [00_OVERVIEW_AND_CONVENTIONS.md](00_OVERVIEW_AND_CONVENTIONS.md).
+17 routes. Conventions: [00_OVERVIEW_AND_CONVENTIONS.md](00_OVERVIEW_AND_CONVENTIONS.md).
 
 ## Chat
 
@@ -34,6 +34,12 @@ Message object (a removed message keeps its place but loses its text):
 ```
 
 `unread_count` counts other people's messages after the caller's read marker.
+
+### `GET /api/conversations/contacts`
+`chat.use`. The people the caller may message directly, ordered by name, at most 50: for a moderator every active
+chat user; for a teacher the students of their active groups; for a student the teachers of their active groups; and
+for everyone the administration. Filter: `search` (name or email). Not paginated: narrow it with `search`.
+Item: `{id, name, email, is_active, roles, created_at}`.
 
 ### `POST /api/conversations/direct`
 `chat.use`. JSON `{"user_id": 12}`. Returns the existing conversation between the two (200) or creates it (201), in

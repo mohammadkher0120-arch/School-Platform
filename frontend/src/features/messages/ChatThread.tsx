@@ -21,8 +21,8 @@ interface ChatThreadProps {
   conversationId: number;
   /** The group's teacher and the administration may remove anyone's message in a group room. */
   canModerate: boolean;
-  /** Called after the read marker moved, so an inbox can refresh its unread counts. */
-  onRead?: () => void;
+  /** Called after the read marker moved or a message was sent, so an inbox can refresh its counts and previews. */
+  onActivity?: () => void;
   /** Disables writing with an explanation (a direct conversation whose pairing no longer holds). */
   readOnlyReason?: string | null;
 }
@@ -30,7 +30,7 @@ interface ChatThreadProps {
 /**
  * One conversation: history paged backwards, new messages polled forwards, sending, read markers and removal.
  */
-export function ChatThread({ conversationId, canModerate, onRead, readOnlyReason = null }: ChatThreadProps) {
+export function ChatThread({ conversationId, canModerate, onActivity, readOnlyReason = null }: ChatThreadProps) {
   const { user } = useAuth();
   const toast = useToast();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -43,14 +43,14 @@ export function ChatThread({ conversationId, canModerate, onRead, readOnlyReason
   const scrollerRef = useRef<HTMLDivElement>(null);
   const lastIdRef = useRef<number | null>(null);
   const stickToBottom = useRef(true);
-  const onReadRef = useRef(onRead);
-  onReadRef.current = onRead;
+  const onActivityRef = useRef(onActivity);
+  onActivityRef.current = onActivity;
 
   const markRead = useCallback(
     (messageId: number) => {
       chatApi
         .markRead(conversationId, messageId)
-        .then(() => onReadRef.current?.())
+        .then(() => onActivityRef.current?.())
         .catch(() => {
           // The marker moves again with the next message; a failure here changes nothing the user sees.
         });
@@ -142,6 +142,7 @@ export function ChatThread({ conversationId, canModerate, onRead, readOnlyReason
       const message = await chatApi.send(conversationId, body);
       stickToBottom.current = true;
       append([message]);
+      onActivityRef.current?.();
       return true;
     } catch (reason) {
       toast.show('error', describeError(reason, 'تعذّر إرسال الرسالة. أعد المحاولة.'));

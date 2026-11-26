@@ -9,6 +9,7 @@ use App\Http\Requests\Chat\OpenDirectConversationRequest;
 use App\Http\Requests\Chat\SendMessageRequest;
 use App\Http\Resources\ConversationResource;
 use App\Http\Resources\MessageResource;
+use App\Http\Resources\UserResource;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\User;
@@ -26,6 +27,17 @@ final class ConversationController extends Controller
     public function index(Request $request): JsonResponse
     {
         return $this->respondCollection($this->chat->inbox($request->user()), ConversationResource::class);
+    }
+
+    /** Whom the caller may message directly, filtered by `search`. */
+    public function contacts(Request $request): JsonResponse
+    {
+        $filters = Keyset::parse($request, ['search' => 'text']);
+        if ($filters['after_id'] !== null) {
+            throw ValidationException::withMessages(['after_id' => 'This list is not paginated; narrow it with search.']);
+        }
+
+        return $this->respondCollection($this->chat->contacts($request->user(), $filters['search']), UserResource::class);
     }
 
     public function openDirect(OpenDirectConversationRequest $request): JsonResponse

@@ -5,7 +5,7 @@ enrolled students; lecture materials, homework, attendance, exams and marks per 
 invoices, payments and an append-only ledger; in-app notifications. Three roles: `institute_admin`, `teacher`,
 `student`.
 
-The API contract for the frontend is in [`docs/api/`](docs/api/00_OVERVIEW_AND_CONVENTIONS.md) (89 routes, checked
+The API contract for the frontend is in [`docs/api/`](docs/api/00_OVERVIEW_AND_CONVENTIONS.md) (90 routes, checked
 against the router by the test suite).
 
 Each institute is its own deployment. Several institutes can share one PostgreSQL server: give each its own database,

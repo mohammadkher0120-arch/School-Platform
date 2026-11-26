@@ -2,7 +2,7 @@
 
 The backend of a private institute management system: courses run as groups, each group has one teacher and enrolled
 students, and everything else (lecture materials, homework, attendance, exams, chat, invoices) hangs off a group.
-One deployment serves one institute. This contract covers all **89** `/api` routes and is checked against the router
+One deployment serves one institute. This contract covers all **90** `/api` routes and is checked against the router
 by `tests/Feature/Docs/ApiDocumentationTest.php`.
 
 | File | Routes |
@@ -11,7 +11,7 @@ by `tests/Feature/Docs/ApiDocumentationTest.php`.
 | [02 Courses, groups, teachers, students, enrollments](02_COURSES_GROUPS_PEOPLE_ENROLLMENTS.md) | 22 |
 | [03 Lecture materials and homework](03_MATERIALS_HOMEWORK.md) | 18 |
 | [04 Sessions, attendance, exams and marks](04_ATTENDANCE_EXAMS.md) | 15 |
-| [05 Chat and finance](05_CHAT_FINANCE.md) | 16 |
+| [05 Chat and finance](05_CHAT_FINANCE.md) | 17 |
 
 ## 1. Authentication (session cookie + CSRF)
 
@@ -221,6 +221,7 @@ Domain conflict codes (all 409 unless noted): `email_taken`, `account_protected`
 | PATCH | /api/marks/{mark} | exams.manage + runs group |
 | GET | /api/marks/{mark}/corrections | owner student, or exams.view + runs group |
 | GET | /api/conversations | chat.use |
+| GET | /api/conversations/contacts | chat.use |
 | POST | /api/conversations/direct | chat.use + pairing rule |
 | GET | /api/conversations/{conversation}/messages | participant, or chat.moderate for group rooms |
 | POST | /api/conversations/{conversation}/messages | participant, or chat.moderate for group rooms |

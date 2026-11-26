@@ -174,6 +174,7 @@ final class RoleBoundaryTest extends TestCase
             'GET api/marks/{mark}/corrections' => $ownStudent,
 
             'GET api/conversations' => $everyone,
+            'GET api/conversations/contacts' => $everyone,
             'POST api/conversations/direct' => $everyone,
             'GET api/conversations/{conversation}/messages' => $member,
             'POST api/conversations/{conversation}/messages' => $member,

@@ -106,6 +106,39 @@ final class ChatTest extends TestCase
         $this->postJson("/api/conversations/{$id}/messages", ['body' => 'Hi'])->assertNotFound();
     }
 
+    public function test_contacts_follow_the_pairing_rules(): void
+    {
+        [$teacherUser, $teacher] = $this->teacherAccount();
+        [$otherTeacherUser] = $this->teacherAccount();
+        [$aliceUser, $alice] = $this->studentAccount();
+        [$bobUser, $bob] = $this->studentAccount();
+        [$outsiderUser] = $this->studentAccount();
+        $admin = $this->admin();
+        $group = $this->groupOf($teacher);
+        $this->enroll($alice, $group);
+        $this->enroll($bob, $group);
+
+        $ids = fn (string $uri): array => array_column($this->getJson($uri)->assertOk()->json('data'), 'id');
+
+        $this->actingAs($aliceUser, 'web');
+        $studentContacts = $ids('/api/conversations/contacts');
+        $this->assertContains($teacherUser->id, $studentContacts);
+        $this->assertContains($admin->id, $studentContacts);
+        $this->assertNotContains($bobUser->id, $studentContacts);
+        $this->assertNotContains($otherTeacherUser->id, $studentContacts);
+
+        $this->actingAs($teacherUser, 'web');
+        $teacherContacts = $ids('/api/conversations/contacts');
+        $this->assertContains($aliceUser->id, $teacherContacts);
+        $this->assertContains($bobUser->id, $teacherContacts);
+        $this->assertNotContains($outsiderUser->id, $teacherContacts);
+        $this->assertNotContains($otherTeacherUser->id, $teacherContacts);
+
+        $this->actingAs($admin, 'web');
+        $this->assertContains($outsiderUser->id, $ids('/api/conversations/contacts?search='.urlencode(strtolower($outsiderUser->name))));
+        $this->getJson('/api/conversations/contacts?after_id=5')->assertUnprocessable();
+    }
+
     public function test_a_direct_conversation_closes_when_the_student_leaves_the_group(): void
     {
         [$teacherUser, $teacher] = $this->teacherAccount();

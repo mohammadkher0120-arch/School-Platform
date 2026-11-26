@@ -1,12 +1,14 @@
 import { api } from './client';
 import { getData, postData } from './endpoints';
-import type { ChatMessage, Conversation, MessagePage } from './types';
+import type { ChatMessage, Conversation, MessagePage, UserAccount } from './types';
 
 export type MessageCursor = { before_id: number } | { after_id: number } | null;
 
 /** docs/api/05 — conversations and messages (polled; no push channel yet). */
 export const chatApi = {
   inbox: (signal?: AbortSignal) => getData<Conversation[]>('/api/conversations', undefined, signal),
+  /** Whom the caller may message directly (the pairing rule of docs/api/05), filtered by name or email. */
+  contacts: (search: string | undefined, signal?: AbortSignal) => getData<UserAccount[]>('/api/conversations/contacts', { search }, signal),
   openDirect: (userId: number) => postData<Conversation>('/api/conversations/direct', { user_id: userId }),
   messages: (conversationId: number, cursor: MessageCursor, signal?: AbortSignal) =>
     api.get<MessagePage>(`/api/conversations/${conversationId}/messages`, cursor ?? undefined, signal),

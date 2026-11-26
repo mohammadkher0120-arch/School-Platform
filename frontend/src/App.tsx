@@ -11,6 +11,8 @@ import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
 import { OverviewPage } from './features/overview/OverviewPage';
 import { NotificationsPage } from './features/notifications/NotificationsPage';
 import { GroupsPage } from './features/groups/GroupsPage';
+import { HomeworkPage } from './features/homework/HomeworkPage';
+import { MessagesPage } from './features/messages/MessagesPage';
 import { GroupHubPage } from './features/groups/hub/GroupHubPage';
 import { StudentProfilePage } from './features/people/StudentProfilePage';
 import { StudentsPage } from './features/people/StudentsPage';
@@ -92,8 +94,9 @@ export function App() {
                 <Route path="students/:studentId" element={guarded(['students.view', 'finance.view_own'], <StudentProfilePage />)} />
                 <Route path="teachers" element={guarded(['teachers.manage'], <TeachersPage />)} />
                 <Route path="teachers/:teacherId" element={guarded(['teachers.manage'], <TeacherProfilePage />)} />
-                <Route path="homework" element={guarded(['homework.manage', 'homework.submit'], <PendingModulePage title="الوظائف" />)} />
-                <Route path="messages" element={guarded(['chat.use'], <PendingModulePage title="الرسائل" />)} />
+                <Route path="homework" element={guarded(['homework.manage', 'homework.submit'], <HomeworkPage />)} />
+                <Route path="messages" element={guarded(['chat.use'], <MessagesPage />)} />
+                <Route path="messages/:conversationId" element={guarded(['chat.use'], <MessagesPage />)} />
                 <Route path="finance" element={guarded(['finance.manage'], <PendingModulePage title="المالية" />)} />
                 <Route path="my-finance" element={guarded(['finance.view_own'], <PendingModulePage title="حسابي المالي" />)} />
                 <Route path="settings" element={guarded(['settings.manage', 'users.manage'], <PendingModulePage title="الإعدادات" />)} />
