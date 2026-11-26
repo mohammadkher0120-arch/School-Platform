@@ -1,7 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './app/auth';
-import { PENDING_MODULES } from './app/navigation';
 import { ShellDataProvider } from './app/shell-data';
 import { ThemeProvider } from './app/theme';
 import { AppShell } from './components/layout/AppShell';
@@ -11,20 +10,7 @@ import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
 import { OverviewPage } from './features/overview/OverviewPage';
 import { NotificationsPage } from './features/notifications/NotificationsPage';
-import { AnnouncementsPage } from './features/announcements/AnnouncementsPage';
-import { StudentsPage } from './features/students/StudentsPage';
-import { StudentProfilePage } from './features/students/StudentProfilePage';
-import { StudentFormPage } from './features/students/StudentFormPage';
-import { AcademicYearsPage } from './features/academic/AcademicYearsPage';
-import { AcademicYearPage } from './features/academic/AcademicYearPage';
-import { TeachersPage } from './features/people/TeachersPage';
-import { TeacherProfilePage } from './features/people/TeacherProfilePage';
-import { DepartmentsPage, PositionsPage, StaffPage } from './features/people/StaffPages';
-import { GuardiansPage } from './features/people/GuardiansPage';
-import { GuardianProfilePage } from './features/people/GuardianProfilePage';
-import { AdmissionsPage } from './features/admissions/AdmissionsPage';
-import { AdmissionPage } from './features/admissions/AdmissionPage';
-import { NotFoundPage, PendingModulePage, Forbidden } from './features/system/SystemPages';
+import { Forbidden, NotFoundPage, PendingModulePage } from './features/system/SystemPages';
 
 // Development-only component gallery; never part of a production build or the navigation.
 const UiKitPage = import.meta.env.DEV ? lazy(() => import('./dev/UiKitPage')) : null;
@@ -52,11 +38,15 @@ function GuestOnly({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-/** Route guard by permission; the backend still answers 403 on its own. */
+/** Route guard by permission; the backend still answers 403 or 404 on its own. */
 function RequirePermission({ anyOf, children }: { anyOf: string[]; children: ReactNode }) {
   const { canAny } = useAuth();
   if (anyOf.length > 0 && !canAny(anyOf)) return <Forbidden />;
   return <>{children}</>;
+}
+
+function guarded(anyOf: string[], element: ReactNode): ReactNode {
+  return <RequirePermission anyOf={anyOf}>{element}</RequirePermission>;
 }
 
 export function App() {
@@ -90,29 +80,17 @@ export function App() {
               >
                 <Route index element={<OverviewPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
-                <Route path="announcements" element={<AnnouncementsPage />} />
-                <Route path="students" element={<RequirePermission anyOf={['academic.students.view']}><StudentsPage /></RequirePermission>} />
-                <Route path="students/new" element={<RequirePermission anyOf={['academic.students.manage']}><StudentFormPage /></RequirePermission>} />
-                <Route path="students/:studentId" element={<RequirePermission anyOf={['academic.students.view']}><StudentProfilePage /></RequirePermission>} />
-                <Route path="students/:studentId/edit" element={<RequirePermission anyOf={['academic.students.manage']}><StudentFormPage /></RequirePermission>} />
-                <Route path="academic-years" element={<RequirePermission anyOf={['academic.years.view']}><AcademicYearsPage /></RequirePermission>} />
-                <Route path="academic-years/:yearId" element={<RequirePermission anyOf={['academic.years.view']}><AcademicYearPage /></RequirePermission>} />
-                <Route path="teachers" element={<RequirePermission anyOf={['academic.teachers.view']}><TeachersPage /></RequirePermission>} />
-                <Route path="teachers/:teacherId" element={<RequirePermission anyOf={['academic.teachers.view']}><TeacherProfilePage /></RequirePermission>} />
-                <Route path="staff" element={<RequirePermission anyOf={['academic.staff.view']}><StaffPage /></RequirePermission>} />
-                <Route path="staff/departments" element={<RequirePermission anyOf={['academic.staff.view']}><DepartmentsPage /></RequirePermission>} />
-                <Route path="staff/positions" element={<RequirePermission anyOf={['academic.staff.view']}><PositionsPage /></RequirePermission>} />
-                <Route path="guardians" element={<RequirePermission anyOf={['academic.guardians.view']}><GuardiansPage /></RequirePermission>} />
-                <Route path="guardians/:guardianId" element={<RequirePermission anyOf={['academic.guardians.view']}><GuardianProfilePage /></RequirePermission>} />
-                <Route path="admissions" element={<RequirePermission anyOf={['academic.admissions.view']}><AdmissionsPage /></RequirePermission>} />
-                <Route path="admissions/:applicationId" element={<RequirePermission anyOf={['academic.admissions.view']}><AdmissionPage /></RequirePermission>} />
-                {PENDING_MODULES.map((module) => (
-                  <Route
-                    key={module.path}
-                    path={module.path.slice(1)}
-                    element={<RequirePermission anyOf={module.anyOf}><PendingModulePage title={module.title} /></RequirePermission>}
-                  />
-                ))}
+                <Route path="groups" element={guarded(['groups.view'], <PendingModulePage title="الدورات والمجموعات" />)} />
+                <Route path="groups/:groupId" element={guarded(['groups.view'], <PendingModulePage title="صفحة المجموعة" />)} />
+                <Route path="students" element={guarded(['students.view'], <PendingModulePage title="الطلاب" />)} />
+                <Route path="students/:studentId" element={guarded(['students.view', 'finance.view_own'], <PendingModulePage title="ملف الطالب" />)} />
+                <Route path="teachers" element={guarded(['teachers.manage'], <PendingModulePage title="الأساتذة" />)} />
+                <Route path="teachers/:teacherId" element={guarded(['teachers.manage'], <PendingModulePage title="ملف الأستاذ" />)} />
+                <Route path="homework" element={guarded(['homework.manage', 'homework.submit'], <PendingModulePage title="الوظائف" />)} />
+                <Route path="messages" element={guarded(['chat.use'], <PendingModulePage title="الرسائل" />)} />
+                <Route path="finance" element={guarded(['finance.manage'], <PendingModulePage title="المالية" />)} />
+                <Route path="my-finance" element={guarded(['finance.view_own'], <PendingModulePage title="حسابي المالي" />)} />
+                <Route path="settings" element={guarded(['settings.manage', 'users.manage'], <PendingModulePage title="الإعدادات" />)} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>

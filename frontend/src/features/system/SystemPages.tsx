@@ -11,7 +11,7 @@ export function PendingModulePage({ title }: { title: string }) {
     <>
       <PageHeader title={title} breadcrumbs={[{ label: title }]} />
       <Panel>
-        <EmptyState icon={Construction} title="لم تُبنَ واجهة هذه الوحدة بعد." description="البيانات موجودة في النظام، وستتوفر شاشاتها في مرحلة لاحقة من تطوير الواجهة." />
+        <EmptyState icon={Construction} title="هذه الشاشة قيد الإنشاء." description="ستتوفر في المرحلة التالية من تطوير الواجهة." />
       </Panel>
     </>
   );
@@ -27,7 +27,7 @@ export function Forbidden() {
           title={MESSAGES.forbidden}
           action={
             <Link to="/" className={styles.link}>
-              العودة إلى نظرة عامة
+              العودة إلى لوحة المتابعة
             </Link>
           }
         />
@@ -44,10 +44,10 @@ export function NotFoundPage() {
         <EmptyState
           icon={FileQuestion}
           title="لم نجد هذه الصفحة."
-          description="تحقق من الرابط أو عد إلى نظرة عامة."
+          description="تحقق من الرابط أو عد إلى لوحة المتابعة."
           action={
             <Link to="/" className={styles.link}>
-              العودة إلى نظرة عامة
+              العودة إلى لوحة المتابعة
             </Link>
           }
         />

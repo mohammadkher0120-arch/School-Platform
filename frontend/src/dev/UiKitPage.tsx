@@ -125,7 +125,7 @@ export default function UiKitPage() {
             <StatusChip tone="warning" label="متأخر" />
             <StatusChip tone="error" label="غائب" />
             <StatusChip tone="neutral" label="معذور" />
-            <Tag>جميع أفراد المدرسة</Tag>
+            <Tag>جميع أفراد المعهد</Tag>
             <span className={styles.row}>
               <CopperDot label="الحالي" /> الفصل الحالي (النقطة النحاسية 8px)
             </span>

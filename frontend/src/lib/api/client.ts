@@ -12,14 +12,23 @@ export class ApiError extends Error {
   readonly fieldErrors: Record<string, string[]>;
   readonly retryAfter: number | null;
   readonly serverMessage: string | null;
+  /** The stable machine-readable code of the error envelope (docs/api/00 §5); null for network failures. */
+  readonly errorCode: string | null;
 
-  constructor(status: number, serverMessage: string | null, fieldErrors: Record<string, string[]> = {}, retryAfter: number | null = null) {
+  constructor(
+    status: number,
+    serverMessage: string | null,
+    fieldErrors: Record<string, string[]> = {},
+    retryAfter: number | null = null,
+    errorCode: string | null = null,
+  ) {
     super(serverMessage ?? `HTTP ${status}`);
     this.name = 'ApiError';
     this.status = status;
     this.serverMessage = serverMessage;
     this.fieldErrors = fieldErrors;
     this.retryAfter = retryAfter;
+    this.errorCode = errorCode;
   }
 
   get isNetwork(): boolean {
@@ -92,17 +101,19 @@ interface RequestOptions {
 
 async function toApiError(response: Response): Promise<ApiError> {
   let message: string | null = null;
+  let code: string | null = null;
   let errors: Record<string, string[]> = {};
   try {
-    const payload = (await response.json()) as { message?: unknown; errors?: unknown };
+    const payload = (await response.json()) as { message?: unknown; error_code?: unknown; errors?: unknown };
     if (typeof payload.message === 'string') message = payload.message;
+    if (typeof payload.error_code === 'string') code = payload.error_code;
     if (payload.errors && typeof payload.errors === 'object') errors = payload.errors as Record<string, string[]>;
   } catch {
     /* non-JSON body */
   }
   const retryHeader = response.headers.get('Retry-After');
   const retryAfter = retryHeader !== null && /^\d+$/.test(retryHeader) ? Number(retryHeader) : null;
-  return new ApiError(response.status, message, errors, retryAfter);
+  return new ApiError(response.status, message, errors, retryAfter, code);
 }
 
 async function send(method: string, path: string, options: RequestOptions, retried: boolean): Promise<Response> {
@@ -164,17 +175,22 @@ export const api = {
   patch: <T>(path: string, body: unknown) => apiRequest<T>('PATCH', path, { body }),
   put: <T>(path: string, body?: unknown) => apiRequest<T>('PUT', path, { body }),
   delete: <T>(path: string) => apiRequest<T>('DELETE', path),
-  /** multipart/form-data upload (admission documents, school logo). */
-  upload: <T>(path: string, form: FormData) => apiRequest<T>('POST', path, { body: form }),
+  /** multipart/form-data upload. PHP parses multipart only on POST, so a PUT is sent with a `_method` field. */
+  upload: <T>(path: string, form: FormData, method: 'POST' | 'PUT' = 'POST') => {
+    if (method === 'PUT') form.set('_method', 'PUT');
+    return apiRequest<T>('POST', path, { body: form });
+  },
 };
 
-/** Downloads a file endpoint (PDF/CSV/XLSX) and hands it to the browser with the server's file name. */
+/** Downloads a private file endpoint with the session and hands it to the browser with the server's file name. */
 export async function downloadFile(path: string, query?: Query): Promise<void> {
   const response = await send('GET', path, { query }, false);
   const blob = await response.blob();
   const disposition = response.headers.get('Content-Disposition') ?? '';
-  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
-  const fileName = match?.[1] ? decodeURIComponent(match[1]) : 'download';
+  // Prefer the RFC 5987 UTF-8 name (Arabic titles); fall back to the plain ASCII one.
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+  const plain = /filename="?([^";]+)"?/i.exec(disposition)?.[1];
+  const fileName = encoded ? decodeURIComponent(encoded) : plain ?? 'download';
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -185,9 +201,10 @@ export async function downloadFile(path: string, query?: Query): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export interface Page<T> {
+/** One keyset page; some lists add their own meta (an unread count, an account summary). */
+export interface Page<T, M extends object = Record<never, never>> {
   data: T[];
-  meta: { next_after_id: string | null };
+  meta: { next_after_id: string | null } & M;
 }
 
 export interface Envelope<T> {

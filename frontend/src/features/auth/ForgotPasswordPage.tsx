@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Mail } from 'lucide-react';
-import { api, ApiError } from '../../lib/api/client';
+import { ApiError } from '../../lib/api/client';
+import { authApi } from '../../lib/api/auth';
 import { describeError, fieldErrorsFrom, MESSAGES } from '../../lib/api/messages';
 import { Button } from '../../components/ui/Button';
 import { Alert } from '../../components/ui/Display';
@@ -29,7 +30,7 @@ export function ForgotPasswordPage() {
 
     setSubmitting(true);
     try {
-      await api.post('/api/auth/forgot-password', { email: email.trim() });
+      await authApi.forgotPassword(email.trim());
       setSent(true);
     } catch (reason) {
       const fields = fieldErrorsFrom(reason, ['email']);

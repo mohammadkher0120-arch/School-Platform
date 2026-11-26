@@ -22,9 +22,9 @@ function isActive(item: NavItem, pathname: string): boolean {
 }
 
 export function Sidebar({ mode, onToggleCollapse, onClose, id }: SidebarProps) {
-  const { canAny } = useAuth();
+  const { canAny, perspective } = useAuth();
   const { pathname } = useLocation();
-  const items = visibleNavigation(canAny);
+  const items = visibleNavigation(perspective, canAny);
   const rail = mode === 'rail';
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
 

@@ -1,41 +1,41 @@
+import { perspectiveOf } from './auth';
 import { visibleNavigation } from './navigation';
+import type { CurrentUser } from '../lib/api/types';
 
-const make = (permissions: string[]) => (required: readonly string[]) => required.some((permission) => permissions.includes(permission));
+const ADMIN = [
+  'courses.view', 'courses.manage', 'groups.view', 'groups.manage', 'teachers.manage', 'students.view', 'students.manage',
+  'enrollments.manage', 'materials.view', 'materials.manage', 'homework.view', 'homework.manage', 'attendance.view',
+  'attendance.manage', 'exams.view', 'exams.manage', 'chat.use', 'chat.moderate', 'finance.manage', 'settings.manage', 'users.manage',
+];
+const TEACHER = [
+  'courses.view', 'groups.view', 'students.view', 'materials.view', 'materials.manage', 'homework.view', 'homework.manage',
+  'attendance.view', 'attendance.manage', 'exams.view', 'exams.manage', 'chat.use',
+];
+const STUDENT = ['courses.view', 'groups.view', 'materials.view', 'homework.view', 'homework.submit', 'attendance.view', 'exams.view', 'chat.use', 'finance.view_own'];
+
+function user(permissions: string[], links: Partial<Pick<CurrentUser, 'teacher_id' | 'student_id'>> = {}): CurrentUser {
+  return { id: 1, name: 'x', email: 'x@example.test', roles: [], permissions, teacher_id: null, student_id: null, ...links };
+}
+
+const labels = (current: CurrentUser) => {
+  const granted = new Set(current.permissions);
+  return visibleNavigation(perspectiveOf(current), (required) => required.some((permission) => granted.has(permission))).map((item) => item.label);
+};
 
 describe('visibleNavigation', () => {
-  it('keeps the constitution order for an administrator', () => {
-    const labels = visibleNavigation(() => true).map((item) => item.label);
-    expect(labels).toEqual([
-      'نظرة عامة',
-      'الطلاب',
-      'المعلمون والموظفون',
-      'البنية الأكاديمية',
-      'الجدول الدراسي',
-      'الحضور والغياب',
-      'الاختبارات والنتائج',
-      'المالية والرسوم',
-      'الإعلانات',
-      'التقارير والتصدير',
-      'الإعدادات والصلاحيات',
-    ]);
+  it('gives the administrator seven screens', () => {
+    expect(labels(user(ADMIN))).toEqual(['لوحة المتابعة', 'الدورات والمجموعات', 'الطلاب', 'الأساتذة', 'الرسائل', 'المالية', 'الإعدادات']);
   });
 
-  it('reduces the teacher menu to the teacher template permissions', () => {
-    const teacher = make([
-      'academic.sections.view',
-      'academic.subjects.view',
-      'academic.holidays.view',
-      'academic.timetables.view_own',
-      'academic.attendance.view_own',
-      'academic.attendance.manage_own',
-      'academic.daily_attendance.view_own',
-      'academic.assessments.view_own',
-      'academic.marks.view_own',
-    ]);
-    expect(visibleNavigation(teacher).map((item) => item.label)).toEqual(['نظرة عامة', 'الجدول الدراسي', 'الحضور والغياب', 'الاختبارات والنتائج', 'الإعلانات']);
+  it('gives a teacher their groups, students, grading queue and messages', () => {
+    expect(labels(user(TEACHER, { teacher_id: 3 }))).toEqual(['لوحة المتابعة', 'مجموعاتي', 'طلابي', 'الوظائف', 'الرسائل']);
   });
 
-  it('shows guardians and students only what needs no permission', () => {
-    expect(visibleNavigation(make([])).map((item) => item.label)).toEqual(['نظرة عامة', 'الإعلانات']);
+  it('gives a student their courses, homework, messages and account', () => {
+    expect(labels(user(STUDENT, { student_id: 9 }))).toEqual(['لوحة المتابعة', 'دوراتي', 'وظائفي', 'الرسائل', 'حسابي المالي']);
+  });
+
+  it('shows only the dashboard to an account without a profile', () => {
+    expect(labels(user([]))).toEqual(['لوحة المتابعة']);
   });
 });

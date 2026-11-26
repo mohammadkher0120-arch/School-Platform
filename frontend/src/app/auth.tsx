@@ -1,12 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, ApiError, ensureCsrfCookie, onUnauthenticated, type Envelope } from '../lib/api/client';
+import { ApiError, ensureCsrfCookie, onUnauthenticated } from '../lib/api/client';
+import { authApi } from '../lib/api/auth';
 import type { CurrentUser } from '../lib/api/types';
 
 type AuthStatus = 'loading' | 'guest' | 'authenticated';
 
+/**
+ * How the interface presents itself. Derived from the effective permissions and the linked profiles of `auth/me`,
+ * exactly as the backend scopes data: `groups.manage` is the administrator, a teacher profile is a teacher, a student
+ * profile is a student.
+ */
+export type Perspective = 'admin' | 'teacher' | 'student' | 'none';
+
 interface AuthContextValue {
   status: AuthStatus;
   user: CurrentUser | null;
+  perspective: Perspective;
   /** True when the last session ended on a 401 from the server (not a manual logout). */
   sessionExpired: boolean;
   login: (email: string, password: string) => Promise<CurrentUser>;
@@ -17,6 +26,14 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+export function perspectiveOf(user: CurrentUser | null): Perspective {
+  if (!user) return 'none';
+  if (user.permissions.includes('groups.manage')) return 'admin';
+  if (user.teacher_id !== null) return 'teacher';
+  if (user.student_id !== null) return 'student';
+  return 'none';
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<CurrentUser | null>(null);
@@ -26,10 +43,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     ensureCsrfCookie()
       .catch(() => undefined)
-      .then(() => api.get<Envelope<CurrentUser>>('/api/auth/me'))
-      .then((response) => {
+      .then(() => authApi.me())
+      .then((current) => {
         if (cancelled) return;
-        setUser(response.data);
+        setUser(current);
         setStatus('authenticated');
       })
       .catch(() => {
@@ -55,18 +72,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const login = useCallback(async (email: string, password: string) => {
-    await ensureCsrfCookie();
-    const response = await api.post<Envelope<CurrentUser>>('/api/auth/login', { email, password });
     // The session id and the CSRF token rotate on login; the client reads the new cookie on the next write.
-    setUser(response.data);
+    const current = await authApi.login(email, password);
+    setUser(current);
     setSessionExpired(false);
     setStatus('authenticated');
-    return response.data;
+    return current;
   }, []);
 
   const logout = useCallback(async () => {
     try {
-      await api.post('/api/auth/logout');
+      await authApi.logout();
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 401) throw error;
     }
@@ -80,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {
       status,
       user,
+      perspective: perspectiveOf(user),
       sessionExpired,
       login,
       logout,
@@ -98,16 +115,18 @@ export function useAuth(): AuthContextValue {
 }
 
 const ROLE_LABELS: Record<string, string> = {
-  school_admin: 'مدير المدرسة',
-  registrar: 'مسجّل',
-  accountant: 'محاسب',
-  teacher: 'معلم',
-  guardian: 'ولي أمر',
+  institute_admin: 'مدير المعهد',
+  teacher: 'أستاذ',
   student: 'طالب',
 };
 
-/** Arabic label of the user's first known role; custom roles keep their name. */
+/** Arabic label of the user's first known role. */
 export function roleLabel(roles: readonly string[]): string {
-  for (const role of roles) if (ROLE_LABELS[role]) return ROLE_LABELS[role]!;
+  for (const role of roles) {
+    const label = ROLE_LABELS[role];
+    if (label) return label;
+  }
   return roles[0] ?? '';
 }
+
+export const ROLE_OPTIONS = Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label }));

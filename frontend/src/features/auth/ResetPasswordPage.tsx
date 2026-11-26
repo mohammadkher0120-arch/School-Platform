@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Circle, CircleCheck, Lock } from 'lucide-react';
-import { api, ApiError } from '../../lib/api/client';
+import { ApiError } from '../../lib/api/client';
+import { authApi } from '../../lib/api/auth';
 import { describeError, fieldErrorsFrom, MESSAGES } from '../../lib/api/messages';
 import { Button } from '../../components/ui/Button';
 import { Alert } from '../../components/ui/Display';
@@ -75,14 +76,14 @@ export function ResetPasswordPage() {
 
     setSubmitting(true);
     try {
-      await api.post('/api/auth/reset-password', { email, token, password });
+      await authApi.resetPassword({ email, token, password });
       setDone(true);
     } catch (reason) {
       const fields = fieldErrorsFrom(reason, ['password']);
       if (fields.password) {
         setErrors({ password: fields.password });
         passwordRef.current?.focus();
-      } else if (reason instanceof ApiError && reason.status === 422) {
+      } else if (reason instanceof ApiError && (reason.errorCode === 'reset_token_invalid' || reason.status === 422)) {
         setTokenInvalid(true);
       } else if (reason instanceof ApiError && reason.status === 429) {
         setFormError(MESSAGES.rateLimited);
