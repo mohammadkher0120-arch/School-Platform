@@ -1,27 +1,34 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Factories;
 
 use App\Models\Student;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Student>
  */
-class StudentFactory extends Factory
+final class StudentFactory extends Factory
 {
     protected $model = Student::class;
 
     public function definition(): array
     {
         return [
-            'student_number' => 'STU'.fake()->unique()->numerify('######'),
-            'name_ar' => fake('ar_SA')->name(),
-            'name_en' => fake()->name(),
-            'national_id' => 'SN'.fake()->unique()->numerify('##########'),
-            'gender' => fake()->randomElement(['male', 'female']),
-            'birth_date' => fake()->dateTimeBetween('-17 years', '-6 years')->format('Y-m-d'),
+            'student_number' => 'S-'.Str::upper(Str::random(10)),
+            'full_name' => fake()->name(),
+            'phone' => fake()->numerify('+9627########'),
+            'guardian_name' => fake()->name(),
+            'guardian_phone' => fake()->numerify('+9627########'),
             'status' => 'active',
         ];
+    }
+
+    public function withStatus(string $status): self
+    {
+        return $this->state(['status' => $status]);
     }
 }

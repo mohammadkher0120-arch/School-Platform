@@ -5,8 +5,9 @@
  * Strictly in-memory and read-only. Does NOT execute migrations, seeders, or database writes.
  */
 
-require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__.'/../../vendor/autoload.php';
 
+use Illuminate\Contracts\Console\Kernel;
 use Tests\Support\DatabaseSafetyException;
 use Tests\Support\DatabaseSafetyGuard;
 
@@ -27,18 +28,18 @@ $runCase = function (string $name, callable $fn, ?string $expectedExceptionMessa
     } catch (DatabaseSafetyException $e) {
         if ($expectedExceptionMessage !== null) {
             if (str_contains($e->getMessage(), $expectedExceptionMessage)) {
-                $tests[] = ['name' => $name, 'status' => 'PASS', 'reason' => 'Caught expected exception: ' . $e->getMessage()];
+                $tests[] = ['name' => $name, 'status' => 'PASS', 'reason' => 'Caught expected exception: '.$e->getMessage()];
                 $passed++;
             } else {
                 $tests[] = ['name' => $name, 'status' => 'FAIL', 'reason' => "Wrong message. Expected contains '{$expectedExceptionMessage}', got: '{$e->getMessage()}'"];
                 $failed++;
             }
         } else {
-            $tests[] = ['name' => $name, 'status' => 'FAIL', 'reason' => 'Unexpected DatabaseSafetyException: ' . $e->getMessage()];
+            $tests[] = ['name' => $name, 'status' => 'FAIL', 'reason' => 'Unexpected DatabaseSafetyException: '.$e->getMessage()];
             $failed++;
         }
-    } catch (\Throwable $e) {
-        $tests[] = ['name' => $name, 'status' => 'FAIL', 'reason' => 'Unexpected error: ' . $e->getMessage()];
+    } catch (Throwable $e) {
+        $tests[] = ['name' => $name, 'status' => 'FAIL', 'reason' => 'Unexpected error: '.$e->getMessage()];
         $failed++;
     }
 };
@@ -84,7 +85,7 @@ $runCase('Reject port = 5433', function () use ($validConfig) {
     $cfg = $validConfig;
     $cfg['port'] = 5433;
     DatabaseSafetyGuard::validateConfiguration($cfg);
-}, "Database port must be 5432");
+}, 'Database port must be 5432');
 
 // Negative 6: Driver is sqlite
 $runCase('Reject driver = sqlite', function () use ($validConfig) {
@@ -105,7 +106,7 @@ $runCase('Reject DB_URL override', function () use ($validConfig) {
     $cfg = $validConfig;
     $cfg['url'] = 'postgres://user:pass@127.0.0.1:5432/school_platform_test';
     DatabaseSafetyGuard::validateConfiguration($cfg);
-}, "Database URL override (DB_URL) must not be configured");
+}, 'Database URL override (DB_URL) must not be configured');
 
 // Negative 9: Session reports unexpected database
 $runCase('Reject session reporting database = school_platform_dev', function () {
@@ -120,14 +121,14 @@ $runCase('Reject session reporting user = postgres', function () {
 // Negative 11: Session reports unexpected port
 $runCase('Reject session reporting port = 5433', function () {
     DatabaseSafetyGuard::validateSessionIdentity('school_platform_test', 'school_test_runner', 5433);
-}, "Active session port is 5433");
+}, 'Active session port is 5433');
 
 // Positive 12: Real live session validation against PostgreSQL 18
 $runCase('Pass valid live PostgreSQL session on school_platform_test', function () {
     putenv('APP_ENV=testing');
     $_ENV['APP_ENV'] = 'testing';
-    $app = require __DIR__ . '/../../bootstrap/app.php';
-    $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+    $app = require __DIR__.'/../../bootstrap/app.php';
+    $app->make(Kernel::class)->bootstrap();
 
     DatabaseSafetyGuard::resetState();
     DatabaseSafetyGuard::check($app, true);

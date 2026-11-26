@@ -1,20 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Concerns\RespondsWithJson;
-use App\Services\Reports\Dashboard;
+use App\Services\Dashboard\DashboardService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class DashboardController extends Controller
+final class DashboardController extends Controller
 {
-    use RespondsWithJson;
+    public function __construct(private readonly DashboardService $dashboard) {}
 
-    public function __invoke(Request $request, Dashboard $dashboard): JsonResponse
+    public function show(Request $request): JsonResponse
     {
-        $this->listQuery($request);
-
-        return $this->respond($dashboard->for($request->user('web')));
+        return $this->respond($this->dashboard->for($request->user()));
     }
 }

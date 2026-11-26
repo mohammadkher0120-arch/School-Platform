@@ -33,8 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
-            'throw' => false,
+            // Private files (materials, homework) are streamed only by the authorized API endpoints.
+            'serve' => false,
+            'throw' => true,
             'report' => false,
         ],
 

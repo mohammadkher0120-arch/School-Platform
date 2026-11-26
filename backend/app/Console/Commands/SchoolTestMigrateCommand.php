@@ -1,569 +1,197 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
+use App\Services\Rbac\PermissionCatalog;
 use Illuminate\Console\Command;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
-class SchoolTestMigrateCommand extends Command
+/**
+ * Builds the schema of the isolated test database, and nothing else. Every check fails closed: the command refuses
+ * unless the environment, the configuration, the live PostgreSQL session and the migration files are exactly the
+ * approved ones. --fresh first drops every object in the test schema, so the suite always runs on the current
+ * baseline.
+ */
+final class SchoolTestMigrateCommand extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
     protected $signature = 'school:test-migrate
-                            {--force : Explicitly confirm migration execution without interactive prompt}';
+                            {--fresh : Drop every table, sequence, view and function in the test schema first}
+                            {--force : Confirm without the interactive prompt}';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Safely executes the initial core migrations on the isolated school_platform_test database under strict fail-closed guards';
+    protected $description = 'Build the institute schema on the isolated school_platform_test database behind fail-closed identity checks';
 
-    /**
-     * Expected safe environment constants.
-     */
     public const EXPECTED_ENV = 'testing';
-    public const EXPECTED_DRIVER = 'pgsql';
-    public const EXPECTED_HOST = '127.0.0.1';
-    public const EXPECTED_PORT = 5432;
-    public const EXPECTED_DATABASE = 'school_platform_test';
-    public const EXPECTED_USERNAME = 'school_test_runner';
-    public const EXPECTED_SCHEMA = 'public';
 
-    /**
-     * Expected 16 migration source files in exact sequence.
-     */
+    public const EXPECTED_HOST = '127.0.0.1';
+
+    public const EXPECTED_PORT = 5432;
+
+    public const EXPECTED_DATABASE = 'school_platform_test';
+
+    public const EXPECTED_USERNAME = 'school_test_runner';
+
+    /** The approved baseline, in order. A file added to database/migrations must be added here too. */
     public const EXPECTED_MIGRATION_FILES = [
         '0001_01_01_000000_create_users_table.php',
         '0001_01_01_000001_create_cache_table.php',
         '0001_01_01_000002_create_jobs_table.php',
-        '2026_11_09_000001_create_school_profile_table.php',
-        '2026_11_09_000002_create_school_settings_table.php',
-        '2026_11_09_000003_create_core_rbac_tables.php',
-        '2026_11_09_000004_create_academic_calendar_tables.php',
-        '2026_11_09_000005_create_educational_structure_tables.php',
-        '2026_11_09_000006_create_subjects_and_curriculum_tables.php',
-        '2026_11_09_000007_create_teachers_table.php',
-        '2026_11_09_000008_create_teacher_class_assignments_table.php',
-        '2026_11_09_000009_create_guardians_table.php',
-        '2026_11_09_000010_create_students_table.php',
-        '2026_11_09_000011_create_guardian_student_table.php',
-        '2026_11_09_000012_create_student_enrollments_table.php',
-        '2026_11_09_000013_create_student_section_transfers_table.php',
+        '2026_11_27_100001_create_rbac_tables.php',
+        '2026_11_27_100002_create_institute_profile_table.php',
+        '2026_11_27_100003_create_people_tables.php',
+        '2026_11_27_100004_create_courses_groups_enrollments_tables.php',
     ];
 
-    /**
-     * Execute the console command.
-     */
-    public function handle(): int
+    public function handle(PermissionCatalog $catalog): int
     {
-        $this->components->info('Initiating Fail-Closed Preflight Checks for School Test Database...');
-
-        // 1. Mandatory Preflight Validation (Static & Config checks before any connection)
-        if (! $this->validateStaticConfiguration()) {
-            return self::FAILURE;
+        $problem = $this->configurationProblem() ?? $this->migrationFilesProblem();
+        if ($problem !== null) {
+            return $this->refuse($problem);
         }
-
-        // 2. Validate Exact Migration Allowlist & Discovered Paths
-        if (! $this->validateMigrationAllowlist()) {
-            return self::FAILURE;
+        if (! $this->option('force') && ! $this->confirm('Rebuild the schema of '.self::EXPECTED_DATABASE.'?', false)) {
+            return $this->refuse('The migration was not confirmed.');
         }
-
-        // 3. Deliberate Confirmation Check
-        if (! $this->confirmExecution()) {
-            return self::FAILURE;
-        }
-
-        // 4. Live Session Identity & PostgreSQL Engine Verification
-        if (! $this->validateLiveDatabaseSession()) {
-            return self::FAILURE;
-        }
-
-        // 5. Native In-Process Migration Execution
-        return $this->executeGuardedMigration();
-    }
-
-    /**
-     * Validate application environment and configuration state statically.
-     */
-    public function validateStaticConfiguration(): bool
-    {
-        // A. Verify Application Environment
-        $currentEnv = $this->laravel->environment();
-        if ($currentEnv !== self::EXPECTED_ENV) {
-            $this->components->error(sprintf(
-                'Fail-Closed Abort: Application environment must be [%s], but detected [%s].',
-                self::EXPECTED_ENV,
-                $currentEnv
-            ));
-            return false;
-        }
-
-        // B. Verify Configuration is NOT Cached
-        if ($this->laravel->configurationIsCached()) {
-            $this->components->error(
-                'Fail-Closed Abort: Configuration is cached. Cached config may bypass environment isolation. Aborting.'
-            );
-            return false;
-        }
-
-        // C. Verify Resolved Database Configuration
-        $config = $this->laravel->make('config');
-        $defaultConn = (string) $config->get('database.default');
-        if ($defaultConn !== self::EXPECTED_DRIVER) {
-            $this->components->error(sprintf(
-                'Fail-Closed Abort: Default database connection must be [%s], but detected [%s].',
-                self::EXPECTED_DRIVER,
-                $defaultConn
-            ));
-            return false;
-        }
-
-        $connConfig = $config->get("database.connections.{$defaultConn}", []);
-
-        // Reject DB_URL override
-        if (! empty($connConfig['url'])) {
-            $this->components->error(
-                'Fail-Closed Abort: Database URL override (DB_URL) must not be configured in test environment.'
-            );
-            return false;
-        }
-
-        // Driver check
-        $driver = $connConfig['driver'] ?? null;
-        if ($driver !== self::EXPECTED_DRIVER) {
-            $this->components->error(sprintf(
-                'Fail-Closed Abort: Driver must be [%s], detected [%s].',
-                self::EXPECTED_DRIVER,
-                (string) $driver
-            ));
-            return false;
-        }
-
-        // Host check
-        $host = $connConfig['host'] ?? null;
-        if ($host !== self::EXPECTED_HOST) {
-            $this->components->error(sprintf(
-                'Fail-Closed Abort: Host must be [%s], detected [%s].',
-                self::EXPECTED_HOST,
-                (string) $host
-            ));
-            return false;
-        }
-
-        // Port check
-        $port = isset($connConfig['port']) ? (int) $connConfig['port'] : null;
-        if ($port !== self::EXPECTED_PORT) {
-            $this->components->error(sprintf(
-                'Fail-Closed Abort: Port must be [%d], detected [%s].',
-                self::EXPECTED_PORT,
-                var_export($port, true)
-            ));
-            return false;
-        }
-
-        // Database name check
-        $database = $connConfig['database'] ?? null;
-        if ($database !== self::EXPECTED_DATABASE) {
-            $this->components->error(sprintf(
-                'Fail-Closed Abort: Database name must be [%s], detected [%s].',
-                self::EXPECTED_DATABASE,
-                (string) $database
-            ));
-            return false;
-        }
-
-        // Username check
-        $username = $connConfig['username'] ?? null;
-        if ($username !== self::EXPECTED_USERNAME) {
-            $this->components->error(sprintf(
-                'Fail-Closed Abort: Configured username must be [%s], detected [%s].',
-                self::EXPECTED_USERNAME,
-                (string) $username
-            ));
-            return false;
-        }
-
-        $this->components->twoColumnDetail('Static Environment & Config', '<fg=green;options=bold>PASSED</>');
-        return true;
-    }
-
-    /**
-     * Validate exact migration allowlist against Migrator paths, discovered files, and filesystem.
-     */
-    public function validateMigrationAllowlist(): bool
-    {
-        $approvedDirectory = realpath($this->laravel->databasePath('migrations'));
-
-        if ($approvedDirectory === false) {
-            $this->components->error('Fail-Closed Abort: Migrations directory does not exist.');
-            return false;
-        }
-
-        $migrator = $this->laravel->make('migrator');
-
-        // 1. Verify registered migrator paths: strictly only the approved migrations directory is allowed
-        $registeredPaths = $migrator->paths();
-        foreach ($registeredPaths as $path) {
-            $realRegistered = realpath($path);
-            if ($realRegistered === false || $realRegistered !== $approvedDirectory) {
-                $this->components->error(sprintf(
-                    'Fail-Closed Abort: Unapproved migration path registered in Migrator: [%s]. Only [%s] is authorized.',
-                    $path,
-                    $approvedDirectory
-                ));
-                return false;
-            }
-        }
-
-        // 2. Discover all executable migration files via Laravel Migrator
-        $discoveredFiles = $migrator->getMigrationFiles([$approvedDirectory]);
-        $discoveredBasenames = array_values(array_map('basename', array_values($discoveredFiles)));
-
-        // 3. Direct physical filesystem scan of database/migrations
-        $phpFilesOnDisk = glob($approvedDirectory . DIRECTORY_SEPARATOR . '*.php') ?: [];
-        $diskBasenames = array_values(array_map('basename', $phpFilesOnDisk));
-        sort($diskBasenames);
-
-        // Check A: Any missing expected migration
-        $missingFiles = array_diff(self::EXPECTED_MIGRATION_FILES, $discoveredBasenames);
-        if (! empty($missingFiles)) {
-            $this->components->error(sprintf(
-                'Fail-Closed Abort: Expected migration files missing: [%s].',
-                implode(', ', $missingFiles)
-            ));
-            return false;
-        }
-
-        // Check B: Any unexpected extra migration discovered by Migrator
-        $extraDiscovered = array_diff($discoveredBasenames, self::EXPECTED_MIGRATION_FILES);
-        if (! empty($extraDiscovered)) {
-            $this->components->error(sprintf(
-                'Fail-Closed Abort: Unexpected migration files discovered: [%s].',
-                implode(', ', $extraDiscovered)
-            ));
-            return false;
-        }
-
-        // Check C: Any unexpected extra PHP file physically located in database/migrations
-        $extraOnDisk = array_diff($diskBasenames, self::EXPECTED_MIGRATION_FILES);
-        if (! empty($extraOnDisk)) {
-            $this->components->error(sprintf(
-                'Fail-Closed Abort: Unexpected extra PHP files in migrations directory: [%s].',
-                implode(', ', $extraOnDisk)
-            ));
-            return false;
-        }
-
-        // Check D: Exact file count check
-        if (count($discoveredBasenames) !== count(self::EXPECTED_MIGRATION_FILES)) {
-            $this->components->error(sprintf(
-                'Fail-Closed Abort: Expected exactly [%d] migrations, discovered [%d].',
-                count(self::EXPECTED_MIGRATION_FILES),
-                count($discoveredBasenames)
-            ));
-            return false;
-        }
-
-        // Check E: Exact ordered sequence matching
-        if ($discoveredBasenames !== self::EXPECTED_MIGRATION_FILES) {
-            $this->components->error('Fail-Closed Abort: Discovered migration sequence does not match approved order.');
-            return false;
-        }
-
-        $this->components->twoColumnDetail(
-            sprintf('Exact Migration Allowlist (%d files)', count(self::EXPECTED_MIGRATION_FILES)),
-            '<fg=green;options=bold>VERIFIED (EXACT MATCH)</>'
-        );
-        return true;
-    }
-
-    /**
-     * Require explicit, deliberate confirmation before execution.
-     */
-    public function confirmExecution(): bool
-    {
-        if ($this->option('force')) {
-            $this->components->twoColumnDetail('Execution Confirmation', '<fg=yellow;options=bold>CONFIRMED (--force)</>');
-            return true;
-        }
-
-        $confirmed = $this->confirm(
-            sprintf('Are you sure you want to execute migrations on isolated test database [%s]?', self::EXPECTED_DATABASE),
-            false
-        );
-
-        if (! $confirmed) {
-            $this->components->warn('Fail-Closed Abort: Migration execution cancelled by user. Halting.');
-            return false;
-        }
-
-        $this->components->twoColumnDetail('Execution Confirmation', '<fg=green;options=bold>CONFIRMED (interactive)</>');
-        return true;
-    }
-
-    /**
-     * Query live PostgreSQL session to verify database, user, port, search path, schema emptiness, and privileges.
-     */
-    public function validateLiveDatabaseSession(): bool
-    {
-        try {
-            $connection = $this->getDatabaseConnection();
-
-            // A. Live Session Identity, Search Path & Effective Schema
-            $session = $connection->selectOne(
-                "SELECT 
-                    current_database() AS db, 
-                    current_user AS usr, 
-                    inet_server_port() AS port, 
-                    current_setting('search_path') AS search_path,
-                    current_schema() AS effective_schema,
-                    current_schemas(false)::text AS effective_schemas"
-            );
-
-            if (! $session) {
-                $this->components->error('Fail-Closed Abort: Failed to retrieve active session identity from PostgreSQL.');
-                return false;
-            }
-
-            $actualDb = (string) ($session->db ?? '');
-            $actualUser = (string) ($session->usr ?? '');
-            $actualPort = (int) ($session->port ?? 0);
-            $actualSearchPath = (string) ($session->search_path ?? '');
-            $effectiveSchema = isset($session->effective_schema) ? (string) $session->effective_schema : '';
-
-            if ($actualDb !== self::EXPECTED_DATABASE) {
-                $this->components->error(sprintf(
-                    'Fail-Closed Abort: Live session database is [%s], expected [%s].',
-                    $actualDb,
-                    self::EXPECTED_DATABASE
-                ));
-                return false;
-            }
-
-            if ($actualUser !== self::EXPECTED_USERNAME) {
-                $this->components->error(sprintf(
-                    'Fail-Closed Abort: Live session user is [%s], expected [%s].',
-                    $actualUser,
-                    self::EXPECTED_USERNAME
-                ));
-                return false;
-            }
-
-            if ($actualPort !== self::EXPECTED_PORT) {
-                $this->components->error(sprintf(
-                    'Fail-Closed Abort: Live session port is [%d], expected [%d].',
-                    $actualPort,
-                    self::EXPECTED_PORT
-                ));
-                return false;
-            }
-
-            // Verify search path contains 'public' and only authorized tokens ('public', '$user')
-            $searchPathParts = array_map(function ($part) {
-                return trim(str_replace('"', '', $part));
-            }, explode(',', $actualSearchPath));
-
-            if (! in_array('public', $searchPathParts, true)) {
-                $this->components->error(sprintf(
-                    'Fail-Closed Abort: Search path [%s] does not include public schema. Aborting.',
-                    $actualSearchPath
-                ));
-                return false;
-            }
-
-            foreach ($searchPathParts as $part) {
-                if ($part !== 'public' && $part !== '$user') {
-                    $this->components->error(sprintf(
-                        'Fail-Closed Abort: Unsafe search path element detected [%s] in [%s]. Aborting.',
-                        $part,
-                        $actualSearchPath
-                    ));
-                    return false;
-                }
-            }
-
-            // Verify Effective Schema: MUST be exactly 'public'
-            if ($effectiveSchema === '') {
-                $this->components->error('Fail-Closed Abort: Failed to determine PostgreSQL effective schema (current_schema returned empty/null). Aborting.');
-                return false;
-            }
-
-            if ($effectiveSchema !== self::EXPECTED_SCHEMA) {
-                $this->components->error(sprintf(
-                    'Fail-Closed Abort: Effective migration schema is [%s], expected exactly [%s]. If a user schema exists, it must not take precedence over public. Aborting.',
-                    $effectiveSchema,
-                    self::EXPECTED_SCHEMA
-                ));
-                return false;
-            }
-
-            // Verify current_schemas(false): ensure user schema does not exist and create ambiguity
-            if (isset($session->effective_schemas)) {
-                $rawSchemas = $session->effective_schemas;
-                if (is_string($rawSchemas)) {
-                    $trimmed = trim($rawSchemas, '{}');
-                    $resolvedSchemas = $trimmed === '' ? [] : array_map(fn ($s) => trim(str_replace('"', '', $s)), explode(',', $trimmed));
-                } elseif (is_array($rawSchemas)) {
-                    $resolvedSchemas = $rawSchemas;
-                } else {
-                    $resolvedSchemas = [];
-                }
-
-                if (! empty($resolvedSchemas) && ($resolvedSchemas[0] ?? '') !== self::EXPECTED_SCHEMA) {
-                    $this->components->error(sprintf(
-                        'Fail-Closed Abort: Primary resolved schema in current_schemas(false) is [%s], expected [%s]. Aborting.',
-                        $resolvedSchemas[0] ?? 'none',
-                        self::EXPECTED_SCHEMA
-                    ));
-                    return false;
-                }
-
-                if (in_array($actualUser, $resolvedSchemas, true)) {
-                    $this->components->error(sprintf(
-                        'Fail-Closed Abort: User schema [%s] exists in PostgreSQL and takes precedence or creates ambiguity over public. Aborting.',
-                        $actualUser
-                    ));
-                    return false;
-                }
-            }
-
-            // B. First-Run Schema Cleanliness: Verify public schema has no tables, views, sequences, routines, or migrations table
-            $objects = $connection->selectOne(
-                "SELECT 
-                    (SELECT count(*)::int FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE') AS tables_count,
-                    (SELECT count(*)::int FROM information_schema.views WHERE table_schema = 'public') AS views_count,
-                    (SELECT count(*)::int FROM information_schema.sequences WHERE sequence_schema = 'public') AS sequences_count,
-                    (SELECT count(*)::int FROM information_schema.routines WHERE routine_schema = 'public') AS routines_count,
-                    (SELECT to_regclass('public.migrations') IS NOT NULL) AS has_migrations_table"
-            );
-
-            if (! $objects) {
-                $this->components->error('Fail-Closed Abort: Failed to retrieve schema object counts from PostgreSQL.');
-                return false;
-            }
-
-            $tablesCount = (int) ($objects->tables_count ?? 0);
-            $viewsCount = (int) ($objects->views_count ?? 0);
-            $sequencesCount = (int) ($objects->sequences_count ?? 0);
-            $routinesCount = (int) ($objects->routines_count ?? 0);
-            $hasMigrationsTable = (bool) ($objects->has_migrations_table ?? false);
-
-            if ($tablesCount !== 0 || $viewsCount !== 0 || $sequencesCount !== 0 || $routinesCount !== 0 || $hasMigrationsTable) {
-                $this->components->error(sprintf(
-                    'Fail-Closed Abort: First-run mode requires public schema to be clean. Found: tables=%d, views=%d, sequences=%d, routines=%d, migrations_table=%s.',
-                    $tablesCount,
-                    $viewsCount,
-                    $sequencesCount,
-                    $routinesCount,
-                    $hasMigrationsTable ? 'true' : 'false'
-                ));
-                return false;
-            }
-
-            // C. Read-Only Privilege Verification
-            $privileges = $connection->selectOne(
-                "SELECT 
-                    has_database_privilege(current_user, current_database(), 'CONNECT') AS can_connect,
-                    has_schema_privilege(current_user, 'public', 'USAGE') AS can_use_schema,
-                    has_schema_privilege(current_user, 'public', 'CREATE') AS can_create_in_schema"
-            );
-
-            if (! $privileges || ! $privileges->can_connect || ! $privileges->can_use_schema || ! $privileges->can_create_in_schema) {
-                $this->components->error(
-                    'Fail-Closed Abort: Test runner user lacks required DDL privileges (CONNECT, USAGE, CREATE on public schema).'
-                );
-                return false;
-            }
-
-            $this->components->twoColumnDetail(
-                'Live Session Identity (school_test_runner@127.0.0.1:5432/school_platform_test)',
-                '<fg=green;options=bold>VERIFIED</>'
-            );
-            $this->components->twoColumnDetail('Effective Schema (public)', '<fg=green;options=bold>VERIFIED</>');
-            $this->components->twoColumnDetail('Schema Cleanliness (0 pre-existing objects in public)', '<fg=green;options=bold>VERIFIED</>');
-            $this->components->twoColumnDetail('DDL Privileges (CONNECT, USAGE, CREATE on public)', '<fg=green;options=bold>VERIFIED</>');
-
-            return true;
-        } catch (Throwable $e) {
-            $sanitizedMessage = preg_replace('/password=[^;\s&]+/i', 'password=***', $e->getMessage());
-            $this->components->error('Fail-Closed Abort: Exception during live session verification: ' . $sanitizedMessage);
-            return false;
-        }
-    }
-
-    /**
-     * Retrieve the database connection instance for preflight validation.
-     */
-    protected function getDatabaseConnection(): ConnectionInterface
-    {
-        return DB::connection(self::EXPECTED_DRIVER);
-    }
-
-    /**
-     * Execute the native Laravel migration mechanism within the SAME application process.
-     */
-    public function executeGuardedMigration(): int
-    {
-        $this->components->info('All fail-closed safety preflight checks PASSED. Executing native migrations in-process...');
 
         try {
-            $exitCode = $this->callNativeMigrate();
+            $connection = DB::connection('pgsql');
+            if (($problem = $this->liveSessionProblem($connection)) !== null) {
+                return $this->refuse($problem);
+            }
+            if ($this->option('fresh')) {
+                $this->dropSchemaObjects($connection);
+                $this->components->twoColumnDetail('Test schema emptied', '<fg=green>DONE</>');
+            }
 
+            $exitCode = $this->call('migrate', ['--database' => 'pgsql', '--force' => true]);
             if ($exitCode !== self::SUCCESS) {
-                $this->components->error(sprintf(
-                    'Migration execution returned failure exit code: [%d]. Halting immediately. NO DESTRUCTIVE RECOVERY EXECUTED.',
-                    $exitCode
-                ));
-                return $exitCode;
+                return $this->refuse('The migrations failed. Nothing else was run.');
             }
 
-            $this->components->info('Migration execution completed successfully.');
-            $this->displayPostMigrationSummary();
-
-            return self::SUCCESS;
-        } catch (Throwable $e) {
-            $this->components->error('Migration execution threw an exception: ' . $e->getMessage());
-            $this->components->warn('HALTING IMMEDIATELY. No automatic rollback or wipe executed. Surgical DBA review required.');
-            return self::FAILURE;
+            $tables = $this->disableAutovacuum($connection);
+            $summary = $catalog->sync();
+        } catch (Throwable $exception) {
+            return $this->refuse('The test schema could not be built: '.preg_replace('/password=[^;\s&]+/i', 'password=***', $exception->getMessage()));
         }
+
+        $this->components->twoColumnDetail('Tables (autovacuum disabled)', (string) $tables);
+        $this->components->twoColumnDetail('Permission catalog', json_encode($summary, JSON_THROW_ON_ERROR));
+
+        return self::SUCCESS;
     }
 
     /**
-     * Invoke the native Laravel migration command with explicit connection selection.
+     * The first reason the static configuration is not the approved test target, or null.
      */
-    protected function callNativeMigrate(): int
+    public function configurationProblem(): ?string
     {
-        return $this->call('migrate', [
-            '--database' => self::EXPECTED_DRIVER,
-            '--force' => true,
-        ]);
+        $config = (array) config('database.connections.pgsql', []);
+
+        return match (true) {
+            $this->laravel->environment() !== self::EXPECTED_ENV => 'The application environment must be '.self::EXPECTED_ENV.'.',
+            $this->laravel->configurationIsCached() => 'The configuration is cached. Clear it so the test environment is read.',
+            config('database.default') !== 'pgsql' => 'The default connection must be pgsql.',
+            ! empty($config['url']) => 'DB_URL must not be set for the test database.',
+            ($config['driver'] ?? null) !== 'pgsql' => 'The pgsql connection must use the pgsql driver.',
+            ($config['host'] ?? null) !== self::EXPECTED_HOST => 'The database host must be '.self::EXPECTED_HOST.'.',
+            (int) ($config['port'] ?? 0) !== self::EXPECTED_PORT => 'The database port must be '.self::EXPECTED_PORT.'.',
+            ($config['database'] ?? null) !== self::EXPECTED_DATABASE => 'The database must be '.self::EXPECTED_DATABASE.'.',
+            ($config['username'] ?? null) !== self::EXPECTED_USERNAME => 'The database user must be '.self::EXPECTED_USERNAME.'.',
+            default => null,
+        };
     }
 
     /**
-     * Display post-migration table count and status without destructive operations.
+     * The first difference between database/migrations and the approved baseline, or null.
      */
-    protected function displayPostMigrationSummary(): void
+    public function migrationFilesProblem(): ?string
     {
-        try {
-            $connection = $this->getDatabaseConnection();
-            $tableCountRow = $connection->selectOne(
-                "SELECT count(*)::int AS tbl_count 
-                 FROM information_schema.tables 
-                 WHERE table_schema = 'public' 
-                   AND table_type = 'BASE TABLE'"
-            );
-            $count = (int) ($tableCountRow->tbl_count ?? 0);
-
-            $this->components->twoColumnDetail('Post-Migration Table Count (Expected: 29)', "<fg=cyan;options=bold>{$count} tables</>");
-        } catch (Throwable $e) {
-            // Post-migration summary failure does not affect successful migration result
-            $this->components->warn('Could not retrieve post-migration summary: ' . $e->getMessage());
+        $directory = realpath($this->laravel->databasePath('migrations'));
+        if ($directory === false) {
+            return 'The migrations directory does not exist.';
         }
+        foreach ($this->laravel->make('migrator')->paths() as $path) {
+            if (realpath($path) !== $directory) {
+                return 'An additional migration path is registered. Only database/migrations is approved.';
+            }
+        }
+        $files = array_map('basename', glob($directory.DIRECTORY_SEPARATOR.'*') ?: []);
+        sort($files);
+
+        return $files === self::EXPECTED_MIGRATION_FILES
+            ? null
+            : 'The migration files do not match the approved baseline. Unexpected: ['
+                .implode(', ', array_diff($files, self::EXPECTED_MIGRATION_FILES)).'], missing: ['
+                .implode(', ', array_diff(self::EXPECTED_MIGRATION_FILES, $files)).'].';
+    }
+
+    /**
+     * The first reason the live session is not the approved test target, or null.
+     */
+    private function liveSessionProblem(Connection $connection): ?string
+    {
+        $session = $connection->selectOne(<<<'SQL'
+            SELECT current_database() AS db, current_user AS usr, session_user AS login, inet_server_port() AS port,
+                   current_schema() AS schema_name
+            SQL);
+        $schema = explode(',', (string) config('database.connections.pgsql.search_path'))[0];
+
+        return match (true) {
+            $session === null => 'The live session identity could not be read.',
+            $session->db !== self::EXPECTED_DATABASE => 'The live session is connected to another database.',
+            $session->usr !== self::EXPECTED_USERNAME || $session->login !== self::EXPECTED_USERNAME => 'The live session runs as another user.',
+            (int) $session->port !== self::EXPECTED_PORT => 'The live session runs on another port.',
+            $session->schema_name !== trim($schema, ' "') => 'The live session resolves another schema.',
+            default => null,
+        };
+    }
+
+    private function dropSchemaObjects(Connection $connection): void
+    {
+        $connection->unprepared(<<<'SQL'
+            DO $$
+            DECLARE item record;
+            BEGIN
+                FOR item IN SELECT viewname FROM pg_views WHERE schemaname = current_schema() LOOP
+                    EXECUTE format('DROP VIEW IF EXISTS %I CASCADE', item.viewname);
+                END LOOP;
+                FOR item IN SELECT tablename FROM pg_tables WHERE schemaname = current_schema() LOOP
+                    EXECUTE format('DROP TABLE IF EXISTS %I CASCADE', item.tablename);
+                END LOOP;
+                FOR item IN SELECT sequencename FROM pg_sequences WHERE schemaname = current_schema() LOOP
+                    EXECUTE format('DROP SEQUENCE IF EXISTS %I CASCADE', item.sequencename);
+                END LOOP;
+                FOR item IN
+                    SELECT p.oid::regprocedure AS signature FROM pg_proc p
+                    JOIN pg_namespace n ON n.oid = p.pronamespace
+                    WHERE n.nspname = current_schema()
+                LOOP
+                    EXECUTE format('DROP FUNCTION IF EXISTS %s CASCADE', item.signature);
+                END LOOP;
+            END
+            $$;
+            SQL);
+    }
+
+    /**
+     * Test data is short-lived and rolled back, so background vacuuming only adds noise and lock contention.
+     */
+    private function disableAutovacuum(Connection $connection): int
+    {
+        $tables = $connection->table('pg_tables')->whereRaw('schemaname = current_schema()')->pluck('tablename');
+        foreach ($tables as $table) {
+            $connection->statement('ALTER TABLE '.$connection->getQueryGrammar()->wrapTable($table).' SET (autovacuum_enabled = false)');
+        }
+
+        return $tables->count();
+    }
+
+    private function refuse(string $message): int
+    {
+        $this->components->error('Refused: '.$message);
+
+        return self::FAILURE;
     }
 }

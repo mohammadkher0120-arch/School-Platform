@@ -1,11 +1,6 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Schedule;
+declare(strict_types=1);
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
-
-Schedule::command('school:send-overdue-reminders')->dailyAt('08:00')->withoutOverlapping()->onOneServer();
+// Console commands live in app/Console/Commands and are registered in bootstrap/app.php.
+// Scheduled tasks are declared here with Illuminate\Support\Facades\Schedule.

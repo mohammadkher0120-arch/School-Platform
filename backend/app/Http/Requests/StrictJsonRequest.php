@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,7 +15,7 @@ abstract class StrictJsonRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // Permissions are enforced by route middleware before the request is resolved.
+        // Authorization runs in the route middleware (policies), before the request is resolved.
         return true;
     }
 

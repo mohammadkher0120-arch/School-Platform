@@ -1,52 +1,48 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
+use App\Enums\StudentStatus;
+use Database\Factories\StudentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['name_ar', 'name_en', 'national_id', 'birth_place', 'nationality', 'gender', 'birth_date', 'admission_date', 'status'])]
+/**
+ * @property int $id
+ * @property int|null $user_id
+ * @property string $student_number
+ * @property string $full_name
+ * @property string|null $phone
+ * @property string|null $guardian_name
+ * @property string|null $guardian_phone
+ * @property StudentStatus $status
+ */
 class Student extends Model
 {
-    use HasFactory;
-    use SoftDeletes;
+    /** @use HasFactory<StudentFactory> */
+    use HasFactory, SoftDeletes;
 
-    public const STATUSES = ['active', 'graduated', 'transferred_out', 'withdrawn', 'suspended'];
+    protected $fillable = ['student_number', 'full_name', 'phone', 'guardian_name', 'guardian_phone'];
 
-    protected $table = 'public.students';
+    protected $attributes = ['status' => 'active'];
+
+    protected function casts(): array
+    {
+        return ['status' => StudentStatus::class];
+    }
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class);
     }
 
     public function enrollments(): HasMany
     {
-        return $this->hasMany(StudentEnrollment::class, 'student_id');
-    }
-
-    public function sectionTransfers(): HasMany
-    {
-        return $this->hasMany(StudentSectionTransfer::class, 'student_id');
-    }
-
-    public function guardians(): BelongsToMany
-    {
-        return $this->belongsToMany(Guardian::class, 'guardian_student', 'student_id', 'guardian_id')
-            ->withPivot(Guardian::LINK_COLUMNS)->withTimestamps();
-    }
-
-    protected function casts(): array
-    {
-        return [
-            'user_id' => 'integer',
-            'birth_date' => 'immutable_date',
-            'admission_date' => 'immutable_date',
-        ];
+        return $this->hasMany(Enrollment::class);
     }
 }

@@ -1,26 +1,47 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+/**
+ * A login account. What it may do comes from its roles; whose data it may see comes from the teacher or student
+ * profile linked to it.
+ *
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property bool $is_active
+ */
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    protected $fillable = ['name', 'email', 'password'];
+
+    protected $hidden = ['password', 'remember_token'];
+
     protected $attributes = ['is_active' => true];
+
+    /** @var list<string>|null */
+    private ?array $permissionNames = null;
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'is_active' => 'boolean',
+        ];
+    }
 
     public function roles(): BelongsToMany
     {
@@ -32,34 +53,40 @@ class User extends Authenticatable
         return $this->hasOne(Teacher::class, 'user_id');
     }
 
-    public function guardian(): HasOne
+    public function student(): HasOne
     {
-        return $this->hasOne(Guardian::class, 'user_id');
+        return $this->hasOne(Student::class, 'user_id');
     }
 
     public function hasPermission(string $permission): bool
     {
-        if ($permission === '' || str_contains($permission, "\0")) {
-            return false;
-        }
+        return in_array($permission, $this->permissionNames(), true);
+    }
 
-        return $this->roles()
-            ->whereHas('permissions', fn (Builder $query) => $query->where('permissions.name', $permission))
-            ->useWritePdo()
-            ->exists();
+    public function hasRole(string $role): bool
+    {
+        return $this->roles()->where('roles.name', $role)->exists();
     }
 
     /**
-     * Get the attributes that should be cast.
+     * The names of every permission granted through the user's roles, sorted. Read once per model instance.
      *
-     * @return array<string, string>
+     * @return list<string>
      */
-    protected function casts(): array
+    public function permissionNames(): array
     {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-            'is_active' => 'boolean',
-        ];
+        return $this->permissionNames ??= Permission::query()
+            ->whereHas('roles.users', fn ($query) => $query->where('users.id', $this->getKey()))
+            ->orderBy('name')
+            ->pluck('name')
+            ->all();
+    }
+
+    /**
+     * Drop the memoized permissions after the user's roles change.
+     */
+    public function forgetPermissions(): void
+    {
+        $this->permissionNames = null;
     }
 }

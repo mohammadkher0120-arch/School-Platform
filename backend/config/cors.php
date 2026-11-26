@@ -6,7 +6,7 @@
  * The API authenticates with the session cookie, so credentials must be allowed and an origin must be named:
  * a wildcard is never valid with credentials. Leave CORS_ALLOWED_ORIGINS empty when the frontend is served from
  * the same origin as the API. List the exact origins otherwise, comma separated, for example
- * "https://school.example,http://localhost:5173".
+ * "https://app.institute.example,http://localhost:5173".
  */
 return [
     'paths' => ['api/*'],

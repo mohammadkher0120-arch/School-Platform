@@ -1,16 +1,22 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-#[Fillable(['display_name_ar', 'display_name_en'])]
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $group
+ * @property string $display_name_ar
+ * @property string|null $display_name_en
+ */
 class Permission extends Model
 {
-    use HasFactory;
+    protected $fillable = ['name', 'group', 'display_name_ar', 'display_name_en'];
 
     public function roles(): BelongsToMany
     {

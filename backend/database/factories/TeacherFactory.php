@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Factories;
 
 use App\Models\Teacher;
@@ -8,19 +10,22 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 /**
  * @extends Factory<Teacher>
  */
-class TeacherFactory extends Factory
+final class TeacherFactory extends Factory
 {
     protected $model = Teacher::class;
 
     public function definition(): array
     {
         return [
-            'employee_number' => 'TCH'.fake()->unique()->numerify('######'),
-            'name_ar' => fake('ar_SA')->name(),
-            'name_en' => fake()->name(),
-            'national_id' => 'TN'.fake()->unique()->numerify('##########'),
-            'gender' => fake()->randomElement(['male', 'female']),
+            'full_name' => fake()->name(),
+            'phone' => fake()->numerify('+9627########'),
+            'specialization' => fake()->randomElement(['Mathematics', 'English', 'Programming', 'Physics', 'Design']),
             'is_active' => true,
         ];
+    }
+
+    public function inactive(): self
+    {
+        return $this->state(['is_active' => false]);
     }
 }

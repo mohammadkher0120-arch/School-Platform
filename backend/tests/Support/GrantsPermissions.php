@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Support;
 
 use App\Models\Permission;
@@ -10,18 +12,14 @@ use Illuminate\Support\Str;
 trait GrantsPermissions
 {
     /**
-     * A user whose only role grants exactly the named permissions. Missing catalog rows are created.
+     * A user whose only role grants exactly the named catalog permissions.
      */
     protected function userWithPermissions(string ...$permissions): User
     {
         $user = User::factory()->create();
-        $role = Role::query()->forceCreate(['name' => 'test-'.Str::uuid(), 'display_name_ar' => 'دور الاختبار']);
+        $role = Role::query()->create(['name' => 'test-'.Str::lower(Str::random(12)), 'display_name_ar' => 'دور اختبار']);
+        $role->permissions()->attach(Permission::query()->whereIn('name', $permissions)->pluck('id'));
         $user->roles()->attach($role);
-        foreach ($permissions as $name) {
-            $permission = Permission::query()->where('name', $name)->first()
-                ?? Permission::query()->forceCreate(['name' => $name, 'group' => explode('.', $name)[0], 'display_name_ar' => 'صلاحية اختبار']);
-            $role->permissions()->attach($permission);
-        }
 
         return $user;
     }

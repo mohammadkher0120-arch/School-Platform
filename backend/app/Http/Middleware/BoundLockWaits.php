@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use Closure;
@@ -19,7 +21,7 @@ class BoundLockWaits
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $timeout = (string) config('school_concurrency.lock_timeout');
+        $timeout = (string) config('institute.lock_timeout');
         if ($request->isMethodSafe() || preg_match('/\A[0-9]{1,6}(?:ms|s|min)\z/', $timeout) !== 1) {
             return $next($request);
         }

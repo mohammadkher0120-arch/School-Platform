@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Support;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -98,6 +100,14 @@ final class Keyset
             $query->orderBy($column, $dir);
         }
         $query->limit(self::PAGE_SIZE + 1);
+    }
+
+    /**
+     * A case-insensitive LIKE pattern that matches the term literally anywhere in the value. Compare it with lower(column).
+     */
+    public static function contains(string $term): string
+    {
+        return '%'.addcslashes(mb_strtolower($term), '\\%_').'%';
     }
 
     /**

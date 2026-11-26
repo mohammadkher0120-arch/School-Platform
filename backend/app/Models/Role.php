@@ -1,19 +1,33 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-#[Fillable(['display_name_ar', 'display_name_en', 'description'])]
+/**
+ * One of the three system roles defined in config/institute_rbac.php.
+ *
+ * @property int $id
+ * @property string $name
+ * @property string $display_name_ar
+ * @property string|null $display_name_en
+ * @property bool $is_system
+ */
 class Role extends Model
 {
     use HasFactory;
 
-    /** The bootstrap administrator role. It is system-managed and never assignable through the API. */
-    public const ADMINISTRATOR = 'school_admin';
+    public const ADMIN = 'institute_admin';
+
+    public const TEACHER = 'teacher';
+
+    public const STUDENT = 'student';
+
+    protected $fillable = ['name', 'display_name_ar', 'display_name_en', 'is_system'];
 
     protected function casts(): array
     {
