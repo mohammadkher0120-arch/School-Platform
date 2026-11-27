@@ -84,6 +84,10 @@ New-Item -ItemType Directory -Force $logs | Out-Null
 foreach ($service in $services) {
     if ($service.Port) {
         $owner = Get-PortOwner $service.Port
+        if ($owner -and $owner.CommandLine -like "*$($service.Dir)*") {
+            Write-Host ("running  {0,-9} (already started, pid {1})" -f $service.Name, $owner.ProcessId)
+            continue
+        }
         if ($owner) {
             Write-Warning ("{0}: port {1} is already in use by pid {2} ({3}). Skipped; stop that process first if it is not this project's." -f $service.Name, $service.Port, $owner.ProcessId, $owner.Name)
             continue
