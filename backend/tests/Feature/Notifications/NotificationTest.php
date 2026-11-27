@@ -56,11 +56,47 @@ final class NotificationTest extends TestCase
         $this->postJson("/api/sessions/{$session->id}/attendance", ['records' => [['student_id' => $alice->id, 'status' => 'present'], ['student_id' => $bob->id, 'status' => 'absent']]])->assertOk();
         $this->postJson("/api/exams/{$exam->id}/marks", ['marks' => [['student_id' => $alice->id, 'score' => 15]]])->assertOk();
         $this->postJson("/api/submissions/{$submission->id}/grade", ['score' => 9])->assertOk();
+        $types = fn (int $userId): array => UserNotification::query()->where('user_id', $userId)->orderBy('type')->pluck('type')->map->value->all();
+        $this->assertSame([], $types($aliceUser->id), 'Results reach the student only once published.');
+
+        $this->postJson("/api/exams/{$exam->id}/publish")->assertOk();
+        $this->postJson("/api/homework/{$submission->assignment_id}/publish")->assertOk();
+        $this->postJson("/api/homework/{$submission->assignment_id}/publish")->assertOk();
         $this->actingAs($this->admin(), 'web')->postJson('/api/invoices', ['student_id' => $bob->id, 'lines' => [['description' => 'Course', 'amount' => '10.00']]])->assertCreated();
 
-        $types = fn (int $userId): array => UserNotification::query()->where('user_id', $userId)->orderBy('type')->pluck('type')->map->value->all();
         $this->assertSame(['exam_graded', 'homework_graded'], $types($aliceUser->id));
         $this->assertSame(['attendance_absent', 'invoice_issued'], $types($bobUser->id));
+    }
+
+    public function test_hand_ins_reach_the_group_teacher(): void
+    {
+        [$teacherUser, $teacher] = $this->teacherAccount();
+        [$studentUser, $student] = $this->studentAccount();
+        $group = $this->groupOf($teacher);
+        $this->enroll($student, $group);
+        $assignment = HomeworkAssignment::factory()->create(['group_id' => $group->id]);
+        $this->actingAs($studentUser, 'web');
+
+        $this->putJson("/api/homework/{$assignment->id}/submission", ['body' => 'First'])->assertCreated();
+        $this->putJson("/api/homework/{$assignment->id}/submission", ['body' => 'Revised'])->assertOk();
+
+        $received = UserNotification::query()->where('user_id', $teacherUser->id)->get();
+        $this->assertCount(1, $received, 'Only the first hand-in notifies.');
+        $this->assertSame('homework_submitted', $received->first()->type->value);
+        $this->assertStringContainsString($student->full_name, $received->first()->body);
+        $this->assertSame($assignment->id, $received->first()->data['assignment_id']);
+    }
+
+    public function test_a_job_queued_by_an_earlier_release_still_delivers(): void
+    {
+        [$user, $student] = $this->studentAccount();
+        // A job without explicit accounts is stored without userIds: the same payload an earlier release queued.
+        $stored = serialize(new DeliverNotifications(NotificationType::InvoiceIssued, 'invoice:old-release', 'T', 'B', [], studentIds: [$student->id]));
+        $this->assertStringNotContainsString('userIds', $stored);
+
+        unserialize($stored)->handle();
+
+        $this->assertSame(1, UserNotification::query()->where('user_id', $user->id)->count());
     }
 
     public function test_a_retried_delivery_does_not_duplicate(): void

@@ -49,6 +49,16 @@ final class PrivateFileStore
         return $this->disk()->download($path, Str::limit($name, 120, '').($extension === '' ? '' : '.'.$extension));
     }
 
+    /**
+     * Stream the file under the name it was uploaded with.
+     */
+    public function downloadAs(string $path, string $filename): StreamedResponse
+    {
+        $name = trim(preg_replace('/[\\\\\/:*?"<>|\x00-\x1F]+/u', ' ', $filename) ?? '') ?: 'download';
+
+        return $this->disk()->download($path, Str::limit($name, 150, ''));
+    }
+
     private function disk(): Filesystem
     {
         return Storage::disk((string) config('institute.uploads.disk'));

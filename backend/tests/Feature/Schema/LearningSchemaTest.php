@@ -31,14 +31,33 @@ final class LearningSchemaTest extends TestCase
         $this->assertSqlState('23514', fn () => DB::table('group_materials')->insert($row + ['type' => 'audio', 'file_path' => 'a.mp3']), 'chk_group_materials_type');
     }
 
-    public function test_one_submission_per_student_and_it_must_have_content(): void
+    public function test_one_submission_per_student_and_each_file_has_one_owner(): void
     {
         $assignment = HomeworkAssignment::factory()->create();
         $student = Student::factory()->create();
-        DB::table('homework_submissions')->insert(['assignment_id' => $assignment->id, 'student_id' => $student->id, 'body' => 'x']);
+        $submission = DB::table('homework_submissions')->insertGetId(['assignment_id' => $assignment->id, 'student_id' => $student->id, 'body' => 'x']);
 
         $this->assertSqlState('23505', fn () => DB::table('homework_submissions')->insert(['assignment_id' => $assignment->id, 'student_id' => $student->id, 'body' => 'y']), 'uq_homework_submissions_assignment_student');
-        $this->assertSqlState('23514', fn () => DB::table('homework_submissions')->insert(['assignment_id' => $assignment->id, 'student_id' => Student::factory()->create()->id]), 'chk_homework_submissions_content');
+        $file = ['path' => 'f/1.pdf', 'original_name' => '1.pdf', 'mime_type' => 'application/pdf', 'size_bytes' => 1];
+        $this->assertSqlState('23514', fn () => DB::table('attachments')->insert($file), 'chk_attachments_owner');
+        $this->assertSqlState('23514', fn () => DB::table('attachments')->insert($file + ['assignment_id' => $assignment->id, 'submission_id' => $submission]), 'chk_attachments_owner');
+        DB::table('attachments')->insert($file + ['submission_id' => $submission]);
+        $this->assertSqlState('23505', fn () => DB::table('attachments')->insert($file + ['assignment_id' => $assignment->id]), 'uq_attachments_path');
+    }
+
+    public function test_online_exams_need_a_window_and_attempts_are_unique(): void
+    {
+        $exam = Exam::factory()->create();
+        $student = Student::factory()->create();
+
+        $this->assertSqlState('23514', fn () => DB::table('exams')->where('id', $exam->id)->update(['mode' => 'online']), 'chk_exams_online_window');
+        $this->assertSqlState('23514', fn () => DB::table('exams')->where('id', $exam->id)->update(['opens_at' => now()]), 'chk_exams_online_window');
+        DB::table('exams')->where('id', $exam->id)->update(['mode' => 'online', 'opens_at' => now(), 'closes_at' => now()->addHour(), 'duration_minutes' => 30]);
+        $attempt = ['exam_id' => $exam->id, 'student_id' => $student->id, 'started_at' => now(), 'deadline_at' => now()->addMinutes(30)];
+        DB::table('exam_attempts')->insert($attempt);
+        $this->assertSqlState('23505', fn () => DB::table('exam_attempts')->insert($attempt), 'uq_exam_attempts_exam_student');
+        $this->assertSqlState('23514', fn () => DB::table('exam_attempts')->where('exam_id', $exam->id)->update(['graded_at' => now(), 'score' => 5]), 'chk_exam_attempts_grading');
+        $this->assertSqlState('23514', fn () => DB::table('exam_questions')->insert(['exam_id' => $exam->id, 'position' => 1, 'kind' => 'essay', 'body' => 'Q', 'points' => 1]), 'chk_exam_questions_kind');
     }
 
     public function test_correction_histories_are_append_only(): void

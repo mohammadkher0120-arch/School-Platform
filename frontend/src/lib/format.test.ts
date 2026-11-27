@@ -1,4 +1,4 @@
-import { formatCount, formatDate, formatMoney, formatPercent, formatTime, parseInstant, setSchoolTimeZone } from './format';
+import { formatCount, formatDate, formatDateTime, formatMoney, formatPercent, formatTime, isoToLocalInput, localInputToIso, parseInstant, setSchoolTimeZone } from './format';
 
 describe('formatMoney', () => {
   it('groups thousands and keeps two decimals without float conversion', () => {
@@ -45,5 +45,28 @@ describe('numbers', () => {
     expect(formatCount(1234)).toBe('1,234');
     expect(formatPercent('96.02')).toBe('96.0%');
     expect(formatPercent(null)).toBe('');
+  });
+});
+
+describe('times in the institute zone', () => {
+  afterAll(() => setSchoolTimeZone('UTC'));
+
+  it('shows and enters times on the institute clock, whatever the device zone', () => {
+    setSchoolTimeZone('Asia/Dubai');
+    expect(formatDateTime('2026-11-27T20:34:00+00:00')).toBe('2026-11-28 00:34');
+    expect(isoToLocalInput('2026-11-27T20:34:00+00:00')).toBe('2026-11-28T00:34');
+    expect(localInputToIso('2026-11-28T00:34')).toBe('2026-11-27T20:34:00.000Z');
+
+    setSchoolTimeZone('Asia/Amman');
+    expect(isoToLocalInput('2026-11-27T20:34:00Z')).toBe('2026-11-27T23:34');
+    expect(localInputToIso(isoToLocalInput('2026-11-27T20:34:00Z'))).toBe('2026-11-27T20:34:00.000Z');
+  });
+
+  it('handles a zone with daylight saving on both sides of the change', () => {
+    setSchoolTimeZone('Europe/Berlin');
+    expect(localInputToIso('2026-01-15T10:00')).toBe('2026-01-15T09:00:00.000Z');
+    expect(localInputToIso('2026-07-15T10:00')).toBe('2026-07-15T08:00:00.000Z');
+    expect(localInputToIso('')).toBeNull();
+    expect(localInputToIso('not a date')).toBeNull();
   });
 });

@@ -15,6 +15,7 @@ import { Textarea, TextInput } from '../../../components/ui/Input';
 import { useToast } from '../../../components/ui/Toast';
 import page from '../../../components/layout/Page.module.css';
 import { CorrectionHistory } from './CorrectionHistory';
+import { formatScore } from '../../../lib/arabicCount';
 
 const SCORE = /^(?:0|[1-9]\d{0,3})(?:\.\d{1,2})?$/;
 
@@ -109,7 +110,7 @@ function MarksBody({ exam, onChanged }: { exam: Exam; onChanged: () => void }) {
       header: 'الدرجة',
       cell: (row) => {
         if (row.mark) {
-          return row.mark.is_absent ? <StatusChip tone="error" label="غائب" /> : <bdi dir="ltr">{`${row.mark.score} / ${exam.max_score}`}</bdi>;
+          return row.mark.is_absent ? <StatusChip tone="error" label="غائب" /> : <bdi dir="ltr">{formatScore(row.mark.score, exam.max_score)}</bdi>;
         }
         const draft = draftOf(row.student.id);
         return (

@@ -66,6 +66,12 @@ final class ExamTest extends TestCase
         $bobMark = ExamMark::query()->create(['exam_id' => $exam->id, 'student_id' => $bob->id, 'score' => '11.00']);
         $this->actingAs($aliceUser, 'web');
 
+        // Until the teacher publishes, the mark stays hidden.
+        $this->getJson("/api/groups/{$group->id}/exams")->assertOk()->assertJsonPath('data.0.my_mark', null)->assertJsonPath('data.0.results_published', false);
+        $this->assertNull($this->getJson("/api/exams/{$exam->id}/marks")->assertOk()->json('data.0.mark'));
+        $this->postJson("/api/exams/{$exam->id}/publish")->assertForbidden();
+        $exam->forceFill(['results_published_at' => now()])->save();
+
         $this->getJson("/api/groups/{$group->id}/exams")->assertOk()->assertJsonPath('data.0.my_mark.score', '18.00');
         $rows = $this->getJson("/api/exams/{$exam->id}/marks")->assertOk()->json('data');
         $this->assertCount(1, $rows);

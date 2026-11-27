@@ -10,6 +10,12 @@ return [
     'lock_timeout' => env('INSTITUTE_LOCK_TIMEOUT', '5s'),
 
     /*
+    | The institute's clock. Timestamps are stored and returned in UTC; the frontend shows and enters times in this
+    | zone (it is part of the institute profile) and the server writes notification texts in it.
+    */
+    'timezone' => env('INSTITUTE_TIMEZONE', 'Asia/Amman'),
+
+    /*
     | Uploaded files live on the private disk and are only streamed through authorized endpoints.
     | Sizes are in kilobytes.
     */
@@ -24,8 +30,14 @@ return [
         'homework' => [
             'directory' => 'homework',
             'max_kb' => 15360,
-            'extensions' => ['pdf', 'docx', 'pptx', 'xlsx', 'zip', 'jpg', 'png', 'txt'],
+            'extensions' => ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'zip', 'jpg', 'jpeg', 'png', 'webp', 'txt', 'mp3', 'm4a'],
         ],
+        // Exam papers and the answer sheets students upload during an online exam.
+        'exams' => [
+            'directory' => 'exams',
+        ],
+        // The most files one homework, submission, exam or exam attempt may carry.
+        'max_files' => 10,
         'logo' => [
             'directory' => 'institute',
             'max_kb' => 2048,

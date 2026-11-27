@@ -24,6 +24,8 @@ final class InstituteProfileResource extends JsonResource
             'currency_code' => $this->currency_code,
             'logo_url' => app(InstituteProfileService::class)->logoUrl($this->resource),
             'is_configured' => $this->exists,
+            // The institute's clock: the frontend shows and enters every time in it, as the server writes notifications.
+            'time_zone' => (string) config('institute.timezone', 'UTC'),
         ];
     }
 }

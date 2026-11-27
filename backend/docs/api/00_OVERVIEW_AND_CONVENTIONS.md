@@ -2,15 +2,15 @@
 
 The backend of a private institute management system: courses run as groups, each group has one teacher and enrolled
 students, and everything else (lecture materials, homework, attendance, exams, chat, invoices) hangs off a group.
-One deployment serves one institute. This contract covers all **90** `/api` routes and is checked against the router
+One deployment serves one institute. This contract covers all **106** `/api` routes and is checked against the router
 by `tests/Feature/Docs/ApiDocumentationTest.php`.
 
 | File | Routes |
 |---|---|
 | [01 Auth, account, dashboard, settings, users, notifications](01_AUTH_ACCOUNT_SETTINGS_NOTIFICATIONS.md) | 18 |
 | [02 Courses, groups, teachers, students, enrollments](02_COURSES_GROUPS_PEOPLE_ENROLLMENTS.md) | 22 |
-| [03 Lecture materials and homework](03_MATERIALS_HOMEWORK.md) | 18 |
-| [04 Sessions, attendance, exams and marks](04_ATTENDANCE_EXAMS.md) | 15 |
+| [03 Lecture materials, homework and files](03_MATERIALS_HOMEWORK.md) | 20 |
+| [04 Sessions, attendance, exams, marks and online exams](04_ATTENDANCE_EXAMS.md) | 29 |
 | [05 Chat and finance](05_CHAT_FINANCE.md) | 17 |
 
 ## 1. Authentication (session cookie + CSRF)
@@ -43,12 +43,13 @@ Three system roles. A permission says which *kind* of action a role may take; th
 | materials.view | ✓ | ✓ | ✓ |
 | materials.manage | ✓ | ✓ | |
 | homework.view | ✓ | ✓ | ✓ |
-| homework.manage (create, grade) | ✓ | ✓ | |
+| homework.manage (create, grade, publish) | ✓ | ✓ | |
 | homework.submit | | | ✓ |
 | attendance.view | ✓ | ✓ | ✓ |
 | attendance.manage | ✓ | ✓ | |
 | exams.view | ✓ | ✓ | ✓ |
-| exams.manage | ✓ | ✓ | |
+| exams.manage (create, mark, grade, publish) | ✓ | ✓ | |
+| exams.take (online exams) | | | ✓ |
 | chat.use | ✓ | ✓ | ✓ |
 | chat.moderate | ✓ | | |
 | finance.manage | ✓ | | |
@@ -74,8 +75,8 @@ from `config/institute_rbac.php`.
   documented fields (unknown fields, an empty object on an update, or any query string → 422 with `errors.payload`).
   String fields are trimmed; an empty string becomes `null` (so a required field rejects it and a nullable one is
   cleared).
-- **Uploads** use `multipart/form-data`: materials, homework with an attachment, homework submissions with a file and
-  the institute logo. Booleans in multipart are `1`/`0`. PHP only parses multipart bodies on POST, so a `PUT` with a
+- **Uploads** use `multipart/form-data`: materials, homework, submissions, exam papers and exam answer sheets (several
+  files under `attachments[]`), and the institute logo. Booleans in multipart are `1`/`0`. PHP only parses multipart bodies on POST, so a `PUT` with a
   file is sent as `POST` with a `_method=PUT` field.
 - **Path identifiers** are positive integers. Anything else is a 404 before the database is asked.
 
@@ -136,9 +137,11 @@ Domain conflict codes (all 409 unless noted): `email_taken`, `account_protected`
 `reset_token_invalid`, `course_code_taken`, `course_inactive`, `teacher_inactive`, `capacity_below_enrollments`,
 `student_number_taken`, `student_has_active_enrollments`, `already_enrolled`, `group_full`, `group_not_open`,
 `student_not_active`, `enrollment_transition_invalid`, `material_not_a_link`, `material_not_a_file`,
-`attachment_missing`, `submission_closed`, `submission_graded`, `max_score_below_grades`, `group_cancelled`,
+`submission_closed`, `submission_graded`, `max_score_below_grades`, `group_cancelled`,
 `session_outside_group_dates`, `session_exists`, `student_not_enrolled`, `correction_required`,
-`correction_unchanged`, `correction_immutable`, `max_score_below_marks`, `mark_exceeds_maximum`,
+`correction_unchanged`, `correction_immutable`, `max_score_below_marks`, `mark_exceeds_maximum`, `exam_is_online`,
+`exam_not_online`, `exam_window_invalid`, `exam_has_attempts`, `exam_not_open`, `exam_not_ready`,
+`attempt_already_submitted`, `attempt_closed`, `attempt_not_submitted`, `grading_incomplete`,
 `enrollment_already_invoiced`, `invoice_enrollment_mismatch`, `allocation_target_invalid`, `payment_over_allocation`,
 `invoice_over_allocation`, `refund_exceeds_available`, `invoice_not_voidable`, `invoice_lines_mismatch`,
 `finance_record_immutable`.
@@ -197,14 +200,16 @@ Domain conflict codes (all 409 unless noted): `email_taken`, `account_protected`
 | GET | /api/homework/{assignment} | homework.view + member |
 | PATCH | /api/homework/{assignment} | homework.manage + runs group |
 | DELETE | /api/homework/{assignment} | homework.manage + runs group |
-| GET | /api/homework/{assignment}/attachment | homework.view + member |
+| POST | /api/homework/{assignment}/attachments | homework.manage + runs group |
+| POST | /api/homework/{assignment}/publish | homework.manage + runs group |
 | GET | /api/homework/{assignment}/submissions | homework.manage + runs group |
 | GET | /api/homework/{assignment}/submission | homework.submit + member |
 | PUT | /api/homework/{assignment}/submission | homework.submit + active enrollment |
-| GET | /api/submissions/{submission}/download | owner student, or homework.manage + runs group |
 | POST | /api/submissions/{submission}/grade | homework.manage + runs group |
 | GET | /api/me/homework | homework.submit |
 | GET | /api/teacher/homework/pending | homework.manage (scoped) |
+| GET | /api/attachments/{attachment}/download | follows the owning record |
+| DELETE | /api/attachments/{attachment} | follows the owning record |
 | GET | /api/groups/{group}/sessions | attendance.view + member |
 | POST | /api/groups/{group}/sessions | attendance.manage + runs group |
 | GET | /api/sessions/{session} | attendance.view + member |
@@ -220,6 +225,20 @@ Domain conflict codes (all 409 unless noted): `email_taken`, `account_protected`
 | POST | /api/exams/{exam}/marks | exams.manage + runs group |
 | PATCH | /api/marks/{mark} | exams.manage + runs group |
 | GET | /api/marks/{mark}/corrections | owner student, or exams.view + runs group |
+| POST | /api/exams/{exam}/publish | exams.manage + runs group |
+| POST | /api/exams/{exam}/attachments | exams.manage + runs group |
+| GET | /api/me/exams | exams.take |
+| GET | /api/exams/{exam}/questions | exams.manage + runs group |
+| PUT | /api/exams/{exam}/questions | exams.manage + runs group |
+| GET | /api/exams/{exam}/attempts | exams.manage + runs group |
+| POST | /api/exams/{exam}/attempt | exams.take + active enrollment |
+| GET | /api/exams/{exam}/attempt | exams.take + member |
+| GET | /api/attempts/{attempt} | owner student, or exams.manage + runs group |
+| PUT | /api/attempts/{attempt}/answers | owner student |
+| POST | /api/attempts/{attempt}/files | owner student |
+| POST | /api/attempts/{attempt}/submit | owner student |
+| POST | /api/attempts/{attempt}/grade | exams.manage + runs group |
+| GET | /api/teacher/exams/pending | exams.manage (scoped) |
 | GET | /api/conversations | chat.use |
 | GET | /api/conversations/contacts | chat.use |
 | POST | /api/conversations/direct | chat.use + pairing rule |

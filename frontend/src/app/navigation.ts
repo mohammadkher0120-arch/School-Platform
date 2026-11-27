@@ -1,4 +1,4 @@
-import { BookOpen, ClipboardList, ContactRound, LayoutDashboard, MessagesSquare, Settings, UsersRound, Wallet, type LucideIcon } from 'lucide-react';
+import { BookOpen, ClipboardList, ContactRound, FilePen, LayoutDashboard, MessagesSquare, Settings, UsersRound, Wallet, type LucideIcon } from 'lucide-react';
 import type { Perspective } from './auth';
 
 export interface NavItem {
@@ -23,8 +23,8 @@ interface NavDefinition {
 /*
  * The nine screens, in menu order:
  * - administrator: dashboard, courses and groups, students, teachers, messages, finance, settings
- * - teacher: dashboard, my groups, my students, homework (grading queue), messages
- * - student: dashboard, my courses, my homework, messages, my account
+ * - teacher: dashboard, my groups, my students, homework (grading queue), exams (online exams to grade), messages
+ * - student: dashboard, my courses, my homework, my exams, messages, my account
  * Notifications live in the top bar; a group opens its hub page from the groups list.
  */
 const DEFINITIONS: NavDefinition[] = [
@@ -33,6 +33,7 @@ const DEFINITIONS: NavDefinition[] = [
   { key: 'students', icon: UsersRound, to: '/students', anyOf: ['students.view'], labels: { admin: 'الطلاب', teacher: 'طلابي' } },
   { key: 'teachers', icon: ContactRound, to: '/teachers', anyOf: ['teachers.manage'], labels: { admin: 'الأساتذة' } },
   { key: 'homework', icon: ClipboardList, to: '/homework', anyOf: ['homework.manage', 'homework.submit'], labels: { teacher: 'الوظائف', student: 'وظائفي' } },
+  { key: 'exams', icon: FilePen, to: '/exams', anyOf: ['exams.manage', 'exams.take'], labels: { teacher: 'الامتحانات', student: 'امتحاناتي' } },
   { key: 'messages', icon: MessagesSquare, to: '/messages', anyOf: ['chat.use'], labels: { admin: 'الرسائل', teacher: 'الرسائل', student: 'الرسائل' } },
   { key: 'finance', icon: Wallet, to: '/finance', anyOf: ['finance.manage'], labels: { admin: 'المالية' } },
   { key: 'my-finance', icon: Wallet, to: '/my-finance', anyOf: ['finance.view_own'], labels: { student: 'حسابي المالي' } },

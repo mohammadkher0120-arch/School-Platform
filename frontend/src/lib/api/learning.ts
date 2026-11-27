@@ -1,11 +1,16 @@
 import { api, downloadFile } from './client';
 import { getData, patchData, postData, putData, uploadData, getPage, type FormPayload } from './endpoints';
 import type {
+  AttemptRosterLine,
   AttendanceRecord,
   AttendanceStatus,
   Correction,
   Exam,
+  ExamAttempt,
   ExamMark,
+  ExamQuestion,
+  PendingAttempt,
+  QuestionKind,
   GroupSession,
   HomeworkAssignment,
   HomeworkState,
@@ -48,14 +53,30 @@ export const materialsApi = {
   download: (path: string) => downloadFile(path),
 };
 
-/** docs/api/03 — homework, submissions and grading. */
+/** docs/api/03 — files of homework, submissions, exam papers and attempts. */
+export const attachmentsApi = {
+  download: (path: string) => downloadFile(path),
+  remove: (id: number) => api.delete<void>(`/api/attachments/${id}`),
+};
+
+function appendFiles(form: FormData, files: readonly File[]): void {
+  for (const file of files) form.append('attachments[]', file);
+}
+
+function filesForm(files: readonly File[]): FormData {
+  const form = new FormData();
+  appendFiles(form, files);
+  return form;
+}
+
+/** docs/api/03 — homework, submissions, grading and publishing results. */
 export interface HomeworkInput {
   title: string;
   description: string;
   due_at: string;
   max_score: string | null;
   allow_late: boolean;
-  attachment: File | null;
+  files: File[];
 }
 
 export const homeworkApi = {
@@ -68,18 +89,22 @@ export const homeworkApi = {
     form.append('due_at', input.due_at);
     if (input.max_score) form.append('max_score', input.max_score);
     form.append('allow_late', input.allow_late ? '1' : '0');
-    if (input.attachment) form.append('attachment', input.attachment);
+    appendFiles(form, input.files);
     return uploadData<HomeworkAssignment>(`/api/groups/${groupId}/homework`, form);
   },
   update: (id: number, body: FormPayload) => patchData<HomeworkAssignment>(`/api/homework/${id}`, body),
+  addFiles: (id: number, files: readonly File[]) => uploadData<HomeworkAssignment>(`/api/homework/${id}/attachments`, filesForm(files)),
+  publish: (id: number) => postData<HomeworkAssignment>(`/api/homework/${id}/publish`),
   remove: (id: number) => api.delete<void>(`/api/homework/${id}`),
   submissions: (id: number, signal?: AbortSignal) => getData<SubmissionRosterLine[]>(`/api/homework/${id}/submissions`, undefined, signal),
   mySubmission: (id: number, signal?: AbortSignal) => getData<HomeworkSubmission | null>(`/api/homework/${id}/submission`, undefined, signal),
-  submit: (id: number, body: string | null, attachment: File | null) => {
-    if (!attachment) return putData<HomeworkSubmission>(`/api/homework/${id}/submission`, { body });
+  /** Hand in or revise: the text replaces the earlier one, `removeIds` drops earlier files and `files` adds new ones. */
+  submit: (id: number, body: string | null, files: readonly File[], removeIds: readonly number[]) => {
+    if (files.length === 0) return putData<HomeworkSubmission>(`/api/homework/${id}/submission`, { body, ...(removeIds.length > 0 ? { remove_attachment_ids: removeIds } : {}) });
     const form = new FormData();
     if (body) form.append('body', body);
-    form.append('attachment', attachment);
+    appendFiles(form, files);
+    for (const removeId of removeIds) form.append('remove_attachment_ids[]', String(removeId));
     return uploadData<HomeworkSubmission>(`/api/homework/${id}/submission`, form, 'PUT');
   },
   grade: (submissionId: number, body: { score: string | null; feedback: string | null }) =>
@@ -88,7 +113,6 @@ export const homeworkApi = {
     getPage<HomeworkAssignment>('/api/me/homework', afterId, { state }, signal),
   gradingQueue: (groupId: number | undefined, afterId: string | null, signal?: AbortSignal) =>
     getPage<HomeworkSubmission>('/api/teacher/homework/pending', afterId, { group_id: groupId }, signal),
-  download: (path: string) => downloadFile(path),
 };
 
 /** docs/api/04 — sessions and attendance. */
@@ -110,13 +134,47 @@ export interface MarkEntry {
   note?: string | null;
 }
 
+export interface QuestionInput {
+  kind: QuestionKind;
+  body: string;
+  points: string;
+  options?: Array<{ body: string; is_correct: boolean }>;
+}
+
+export interface AnswerInput {
+  question_id: number;
+  option_ids?: number[];
+  text?: string | null;
+}
+
 export const examsApi = {
   list: (groupId: number, signal?: AbortSignal) => getData<Exam[]>(`/api/groups/${groupId}/exams`, undefined, signal),
+  show: (id: number, signal?: AbortSignal) => getData<Exam>(`/api/exams/${id}`, undefined, signal),
   create: (groupId: number, body: FormPayload) => postData<Exam>(`/api/groups/${groupId}/exams`, body),
   update: (id: number, body: FormPayload) => patchData<Exam>(`/api/exams/${id}`, body),
   remove: (id: number) => api.delete<void>(`/api/exams/${id}`),
+  publish: (id: number) => postData<Exam>(`/api/exams/${id}/publish`),
+  addFiles: (id: number, files: readonly File[]) => uploadData<Exam>(`/api/exams/${id}/attachments`, filesForm(files)),
   marks: (id: number, signal?: AbortSignal) => getData<MarkRosterLine[]>(`/api/exams/${id}/marks`, undefined, signal),
   record: (id: number, marks: MarkEntry[]) => postData<MarkRosterLine[]>(`/api/exams/${id}/marks`, { marks }),
   correct: (markId: number, body: { score: string | null; is_absent: boolean; reason: string }) => patchData<ExamMark>(`/api/marks/${markId}`, body),
   corrections: (markId: number, signal?: AbortSignal) => getData<Correction[]>(`/api/marks/${markId}/corrections`, undefined, signal),
+  mine: (afterId: string | null, signal?: AbortSignal) => getPage<Exam>('/api/me/exams', afterId, {}, signal),
+  questions: (id: number, signal?: AbortSignal) => getData<ExamQuestion[]>(`/api/exams/${id}/questions`, undefined, signal),
+  replaceQuestions: (id: number, questions: QuestionInput[]) => putData<ExamQuestion[]>(`/api/exams/${id}/questions`, { questions }),
+  attempts: (id: number, signal?: AbortSignal) => getData<AttemptRosterLine[]>(`/api/exams/${id}/attempts`, undefined, signal),
+  pendingAttempts: (groupId: number | undefined, afterId: string | null, signal?: AbortSignal) =>
+    getPage<PendingAttempt>('/api/teacher/exams/pending', afterId, { group_id: groupId }, signal),
+};
+
+/** docs/api/04 — taking an online exam and grading attempts. */
+export const attemptsApi = {
+  start: (examId: number) => postData<ExamAttempt>(`/api/exams/${examId}/attempt`),
+  mine: (examId: number, signal?: AbortSignal) => getData<ExamAttempt | null>(`/api/exams/${examId}/attempt`, undefined, signal),
+  show: (id: number, signal?: AbortSignal) => getData<ExamAttempt>(`/api/attempts/${id}`, undefined, signal),
+  saveAnswers: (id: number, answers: AnswerInput[]) => putData<ExamAttempt>(`/api/attempts/${id}/answers`, { answers }),
+  addFiles: (id: number, files: readonly File[]) => uploadData<ExamAttempt>(`/api/attempts/${id}/files`, filesForm(files)),
+  submit: (id: number) => postData<ExamAttempt>(`/api/attempts/${id}/submit`),
+  grade: (id: number, body: { answers?: Array<{ question_id: number; points: string; feedback?: string | null }>; score?: string | null; feedback?: string | null }) =>
+    postData<ExamAttempt>(`/api/attempts/${id}/grade`, body),
 };

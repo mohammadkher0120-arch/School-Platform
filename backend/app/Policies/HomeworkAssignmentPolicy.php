@@ -31,6 +31,12 @@ final class HomeworkAssignmentPolicy
         return $this->groups->manageHomework($user, $assignment->group);
     }
 
+    /** Add files to the homework, and publish its results. */
+    public function manage(User $user, HomeworkAssignment $assignment): Response
+    {
+        return $this->groups->manageHomework($user, $assignment->group);
+    }
+
     public function viewSubmissions(User $user, HomeworkAssignment $assignment): Response
     {
         return $this->groups->manageHomework($user, $assignment->group);

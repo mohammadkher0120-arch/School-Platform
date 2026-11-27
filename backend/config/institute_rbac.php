@@ -27,6 +27,7 @@ return [
         'attendance.manage' => ['ar' => 'تسجيل الحضور وتصحيحه', 'en' => 'Record and correct attendance'],
         'exams.view' => ['ar' => 'عرض الامتحانات والدرجات', 'en' => 'View exams and marks'],
         'exams.manage' => ['ar' => 'إدارة الامتحانات ورصد الدرجات', 'en' => 'Manage exams and marks'],
+        'exams.take' => ['ar' => 'تقديم الامتحانات الإلكترونية', 'en' => 'Take online exams'],
         'chat.use' => ['ar' => 'استخدام المحادثات', 'en' => 'Use chat'],
         'chat.moderate' => ['ar' => 'الإشراف على كل المحادثات', 'en' => 'Moderate all conversations'],
         'finance.manage' => ['ar' => 'إدارة الفواتير والدفعات', 'en' => 'Manage invoices and payments'],
@@ -60,7 +61,7 @@ return [
             'en' => 'Student',
             'permissions' => [
                 'courses.view', 'groups.view', 'materials.view', 'homework.view', 'homework.submit',
-                'attendance.view', 'exams.view', 'chat.use', 'finance.view_own',
+                'attendance.view', 'exams.view', 'exams.take', 'chat.use', 'finance.view_own',
             ],
         ],
     ],

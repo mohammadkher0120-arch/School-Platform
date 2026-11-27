@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\AttachmentsRequest;
 use App\Http\Requests\Homework\StoreHomeworkRequest;
 use App\Http\Requests\Homework\UpdateHomeworkRequest;
 use App\Http\Resources\HomeworkAssignmentResource;
@@ -14,10 +15,10 @@ use App\Models\HomeworkAssignment;
 use App\Services\Access\AccessScope;
 use App\Services\Homework\HomeworkService;
 use App\Support\Keyset;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class HomeworkController extends Controller
 {
@@ -35,7 +36,7 @@ final class HomeworkController extends Controller
 
     public function store(StoreHomeworkRequest $request, Group $group): JsonResponse
     {
-        $assignment = $this->homework->create($group, $request->user(), $request->safe()->except('attachment'), $request->file('attachment'));
+        $assignment = $this->homework->create($group, $request->user(), $request->safe()->except('attachments'), array_values($request->file('attachments', [])));
 
         return $this->respond(new HomeworkAssignmentResource($assignment), 201);
     }
@@ -43,10 +44,11 @@ final class HomeworkController extends Controller
     public function show(Request $request, HomeworkAssignment $assignment): JsonResponse
     {
         $studentId = $this->scope->restrictedStudentId($request->user(), $assignment->group);
+        $assignment->load('attachments');
         if ($studentId !== null) {
-            $assignment->load(['submissions' => fn ($own) => $own->where('student_id', $studentId)]);
+            $assignment->load(['submissions' => fn ($own) => $own->where('student_id', $studentId)->with('attachments')]);
         } else {
-            $assignment->loadCount('submissions');
+            $assignment->loadCount(['submissions', 'submissions as graded_count' => fn (Builder $query) => $query->whereNotNull('graded_at')]);
         }
 
         return $this->respond(new HomeworkAssignmentResource($assignment));
@@ -64,9 +66,14 @@ final class HomeworkController extends Controller
         return response()->noContent();
     }
 
-    public function attachment(HomeworkAssignment $assignment): StreamedResponse
+    public function addAttachments(AttachmentsRequest $request, HomeworkAssignment $assignment): JsonResponse
     {
-        return $this->homework->downloadAttachment($assignment);
+        return $this->respond(new HomeworkAssignmentResource($this->homework->addAttachments($assignment, $request->user(), array_values($request->file('attachments', [])))));
+    }
+
+    public function publish(HomeworkAssignment $assignment): JsonResponse
+    {
+        return $this->respond(new HomeworkAssignmentResource($this->homework->publish($assignment)));
     }
 
     public function submissions(Request $request, HomeworkAssignment $assignment): JsonResponse

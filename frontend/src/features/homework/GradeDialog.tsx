@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { homeworkApi } from '../../lib/api/learning';
 import type { HomeworkSubmission } from '../../lib/api/types';
+import { formatDateTime } from '../../lib/format';
 import { useSubmission } from '../../components/forms/useSubmission';
+import { AttachmentList } from '../../components/ui/AttachmentList';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import { Alert } from '../../components/ui/Display';
@@ -17,12 +19,14 @@ interface GradeDialogProps {
   submission: HomeworkSubmission | null;
   studentName: string;
   maxScore: string | null;
+  /** Whether the results of this homework are already published (the student then sees the grade at once). */
+  published?: boolean;
   onClose: () => void;
   onSaved: (submission: HomeworkSubmission) => void;
 }
 
-/** Grades a submission (or re-grades it). A scored assignment needs a score within its maximum. */
-export function GradeDialog({ open, submission, studentName, maxScore, onClose, onSaved }: GradeDialogProps) {
+/** Reads the student's answer and files, then grades (or re-grades). A scored homework needs a score within its maximum. */
+export function GradeDialog({ open, submission, studentName, maxScore, published = false, onClose, onSaved }: GradeDialogProps) {
   const toast = useToast();
   const saving = useSubmission(['score', 'feedback']);
   const [score, setScore] = useState('');
@@ -47,7 +51,7 @@ export function GradeDialog({ open, submission, studentName, maxScore, onClose, 
     setScoreError('');
     const saved = await saving.run(() => homeworkApi.grade(submission.id, { score: score || null, feedback: feedback.trim() || null }));
     if (saved) {
-      toast.show('success', 'حُفظ التصحيح وأُبلغ الطالب.');
+      toast.show('success', published ? 'حُفظ التصحيح وأُبلغ الطالب.' : 'حُفظ التصحيح. يراه الطالب عند نشر النتائج.');
       onSaved(saved);
     }
   };
@@ -56,6 +60,7 @@ export function GradeDialog({ open, submission, studentName, maxScore, onClose, 
     <Dialog
       open={open}
       title={`تصحيح حل ${studentName}`}
+      size="complex"
       busy={saving.saving}
       onClose={onClose}
       footer={
@@ -71,7 +76,14 @@ export function GradeDialog({ open, submission, studentName, maxScore, onClose, 
     >
       <form id="grade-form" onSubmit={submit} noValidate className={page.stack}>
         {saving.formError ? <Alert tone="error" live="assertive">{saving.formError}</Alert> : null}
-        {submission?.body ? <p className={page.muted}>{submission.body}</p> : null}
+        {submission ? (
+          <p className={page.muted}>
+            سُلّم في <bdi dir="ltr">{formatDateTime(submission.submitted_at)}</bdi>
+            {submission.is_late ? ' (متأخراً)' : ''}
+          </p>
+        ) : null}
+        {submission?.body ? <p className={page.preserved}>{submission.body}</p> : null}
+        <AttachmentList label={`ملفات حل ${studentName}`} files={submission?.attachments ?? []} />
         <FormField label={maxScore !== null ? `الدرجة من ${maxScore}` : 'الدرجة'} required={maxScore !== null} error={scoreError || saving.fieldErrors.score}>
           {(control) => <TextInput {...control} inputMode="decimal" dir="ltr" value={score} onChange={(event) => setScore(event.target.value)} />}
         </FormField>

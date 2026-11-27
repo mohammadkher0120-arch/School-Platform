@@ -14,6 +14,7 @@ use App\Models\Payment;
 use App\Models\PaymentAllocation;
 use App\Models\Refund;
 use App\Models\User;
+use App\Support\InstituteClock;
 use App\Support\Keyset;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
@@ -53,7 +54,7 @@ final class PaymentService
     public function record(User $receiver, array $attributes, ?array $allocations, bool $autoAllocate): Payment
     {
         $payment = DB::transaction(function () use ($receiver, $attributes, $allocations, $autoAllocate): Payment {
-            $payment = Payment::query()->create([...$attributes, 'paid_on' => $attributes['paid_on'] ?? now()->toDateString(), 'received_by' => $receiver->id]);
+            $payment = Payment::query()->create([...$attributes, 'paid_on' => $attributes['paid_on'] ?? InstituteClock::today()->toDateString(), 'received_by' => $receiver->id]);
             if ($allocations !== null) {
                 $this->applyAllocations($payment, $receiver, $allocations);
             } elseif ($autoAllocate) {

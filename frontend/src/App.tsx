@@ -11,6 +11,8 @@ import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
 import { OverviewPage } from './features/overview/OverviewPage';
 import { NotificationsPage } from './features/notifications/NotificationsPage';
 import { GroupsPage } from './features/groups/GroupsPage';
+import { ExamTakePage } from './features/exams/ExamTakePage';
+import { ExamsPage } from './features/exams/ExamsPage';
 import { FinancePage } from './features/finance/FinancePage';
 import { MyFinancePage } from './features/finance/MyFinancePage';
 import { HomeworkPage } from './features/homework/HomeworkPage';
@@ -98,6 +100,8 @@ export function App() {
                 <Route path="teachers" element={guarded(['teachers.manage'], <TeachersPage />)} />
                 <Route path="teachers/:teacherId" element={guarded(['teachers.manage'], <TeacherProfilePage />)} />
                 <Route path="homework" element={guarded(['homework.manage', 'homework.submit'], <HomeworkPage />)} />
+                <Route path="exams" element={guarded(['exams.manage', 'exams.take'], <ExamsPage />)} />
+                <Route path="exams/:examId" element={guarded(['exams.take'], <ExamTakePage />)} />
                 <Route path="messages" element={guarded(['chat.use'], <MessagesPage />)} />
                 <Route path="messages/:conversationId" element={guarded(['chat.use'], <MessagesPage />)} />
                 <Route path="finance" element={guarded(['finance.manage'], <FinancePage />)} />

@@ -1,58 +1,116 @@
 import { useMemo, useState } from 'react';
-import { CircleAlert, ClipboardList, History, ListChecks, Pencil, Plus, RotateCw, Trash2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { CircleAlert, ClipboardList, FilePen, FileText, History, ListChecks, Megaphone, Pencil, Plus, RotateCw, Trash2, UsersRound } from 'lucide-react';
 import { examsApi } from '../../../lib/api/learning';
 import { describeLoadError } from '../../../lib/api/messages';
 import type { Exam, Group } from '../../../lib/api/types';
-import { todayIso } from '../../../lib/format';
+import { formatCount, formatDateTime } from '../../../lib/format';
+import { EXAM_MODE } from '../../../lib/labels';
 import { useResource } from '../../../lib/useKeyset';
-import type { FieldSpec } from '../../../components/forms/entityForm';
-import { EntityFormDialog } from '../../../components/forms/EntityFormDialog';
 import { Button } from '../../../components/ui/Button';
 import { DataTable, type Column } from '../../../components/ui/DataTable';
-import { EmptyState, StatusChip } from '../../../components/ui/Display';
+import { EmptyState, StatusChip, Tag } from '../../../components/ui/Display';
 import { ConfirmDialog, RowMenu } from '../../../components/ui/Records';
 import page from '../../../components/layout/Page.module.css';
+import { AttemptsDialog } from '../../exams/AttemptsDialog';
+import { ExamFormDialog } from '../../exams/ExamFormDialog';
+import { ExamPaperDialog } from '../../exams/ExamPaperDialog';
+import { QuestionsEditor } from '../../exams/QuestionsEditor';
+import { studentExamAction, studentExamState, studentScore } from '../../exams/examStatus';
 import { CorrectionHistory } from './CorrectionHistory';
 import { MarksSheet } from './MarksSheet';
+import { countOf, NOUNS } from '../../../lib/arabicCount';
 
-const EXAM_FIELDS: FieldSpec[] = [
-  { name: 'title', label: 'عنوان الامتحان', required: true, maxLength: 200, wide: true },
-  { name: 'exam_date', label: 'تاريخ الامتحان', kind: 'date', required: true },
-  { name: 'max_score', label: 'الدرجة القصوى', kind: 'money', required: true, hint: 'مثل 20 أو 100.' },
-];
-
-/** Exams of the group: the teacher records marks and corrects them with a reason; a student reads their own mark. */
+/**
+ * Exams of the group. Offline: the teacher records marks (corrections need a reason). Online: the teacher writes the
+ * questions or uploads the exam paper, students take it in the window, the teacher grades the attempts. Results are
+ * published by the teacher; a student opens an online exam from here.
+ */
 export function ExamsTab({ group, runs, isStudent }: { group: Group; runs: boolean; isStudent: boolean }) {
+  const navigate = useNavigate();
   const list = useResource((signal) => examsApi.list(group.id, signal), `exams-${group.id}`);
   const [editing, setEditing] = useState<{ open: boolean; exam: Exam | null }>({ open: false, exam: null });
   const [removing, setRemoving] = useState<Exam | null>(null);
   const [marking, setMarking] = useState<Exam | null>(null);
+  const [questions, setQuestions] = useState<Exam | null>(null);
+  const [paper, setPaper] = useState<Exam | null>(null);
+  const [attempts, setAttempts] = useState<Exam | null>(null);
+  const [publishing, setPublishing] = useState<Exam | null>(null);
   const [history, setHistory] = useState<Exam | null>(null);
   const historyMarkId = history?.my_mark?.id ?? 0;
   const loadHistory = useMemo(() => (signal: AbortSignal) => examsApi.corrections(historyMarkId, signal), [historyMarkId]);
 
   const columns: Column<Exam>[] = [
-    { key: 'title', header: 'الامتحان', cell: (row) => row.title },
-    { key: 'date', header: 'التاريخ', numeric: true, cell: (row) => <bdi dir="ltr">{row.exam_date}</bdi> },
+    {
+      key: 'title',
+      header: 'الامتحان',
+      cell: (row) => (
+        <span className={page.cellStack}>
+          <span>{row.title}</span>
+          <span className={page.actionsRow}>
+            <Tag>{EXAM_MODE[row.mode]}</Tag>
+            {row.mode === 'online' && runs ? (
+              <span className={page.secondaryLine}>
+                {countOf(row.questions_count ?? 0, NOUNS.question)}{row.attachments && row.attachments.length > 0 ? ` · ورقة امتحان (${formatCount(row.attachments.length)})` : ''}
+              </span>
+            ) : null}
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: 'when',
+      header: 'الموعد',
+      numeric: true,
+      cell: (row) =>
+        row.mode === 'online' && row.opens_at && row.closes_at ? (
+          <span className={page.cellStack}>
+            <bdi dir="ltr">{formatDateTime(row.opens_at)}</bdi>
+            <span className={page.secondaryLine}>
+              حتى <bdi dir="ltr">{formatDateTime(row.closes_at)}</bdi> · {countOf(row.duration_minutes ?? 0, NOUNS.minute)}
+            </span>
+          </span>
+        ) : (
+          <bdi dir="ltr">{row.exam_date}</bdi>
+        ),
+    },
     ...(isStudent
       ? [
           {
-            key: 'mine',
-            header: 'درجتي',
-            numeric: true,
-            cell: (row: Exam) =>
-              !row.my_mark ? (
-                <span className={page.muted}>لم تُرصد بعد</span>
-              ) : row.my_mark.is_absent ? (
-                <StatusChip tone="error" label="غائب" />
-              ) : (
-                <bdi dir="ltr">{`${row.my_mark.score} / ${row.max_score}`}</bdi>
-              ),
+            key: 'state',
+            header: 'حالتي',
+            cell: (row: Exam) => {
+              const state = studentExamState(row);
+              return <StatusChip tone={state.tone} label={state.label} />;
+            },
           },
+          { key: 'mine', header: 'درجتي', numeric: true, cell: (row: Exam) => (studentScore(row) ? <bdi dir="ltr">{studentScore(row)}</bdi> : '—') },
         ]
       : [
-          { key: 'max', header: 'الدرجة القصوى', numeric: true, cell: (row: Exam) => <bdi dir="ltr">{row.max_score}</bdi> },
-          { key: 'count', header: 'المرصود', numeric: true, cell: (row: Exam) => <bdi dir="ltr">{row.marks_count ?? 0}</bdi> },
+          {
+            key: 'progress',
+            header: 'التقدّم',
+            numeric: true,
+            cell: (row: Exam) =>
+              row.mode === 'online' ? (
+                <span className={page.cellStack}>
+                  <span>{countOf(row.attempts_count ?? 0, NOUNS.attempt)}</span>
+                  <span className={page.secondaryLine}>صُحّح {formatCount(row.graded_attempts_count ?? 0)}</span>
+                </span>
+              ) : (
+                <span>رُصد {countOf(row.marks_count ?? 0, NOUNS.mark)}</span>
+              ),
+          },
+          {
+            key: 'state',
+            header: 'الحالة',
+            cell: (row: Exam) => (
+              <span className={page.cellStack}>
+                {row.mode === 'online' ? <StatusChip tone={row.is_open ? 'success' : 'neutral'} label={row.is_open ? 'مفتوح الآن' : row.opens_at && new Date(row.opens_at) > new Date() ? 'لم يبدأ' : 'مغلق'} /> : null}
+                <StatusChip tone={row.results_published ? 'success' : 'warning'} label={row.results_published ? 'النتائج منشورة' : 'النتائج غير منشورة'} />
+              </span>
+            ),
+          },
         ]),
     {
       key: 'actions',
@@ -61,6 +119,11 @@ export function ExamsTab({ group, runs, isStudent }: { group: Group; runs: boole
       hideHeader: true,
       cell: (row) => (
         <span className={page.actionsRow}>
+          {isStudent && studentExamAction(row) ? (
+            <Button variant={row.is_open && row.my_attempt?.status !== 'graded' ? 'primary' : 'secondary'} icon={FilePen} onClick={() => navigate(`/exams/${row.id}`)}>
+              {studentExamAction(row)}
+            </Button>
+          ) : null}
           {isStudent && row.my_mark ? (
             <Button variant="ghost" icon={History} onClick={() => setHistory(row)}>
               سجل التصحيح
@@ -68,14 +131,27 @@ export function ExamsTab({ group, runs, isStudent }: { group: Group; runs: boole
           ) : null}
           {runs ? (
             <>
-              <Button variant="secondary" icon={ListChecks} onClick={() => setMarking(row)}>
-                الدرجات
-              </Button>
+              {row.mode === 'online' ? (
+                <Button variant="secondary" icon={UsersRound} onClick={() => setAttempts(row)}>
+                  المحاولات
+                </Button>
+              ) : (
+                <Button variant="secondary" icon={ListChecks} onClick={() => setMarking(row)}>
+                  الدرجات
+                </Button>
+              )}
               <RowMenu
                 label={`إجراءات ${row.title}`}
                 items={[
+                  ...(row.mode === 'online'
+                    ? [
+                        { key: 'questions', label: 'الأسئلة', icon: ListChecks, onSelect: () => setQuestions(row) },
+                        { key: 'paper', label: 'ورقة الامتحان', icon: FileText, onSelect: () => setPaper(row) },
+                      ]
+                    : []),
                   { key: 'edit', label: 'تعديل', icon: Pencil, onSelect: () => setEditing({ open: true, exam: row }) },
-                  { key: 'delete', label: 'حذف', icon: Trash2, tone: 'danger', onSelect: () => setRemoving(row) },
+                  ...(row.results_published ? [] : [{ key: 'publish', label: 'انشر النتائج', icon: Megaphone, onSelect: () => setPublishing(row) }]),
+                  { key: 'delete', label: 'حذف', icon: Trash2, tone: 'danger' as const, onSelect: () => setRemoving(row) },
                 ]}
               />
             </>
@@ -89,7 +165,7 @@ export function ExamsTab({ group, runs, isStudent }: { group: Group; runs: boole
     <div className={page.stack}>
       {runs ? (
         <div className={page.sectionHeader}>
-          <p className={page.muted}>تُرصد الدرجة مرة واحدة؛ أي تغيير بعدها تصحيح بسبب يُحفظ في السجل.</p>
+          <p className={page.muted}>الإلكتروني يحلّه الطالب في المنصة ضمن وقت محدد، والحضوري ترصد درجاته بعده. لا يرى الطلاب النتائج حتى تنشرها.</p>
           <Button icon={Plus} onClick={() => setEditing({ open: true, exam: null })}>
             امتحان جديد
           </Button>
@@ -105,27 +181,41 @@ export function ExamsTab({ group, runs, isStudent }: { group: Group; runs: boole
         errorState={<EmptyState tone="error" icon={CircleAlert} title="تعذّر تحميل الامتحانات" description={describeLoadError(list.error)} action={<Button variant="secondary" icon={RotateCw} onClick={list.reload}>إعادة المحاولة</Button>} />}
         emptyState={<EmptyState icon={ClipboardList} title="لا توجد امتحانات بعد." action={runs ? <Button icon={Plus} onClick={() => setEditing({ open: true, exam: null })}>امتحان جديد</Button> : undefined} />}
       />
-      <EntityFormDialog
+      <ExamFormDialog
         open={editing.open}
-        title={editing.exam ? 'تعديل الامتحان' : 'امتحان جديد'}
-        fields={EXAM_FIELDS}
-        record={editing.exam ? { ...editing.exam } : { exam_date: todayIso() }}
-        mode={editing.exam ? 'edit' : 'create'}
-        size="standard"
-        submitLabel={editing.exam ? 'احفظ التغييرات' : 'أضف الامتحان'}
-        successMessage={editing.exam ? 'حُفظ الامتحان.' : 'أُضيف الامتحان.'}
-        send={(payload) => (editing.exam ? examsApi.update(editing.exam.id, payload) : examsApi.create(group.id, payload))}
-        onSaved={() => {
+        groupId={group.id}
+        exam={editing.exam}
+        onClose={() => setEditing({ open: false, exam: null })}
+        onSaved={(saved) => {
           setEditing({ open: false, exam: null });
           list.reload();
+          if (saved.mode === 'online' && (saved.questions_count ?? 0) === 0 && !editing.exam) setQuestions(saved);
         }}
-        onClose={() => setEditing({ open: false, exam: null })}
       />
+      <QuestionsEditor exam={questions} onClose={() => setQuestions(null)} onSaved={list.reload} />
+      <ExamPaperDialog exam={paper} onClose={() => setPaper(null)} onChanged={list.reload} />
+      <AttemptsDialog exam={attempts} onClose={() => setAttempts(null)} onPublish={(exam) => setPublishing(exam)} onChanged={list.reload} />
       <MarksSheet exam={marking} onClose={() => setMarking(null)} onChanged={list.reload} />
+      <ConfirmDialog
+        open={publishing !== null}
+        title="نشر النتائج"
+        description={<p>سيرى طلاب «{publishing?.title}» نتائجهم{publishing?.mode === 'online' ? ' وإجاباتهم الصحيحة' : ''}، ويصل إشعار لكل من له نتيجة. ما تصحّحه بعد النشر يظهر للطالب مباشرة.</p>}
+        confirmLabel="انشر النتائج"
+        successMessage="نُشرت النتائج وأُبلغ الطلاب."
+        onConfirm={async () => {
+          const saved = await examsApi.publish(publishing?.id ?? 0);
+          setAttempts((current) => (current && current.id === saved.id ? saved : current));
+        }}
+        onDone={() => {
+          setPublishing(null);
+          list.reload();
+        }}
+        onClose={() => setPublishing(null)}
+      />
       <ConfirmDialog
         open={removing !== null}
         title="حذف الامتحان"
-        description={<p>سيُحذف «{removing?.title}». لا يمكن حذف امتحان رُصدت له درجات.</p>}
+        description={<p>سيُحذف «{removing?.title}» مع أسئلته وملفاته. لا يمكن حذف امتحان له درجات أو محاولات.</p>}
         confirmLabel="احذف الامتحان"
         tone="danger"
         successMessage="حُذف الامتحان."

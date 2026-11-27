@@ -16,6 +16,7 @@ use App\Services\Chat\ChatService;
 use App\Services\Courses\CourseService;
 use App\Services\Enrollments\EnrollmentService;
 use App\Services\Exams\ExamService;
+use App\Services\Exams\OnlineExamService;
 use App\Services\Finance\InvoiceService;
 use App\Services\Finance\PaymentService;
 use App\Services\Groups\GroupService;
@@ -26,6 +27,7 @@ use App\Services\People\TeacherService;
 use App\Services\Rbac\PermissionCatalog;
 use App\Services\Settings\InstituteProfileService;
 use App\Services\Users\UserAccountService;
+use App\Support\InstituteClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -59,6 +61,7 @@ final class DemoInstituteSeeder extends Seeder
         private readonly HomeworkService $homework,
         private readonly AttendanceService $attendance,
         private readonly ExamService $exams,
+        private readonly OnlineExamService $onlineExams,
         private readonly InvoiceService $invoices,
         private readonly PaymentService $payments,
         private readonly ChatService $chat,
@@ -95,7 +98,7 @@ final class DemoInstituteSeeder extends Seeder
 
     private function seed(string $password): void
     {
-        $today = CarbonImmutable::today();
+        $today = InstituteClock::today();
         $this->profiles->update([
             'name' => 'معهد الأفق للتدريب', 'phone' => '+962 6 555 0100', 'email' => 'info'.self::DOMAIN,
             'address' => 'عمّان، شارع الجامعة', 'currency_code' => 'JOD',
@@ -176,14 +179,15 @@ final class DemoInstituteSeeder extends Seeder
         $this->materials->create($group, $teacher, ['type' => 'link', 'title' => 'ملخص الوحدة الأولى', 'external_url' => 'https://docs.example.test/'.$group->id.'/summary', 'sort_order' => 2], null);
 
         $active = $group->activeEnrollments()->with('student')->get();
-        $first = $this->homework->create($group, $teacher, ['title' => 'تمارين الوحدة الأولى', 'description' => 'حلّ التمارين من 1 إلى 10 وأرفق الحل.', 'due_at' => $today->addDays(2)->setTime(23, 59)->toIso8601String(), 'max_score' => '10'], null);
-        $this->homework->create($group, $teacher, ['title' => 'مشروع قصير', 'description' => 'جهّز عرضاً من خمس دقائق.', 'due_at' => $today->addWeek()->setTime(23, 59)->toIso8601String(), 'max_score' => '20', 'allow_late' => true], null);
+        $first = $this->homework->create($group, $teacher, ['title' => 'تمارين الوحدة الأولى', 'description' => 'حلّ التمارين من 1 إلى 10 وأرفق الحل.', 'due_at' => $today->addDays(2)->setTime(23, 59)->toIso8601String(), 'max_score' => '10'], []);
+        $this->homework->create($group, $teacher, ['title' => 'مشروع قصير', 'description' => 'جهّز عرضاً من خمس دقائق.', 'due_at' => $today->addWeek()->setTime(23, 59)->toIso8601String(), 'max_score' => '20', 'allow_late' => true], []);
         foreach ($active->take(3) as $position => $enrollment) {
-            $submission = $this->homework->submit($first, $enrollment->student, 'حلّي للتمارين المطلوبة.', null);
+            $submission = $this->homework->submit($first, $enrollment->student, 'حلّي للتمارين المطلوبة.', [], []);
             if ($position === 0) {
                 $this->homework->grade($submission, $teacher, '9', 'عمل ممتاز، انتبه لترتيب الخطوات.');
             }
         }
+        $this->homework->publish($first);
 
         $statuses = ['present', 'present', 'late', 'present', 'absent', 'excused'];
         foreach ($this->pastMeetingDays($group, $today, 3) as $day) {
@@ -197,6 +201,23 @@ final class DemoInstituteSeeder extends Seeder
         $this->exams->recordMarks($exam, $active->values()->map(fn ($enrollment, int $i): array => $i === 1
             ? ['student_id' => $enrollment->student_id, 'is_absent' => true]
             : ['student_id' => $enrollment->student_id, 'score' => (string) (12 + ($i * 3) % 9)])->all());
+        $this->exams->publish($exam);
+
+        // An online exam open for a week: choice questions are scored automatically, the written one by the teacher.
+        $online = $this->exams->create($group, $teacher, [
+            'mode' => 'online', 'title' => 'امتحان إلكتروني — الوحدة الأولى', 'max_score' => '10',
+            'opens_at' => $today->subDay()->toIso8601String(), 'closes_at' => $today->addWeek()->toIso8601String(),
+            'duration_minutes' => 60, 'instructions' => 'أجب عن جميع الأسئلة. يُسلَّم الامتحان تلقائياً عند انتهاء الوقت.',
+        ]);
+        $this->onlineExams->replaceQuestions($online, [
+            ['kind' => 'single', 'body' => 'اختر الإجابة الصحيحة: 2 + 3 =', 'points' => '3', 'options' => [
+                ['body' => '4'], ['body' => '5', 'is_correct' => true], ['body' => '6'],
+            ]],
+            ['kind' => 'multiple', 'body' => 'اختر كل الأعداد الزوجية:', 'points' => '3', 'options' => [
+                ['body' => '2', 'is_correct' => true], ['body' => '3'], ['body' => '8', 'is_correct' => true], ['body' => '9'],
+            ]],
+            ['kind' => 'text', 'body' => 'اشرح بجملتين ما تعلّمته في الوحدة الأولى.', 'points' => '4'],
+        ]);
     }
 
     /**

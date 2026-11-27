@@ -9,6 +9,7 @@ use App\Models\Invoice;
 use App\Models\LedgerEntry;
 use App\Models\Student;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Support\InteractsWithInstitute;
 use Tests\TestCase;
@@ -147,6 +148,22 @@ final class FinanceTest extends TestCase
         foreach (['/api/invoices', '/api/payments', "/api/invoices/{$own}", '/api/me/finance', "/api/students/{$student->id}/statement"] as $uri) {
             $this->actingAs($teacherUser, 'web')->getJson($uri)->assertForbidden();
         }
+    }
+
+    public function test_today_is_the_institute_day_not_the_utc_day(): void
+    {
+        config(['institute.timezone' => 'Asia/Amman']);
+        // 00:30 on 2 December in Amman is still 1 December in UTC.
+        $this->travelTo(CarbonImmutable::parse('2026-12-01 21:30:00', 'UTC'));
+        $student = Student::factory()->create();
+        $this->actingAs($this->admin(), 'web');
+
+        $this->postJson('/api/payments', ['student_id' => $student->id, 'amount' => '10.00', 'method' => 'cash', 'paid_on' => '2026-12-02'])
+            ->assertCreated()->assertJsonPath('data.paid_on', '2026-12-02');
+        $this->postJson('/api/payments', ['student_id' => $student->id, 'amount' => '10.00', 'method' => 'cash'])
+            ->assertCreated()->assertJsonPath('data.paid_on', '2026-12-02');
+        $this->postJson('/api/payments', ['student_id' => $student->id, 'amount' => '10.00', 'method' => 'cash', 'paid_on' => '2026-12-03'])
+            ->assertUnprocessable()->assertJsonValidationErrors('paid_on');
     }
 
     public function test_invoice_validation(): void

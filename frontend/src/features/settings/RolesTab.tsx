@@ -1,12 +1,13 @@
 import { CircleAlert, RotateCw, ShieldCheck } from 'lucide-react';
 import { describeLoadError } from '../../lib/api/messages';
 import { usersApi } from '../../lib/api/settings';
-import { formatCount } from '../../lib/format';
+
 import { useResource } from '../../lib/useKeyset';
 import { Button } from '../../components/ui/Button';
 import { EmptyState, Skeleton, Tag } from '../../components/ui/Display';
 import page from '../../components/layout/Page.module.css';
 import styles from './SettingsPage.module.css';
+import { countOf, NOUNS } from '../../lib/arabicCount';
 
 /** The three fixed roles and their permissions (read-only: they change only with a deployment). */
 export function RolesTab() {
@@ -34,7 +35,7 @@ export function RolesTab() {
             <h2 id={`role-${role.id}`} className={page.sectionTitle}>
               {role.display_name_ar}
             </h2>
-            <span className={page.muted}>{formatCount(role.permissions.length)} صلاحية</span>
+            <span className={page.muted}>{countOf(role.permissions.length, NOUNS.permission)}</span>
           </div>
           <ul className={styles.permissions} aria-label={`صلاحيات ${role.display_name_ar}`}>
             {role.permissions.map((permission) => (

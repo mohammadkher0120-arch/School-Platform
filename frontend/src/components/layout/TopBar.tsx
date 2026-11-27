@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bell, ChevronDown, ChevronLeft, House, LogOut, Menu as MenuIcon, Moon, Sun } from 'lucide-react';
 import { roleLabel, useAuth } from '../../app/auth';
@@ -30,9 +30,21 @@ export function TopBar({ onOpenNavigation, navigationOpen, navigationId }: TopBa
   const { profile } = useShellData();
   const schoolName = profile?.name ?? null;
   const mobile = breakpoint === 'mobile';
+  const barRef = useRef<HTMLElement>(null);
+
+  // Publishes the bar's height so content that sticks under it (the exam timer) never slides beneath it.
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar || typeof ResizeObserver === 'undefined') return;
+    const publish = () => document.documentElement.style.setProperty('--shell-header-height', `${Math.ceil(bar.getBoundingClientRect().height)}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <header className={styles.bar}>
+    <header ref={barRef} className={styles.bar}>
       <div className={styles.main}>
         <div className={styles.context}>
           {mobile ? (

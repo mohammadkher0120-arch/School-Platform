@@ -16,7 +16,8 @@ use Throwable;
 
 /**
  * Writes one notification per recipient. Recipients are resolved when the job runs: every student actively enrolled
- * in a group, or the given students, as long as they have a login. The unique dedupe key makes a retry harmless.
+ * in a group, or the given students, as long as they have a login, or the given accounts (a group's teacher). The
+ * unique dedupe key makes a retry harmless.
  */
 final class DeliverNotifications implements ShouldQueue
 {
@@ -28,8 +29,17 @@ final class DeliverNotifications implements ShouldQueue
     public array $backoff = [10, 60];
 
     /**
+     * Explicit accounts to notify (a group's teacher). Declared with a default rather than promoted: a job queued by an
+     * earlier release is restored without its constructor and must still read as "no explicit accounts".
+     *
+     * @var list<int>
+     */
+    public array $userIds = [];
+
+    /**
      * @param  array<string, scalar|null>  $data
      * @param  list<int>  $studentIds
+     * @param  list<int>  $userIds
      */
     public function __construct(
         public readonly NotificationType $type,
@@ -39,11 +49,14 @@ final class DeliverNotifications implements ShouldQueue
         public readonly array $data,
         public readonly ?int $groupId = null,
         public readonly array $studentIds = [],
-    ) {}
+        array $userIds = [],
+    ) {
+        $this->userIds = $userIds;
+    }
 
     public function handle(): void
     {
-        $userIds = Student::query()
+        $userIds = $this->userIds !== [] ? collect($this->userIds) : Student::query()
             ->whereNotNull('user_id')
             ->when($this->groupId !== null, fn (Builder $query) => $query->whereHas('enrollments', fn (Builder $enrollments) => $enrollments
                 ->where('group_id', $this->groupId)

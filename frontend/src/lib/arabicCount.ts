@@ -1,0 +1,59 @@
+import { formatCount } from './format';
+
+/**
+ * A counted noun in its Arabic forms: «سؤال واحد», «سؤالان», «3 أسئلة», «11 سؤالاً», «100 سؤال».
+ */
+export interface CountedNoun {
+  /** Exactly one, e.g. «سؤال واحد». */
+  one: string;
+  /** Exactly two, e.g. «سؤالان». */
+  two: string;
+  /** Plural after 3–10, e.g. «أسئلة». */
+  few: string;
+  /** Accusative singular after 11–99, e.g. «سؤالاً». */
+  many: string;
+  /** Singular after 0, 100, 1000…, e.g. «سؤال». */
+  single: string;
+}
+
+export const NOUNS = {
+  question: { one: 'سؤال واحد', two: 'سؤالان', few: 'أسئلة', many: 'سؤالاً', single: 'سؤال' },
+  attempt: { one: 'محاولة واحدة', two: 'محاولتان', few: 'محاولات', many: 'محاولة', single: 'محاولة' },
+  minute: { one: 'دقيقة واحدة', two: 'دقيقتان', few: 'دقائق', many: 'دقيقة', single: 'دقيقة' },
+  mark: { one: 'درجة واحدة', two: 'درجتان', few: 'درجات', many: 'درجة', single: 'درجة' },
+  student: { one: 'طالب واحد', two: 'طالبان', few: 'طلاب', many: 'طالباً', single: 'طالب' },
+  file: { one: 'ملف واحد', two: 'ملفان', few: 'ملفات', many: 'ملفاً', single: 'ملف' },
+  permission: { one: 'صلاحية واحدة', two: 'صلاحيتان', few: 'صلاحيات', many: 'صلاحية', single: 'صلاحية' },
+  submission: { one: 'حل واحد', two: 'حلّان', few: 'حلول', many: 'حلاً', single: 'حل' },
+} satisfies Record<string, CountedNoun>;
+
+/** «3 أسئلة», «سؤال واحد», «11 سؤالاً» — the number in Western digits with the agreeing form of the noun. */
+export function countOf(count: number, noun: CountedNoun): string {
+  if (count === 1) return noun.one;
+  if (count === 2) return noun.two;
+  const lastTwo = count % 100;
+  if (lastTwo >= 3 && lastTwo <= 10) return `${formatCount(count)} ${noun.few}`;
+  if (lastTwo >= 11) return `${formatCount(count)} ${noun.many}`;
+  return `${formatCount(count)} ${noun.single}`;
+}
+
+/** Points without needless decimals: «3.00» → «3», «2.50» → «2.5». */
+export function formatPoints(points: string | number | null | undefined): string {
+  if (points === null || points === undefined || points === '') return '';
+  const value = Number(points);
+  if (!Number.isFinite(value)) return String(points);
+  return String(Math.round(value * 100) / 100);
+}
+
+/** «3 درجات», «درجتان», «2.5 درجة» — a question's or exam's points as words. */
+export function pointsOf(points: string | number | null | undefined): string {
+  const text = formatPoints(points);
+  const value = Number(text);
+  return Number.isInteger(value) ? countOf(value, NOUNS.mark) : `${text} درجة`;
+}
+
+/** «9.5 / 10», or «9.5» without a maximum: a score as people read it. */
+export function formatScore(score: string | number | null | undefined, max?: string | number | null): string {
+  if (score === null || score === undefined || score === '') return '—';
+  return max === null || max === undefined || max === '' ? formatPoints(score) : `${formatPoints(score)} / ${formatPoints(max)}`;
+}

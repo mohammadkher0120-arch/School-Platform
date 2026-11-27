@@ -1,5 +1,5 @@
 import type { StatusTone } from '../components/ui/Display';
-import type { AttendanceStatus, EnrollmentStatus, GroupStatus, HomeworkState, InvoiceStatus, LedgerEntryType, MaterialType, PaymentMethod, StudentStatus, Weekday } from './api/types';
+import type { AttemptStatus, AttendanceStatus, EnrollmentStatus, ExamMode, GroupStatus, HomeworkState, InvoiceStatus, LedgerEntryType, MaterialType, PaymentMethod, QuestionKind, StudentStatus, Weekday } from './api/types';
 
 /** Arabic wording and chip tone of every status the API returns, in one place. */
 export interface StatusLabel {
@@ -38,6 +38,23 @@ export const HOMEWORK_STATE: Record<HomeworkState, StatusLabel> = {
   submitted: { label: 'مُسلّمة', tone: 'neutral' },
   graded: { label: 'مصحّحة', tone: 'success' },
   missed: { label: 'فائتة', tone: 'error' },
+};
+
+export const EXAM_MODE: Record<ExamMode, string> = {
+  offline: 'حضوري',
+  online: 'إلكتروني',
+};
+
+export const QUESTION_KIND: Record<QuestionKind, string> = {
+  single: 'اختيار إجابة واحدة',
+  multiple: 'اختيار عدة إجابات',
+  text: 'إجابة مكتوبة',
+};
+
+export const ATTEMPT_STATUS: Record<AttemptStatus, StatusLabel> = {
+  in_progress: { label: 'قيد الحل', tone: 'warning' },
+  submitted: { label: 'بانتظار التصحيح', tone: 'neutral' },
+  graded: { label: 'مصحّح', tone: 'success' },
 };
 
 export const INVOICE_STATUS: Record<InvoiceStatus, StatusLabel> = {

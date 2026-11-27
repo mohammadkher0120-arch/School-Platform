@@ -23,12 +23,14 @@ describe('describeError', () => {
       'email_taken', 'account_protected', 'reset_token_invalid', 'course_code_taken', 'course_inactive', 'teacher_inactive',
       'capacity_below_enrollments', 'student_number_taken', 'student_has_active_enrollments', 'already_enrolled', 'group_full',
       'group_not_open', 'student_not_active', 'enrollment_transition_invalid', 'material_not_a_link', 'material_not_a_file',
-      'attachment_missing', 'submission_closed', 'submission_graded', 'max_score_below_grades', 'group_cancelled',
+      'submission_closed', 'submission_graded', 'max_score_below_grades', 'group_cancelled',
       'session_outside_group_dates', 'session_exists', 'student_not_enrolled', 'correction_required', 'correction_unchanged',
       'correction_immutable', 'max_score_below_marks', 'mark_exceeds_maximum', 'enrollment_already_invoiced',
       'invoice_enrollment_mismatch', 'allocation_target_invalid', 'payment_over_allocation', 'invoice_over_allocation',
       'refund_exceeds_available', 'invoice_not_voidable', 'invoice_lines_mismatch', 'finance_record_immutable',
       'concurrent_update', 'resource_in_use', 'direct_chat_not_allowed',
+      'exam_is_online', 'exam_not_online', 'exam_window_invalid', 'exam_has_attempts', 'exam_not_open', 'exam_not_ready',
+      'attempt_already_submitted', 'attempt_closed', 'attempt_not_submitted', 'grading_incomplete',
     ];
     expect(documented.filter((code) => !ERROR_CODE_MESSAGES[code])).toEqual([]);
   });

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Homework;
 
+use App\Models\Attachment;
 use App\Models\HomeworkAssignment;
 use App\Models\HomeworkSubmission;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -28,34 +29,77 @@ final class HomeworkTest extends TestCase
         [$studentUser, $student] = $this->studentAccount();
         $group = $this->groupOf($teacher);
         $this->enroll($student, $group);
+        $json = ['HTTP_ACCEPT' => 'application/json'];
 
-        $assignment = $this->actingAs($teacherUser, 'web')->postJson("/api/groups/{$group->id}/homework", [
+        $assignment = $this->actingAs($teacherUser, 'web')->call('POST', "/api/groups/{$group->id}/homework", [
             'title' => 'Chapter 3', 'description' => 'Solve exercises 1-10.', 'due_at' => now()->addDays(3)->toIso8601String(), 'max_score' => 10,
-        ])->assertCreated()->assertJsonPath('data.max_score', '10.00')->assertJsonPath('data.is_open', true)->json('data.id');
+        ], [], ['attachments' => [UploadedFile::fake()->create('sheet.pdf', 50, 'application/pdf'), UploadedFile::fake()->image('diagram.png')]], $json)
+            ->assertCreated()->assertJsonPath('data.max_score', '10.00')->assertJsonPath('data.is_open', true)
+            ->assertJsonPath('data.attachments.0.name', 'sheet.pdf')->assertJsonPath('data.attachments.1.name', 'diagram.png')
+            ->assertJsonPath('data.results_published', false)->json('data.id');
+        $sheet = Attachment::query()->where('assignment_id', $assignment)->orderBy('id')->firstOrFail();
 
         $this->actingAs($studentUser, 'web')->getJson("/api/homework/{$assignment}/submission")->assertOk()->assertJsonPath('data', null);
-        $this->call('PUT', "/api/homework/{$assignment}/submission", ['body' => 'My answers'], [], ['attachment' => UploadedFile::fake()->create('answers.pdf', 100, 'application/pdf')], ['HTTP_ACCEPT' => 'application/json'])
-            ->assertCreated()->assertJsonPath('data.is_late', false)->assertJsonPath('data.body', 'My answers');
-        $this->putJson("/api/homework/{$assignment}/submission", ['body' => 'Revised answers'])->assertOk()->assertJsonPath('data.body', 'Revised answers');
+        $this->get("/api/attachments/{$sheet->id}/download")->assertOk();
+        $created = $this->call('PUT', "/api/homework/{$assignment}/submission", ['body' => 'My answers'], [], ['attachments' => [
+            UploadedFile::fake()->image('page1.jpg'), UploadedFile::fake()->image('page2.jpg'),
+        ]], $json)->assertCreated()->assertJsonPath('data.is_late', false)->assertJsonPath('data.body', 'My answers')->assertJsonCount(2, 'data.attachments');
+        $firstPage = $created->json('data.attachments.0.id');
+        $this->putJson("/api/homework/{$assignment}/submission", ['body' => 'Revised answers', 'remove_attachment_ids' => [$firstPage]])->assertOk()
+            ->assertJsonPath('data.body', 'Revised answers')->assertJsonCount(1, 'data.attachments')->assertJsonPath('data.attachments.0.name', 'page2.jpg');
+        $this->putJson("/api/homework/{$assignment}/submission", ['body' => null, 'remove_attachment_ids' => [$created->json('data.attachments.1.id')]])
+            ->assertUnprocessable()->assertJsonValidationErrors('body');
         $submission = HomeworkSubmission::query()->where('assignment_id', $assignment)->firstOrFail();
-        $this->assertNotNull($submission->attachment_path, 'A text-only update keeps the earlier file.');
 
         $this->getJson('/api/me/homework?state=submitted')->assertOk()->assertJsonPath('data.0.id', $assignment)->assertJsonPath('data.0.my_state', 'submitted');
 
         $this->actingAs($teacherUser, 'web')->getJson("/api/homework/{$assignment}/submissions")->assertOk()
             ->assertJsonPath('data.0.student.id', $student->id)
-            ->assertJsonPath('data.0.submission.id', $submission->id);
+            ->assertJsonPath('data.0.submission.id', $submission->id)
+            ->assertJsonCount(1, 'data.0.submission.attachments');
         $this->getJson('/api/teacher/homework/pending')->assertOk()->assertJsonPath('data.0.id', $submission->id);
         $this->postJson("/api/submissions/{$submission->id}/grade", ['score' => 11, 'feedback' => 'x'])->assertUnprocessable()->assertJsonValidationErrors('score');
         $this->postJson("/api/submissions/{$submission->id}/grade", ['score' => 8.5, 'feedback' => 'Good work'])->assertOk()
             ->assertJsonPath('data.score', '8.50')->assertJsonPath('data.graded_by.id', $teacherUser->id);
-        $this->getJson("/api/submissions/{$submission->id}/download")->assertOk();
+        $pageTwo = $submission->attachments()->firstOrFail();
+        $this->get("/api/attachments/{$pageTwo->id}/download")->assertOk();
+        $this->getJson("/api/groups/{$group->id}/homework")->assertOk()->assertJsonPath('data.0.graded_count', 1)->assertJsonPath('data.0.submissions_count', 1);
 
-        $this->actingAs($studentUser, 'web')->putJson("/api/homework/{$assignment}/submission", ['body' => 'Too late to change'])
+        // Graded but not published: the student still sees a plain hand-in.
+        $this->actingAs($studentUser, 'web')->getJson('/api/me/homework?state=submitted')->assertOk()
+            ->assertJsonPath('data.0.my_state', 'submitted')->assertJsonPath('data.0.my_submission.score', null)->assertJsonPath('data.0.my_submission.feedback', null);
+        $this->getJson("/api/homework/{$assignment}/submission")->assertOk()->assertJsonPath('data.score', null);
+        $this->getJson('/api/me/homework?state=graded')->assertOk()->assertJsonCount(0, 'data');
+        $this->putJson("/api/homework/{$assignment}/submission", ['body' => 'Too late to change'])
             ->assertConflict()->assertJsonPath('error_code', 'submission_graded');
-        $this->getJson("/api/submissions/{$submission->id}/download")->assertOk();
-        $this->getJson('/api/me/homework?state=graded')->assertOk()->assertJsonPath('data.0.my_submission.score', '8.50');
+        $this->deleteJson("/api/attachments/{$pageTwo->id}")->assertConflict()->assertJsonPath('error_code', 'submission_graded');
+        $this->postJson("/api/homework/{$assignment}/publish")->assertForbidden();
+
+        $this->actingAs($teacherUser, 'web')->postJson("/api/homework/{$assignment}/publish")->assertOk()->assertJsonPath('data.results_published', true);
+        $this->actingAs($studentUser, 'web')->getJson('/api/me/homework?state=graded')->assertOk()
+            ->assertJsonPath('data.0.my_state', 'graded')->assertJsonPath('data.0.my_submission.score', '8.50')->assertJsonPath('data.0.my_submission.feedback', 'Good work');
+        $this->get("/api/attachments/{$pageTwo->id}/download")->assertOk();
         $this->postJson("/api/submissions/{$submission->id}/grade", ['score' => 10])->assertForbidden();
+    }
+
+    public function test_files_are_limited_and_the_homework_file_set_can_change(): void
+    {
+        [$teacherUser, $teacher] = $this->teacherAccount();
+        $group = $this->groupOf($teacher);
+        $assignment = HomeworkAssignment::factory()->create(['group_id' => $group->id]);
+        $this->actingAs($teacherUser, 'web');
+        $json = ['HTTP_ACCEPT' => 'application/json'];
+        $files = fn (int $count): array => array_map(static fn (int $i) => UploadedFile::fake()->create("f$i.pdf", 10, 'application/pdf'), range(1, $count));
+
+        $this->call('POST', "/api/homework/{$assignment->id}/attachments", [], [], ['attachments' => $files(11)], $json)->assertUnprocessable()->assertJsonValidationErrors('attachments');
+        $this->call('POST', "/api/homework/{$assignment->id}/attachments", [], [], ['attachments' => $files(9)], $json)->assertOk()->assertJsonCount(9, 'data.attachments');
+        $this->call('POST', "/api/homework/{$assignment->id}/attachments", [], [], ['attachments' => $files(2)], $json)->assertUnprocessable()->assertJsonValidationErrors('attachments');
+        $this->call('POST', "/api/homework/{$assignment->id}/attachments", [], [], ['attachments' => [UploadedFile::fake()->create('virus.exe', 10)]], $json)
+            ->assertUnprocessable()->assertJsonValidationErrors('attachments.0');
+        $first = Attachment::query()->where('assignment_id', $assignment->id)->orderBy('id')->firstOrFail();
+        $this->deleteJson("/api/attachments/{$first->id}")->assertNoContent();
+        $this->assertSame(8, Attachment::query()->where('assignment_id', $assignment->id)->count());
+        Storage::disk('local')->assertMissing($first->path);
     }
 
     public function test_late_submissions_follow_the_assignment_setting(): void
@@ -100,10 +144,12 @@ final class HomeworkTest extends TestCase
         $this->enroll($alice, $group);
         $this->enroll($bob, $group);
         $assignment = HomeworkAssignment::factory()->create(['group_id' => $group->id]);
-        $bobs = HomeworkSubmission::factory()->create(['assignment_id' => $assignment->id, 'student_id' => $bob->id, 'attachment_path' => 'homework/x.pdf']);
+        $bobs = HomeworkSubmission::factory()->create(['assignment_id' => $assignment->id, 'student_id' => $bob->id]);
+        $bobsFile = Attachment::query()->create(['submission_id' => $bobs->id, 'path' => 'homework/x.pdf', 'original_name' => 'x.pdf', 'mime_type' => 'application/pdf', 'size_bytes' => 10]);
 
         $this->actingAs($aliceUser, 'web')->getJson("/api/homework/{$assignment->id}/submissions")->assertForbidden();
-        $this->getJson("/api/submissions/{$bobs->id}/download")->assertNotFound();
+        $this->getJson("/api/attachments/{$bobsFile->id}/download")->assertNotFound();
+        $this->deleteJson("/api/attachments/{$bobsFile->id}")->assertNotFound();
         $this->getJson("/api/homework/{$assignment->id}/submission")->assertOk()->assertJsonPath('data', null);
         $this->postJson("/api/submissions/{$bobs->id}/grade", ['score' => 1])->assertForbidden();
         $this->getJson("/api/groups/{$group->id}/homework")->assertOk()->assertJsonPath('data.0.my_submission', null);

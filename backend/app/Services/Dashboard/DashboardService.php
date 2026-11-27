@@ -10,6 +10,8 @@ use App\Enums\StudentStatus;
 use App\Enums\Weekday;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\Exam;
+use App\Models\ExamAttempt;
 use App\Models\Group;
 use App\Models\HomeworkAssignment;
 use App\Models\HomeworkSubmission;
@@ -20,6 +22,7 @@ use App\Services\Access\AccessScope;
 use App\Services\Finance\Money;
 use App\Services\Finance\StudentAccountService;
 use App\Services\Notifications\NotificationService;
+use App\Support\InstituteClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +44,7 @@ final class DashboardService
      */
     public function for(User $user): array
     {
-        $today = CarbonImmutable::today();
+        $today = InstituteClock::today();
 
         $view = match (true) {
             $this->scope->managesAllGroups($user) => ['perspective' => 'institute_admin', 'metrics' => $this->institute($today)],
@@ -105,6 +108,8 @@ final class DashboardService
             'groups_meeting_today' => $this->summaries($this->meetingOn(clone $groups, $today)),
             'submissions_to_grade' => HomeworkSubmission::query()->whereNull('graded_at')
                 ->whereHas('assignment', fn (Builder $q) => $q->whereIn('group_id', (clone $groups)->select('id')))->count(),
+            'attempts_to_grade' => ExamAttempt::query()->whereNotNull('submitted_at')->whereNull('graded_at')
+                ->whereHas('exam', fn (Builder $q) => $q->whereIn('group_id', (clone $groups)->select('id')))->count(),
         ];
     }
 
@@ -123,6 +128,14 @@ final class DashboardService
                 ->whereIn('group_id', (clone $groups)->select('id'))
                 ->where('due_at', '>=', CarbonImmutable::now())
                 ->whereDoesntHave('submissions', fn (Builder $q) => $q->where('student_id', $studentId))
+                ->count(),
+            // Online exams open right now that the student has not handed in.
+            'exams_open' => Exam::query()
+                ->whereIn('group_id', (clone $groups)->select('id'))
+                ->where('mode', 'online')
+                ->where('opens_at', '<=', CarbonImmutable::now())
+                ->where('closes_at', '>', CarbonImmutable::now())
+                ->whereDoesntHave('attempts', fn (Builder $q) => $q->where('student_id', $studentId)->whereNotNull('submitted_at'))
                 ->count(),
             'balance' => $this->accounts->summary(Student::query()->findOrFail($studentId))['balance'],
         ];

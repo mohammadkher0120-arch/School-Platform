@@ -55,8 +55,8 @@ Signed in. The metrics depend on who asks; `perspective` tells which set is retu
 | perspective | metrics |
 |---|---|
 | `institute_admin` | `active_students`, `active_teachers`, `active_courses`, `running_groups` (planned + active), `active_enrollments`, `groups_meeting_today`, `finance` {`invoiced`, `collected`, `outstanding`, `overdue_invoices`} |
-| `teacher` | `running_groups`, `active_students`, `groups_meeting_today` (list), `submissions_to_grade` |
-| `student` | `active_groups`, `groups_meeting_today` (list), `homework_due`, `balance` |
+| `teacher` | `running_groups`, `active_students`, `groups_meeting_today` (list), `submissions_to_grade`, `attempts_to_grade` (handed-in online exams) |
+| `student` | `active_groups`, `groups_meeting_today` (list), `homework_due`, `exams_open` (online exams open now and not handed in), `balance` |
 | `none` | (account without a profile or role) |
 
 Every perspective adds `unread_notifications`. A `groups_meeting_today` list item: `{id, name, course_name, start_time,
@@ -70,10 +70,13 @@ Signed in (every role; the app shell shows the name and logo).
 
 ```json
 {"data": {"name": "معهد الأفق للتدريب", "phone": "+962 6 555 0100", "email": "info@institute.test",
-  "address": "عمّان", "currency_code": "JOD", "logo_url": "https://.../storage/institute/abc.png", "is_configured": true}}
+  "address": "عمّان", "currency_code": "JOD", "logo_url": "https://.../storage/institute/abc.png", "is_configured": true,
+  "time_zone": "Asia/Amman"}}
 ```
 
-Before the administrator saves it, `is_configured` is false and `name` is the application name.
+Before the administrator saves it, `is_configured` is false and `name` is the application name. `time_zone` is the
+institute's clock (`INSTITUTE_TIMEZONE`, read-only here): show and enter times in it, so every user sees the same time
+as the notification texts.
 
 ### `PUT /api/settings/profile`
 `settings.manage`. Full replacement: `name` (required, ≤200), `phone` (present, nullable, ≤30, digits `+ ( ) -` and
@@ -109,9 +112,12 @@ own `institute_admin` role; 409 `email_taken`.
 
 ## Notifications
 
-Written by a queued job for six events: `material_published`, `homework_assigned` (to every active student of the
-group), `homework_graded`, `attendance_absent`, `exam_graded`, `invoice_issued` (to the student concerned). Students
-without a login receive none.
+Written by a queued job for nine events: `material_published`, `homework_assigned`, `exam_scheduled` (an online exam;
+to every active student of the group), `homework_graded`, `exam_graded` (when results are published, or graded after
+publishing), `attendance_absent`, `invoice_issued` (to the student concerned), and `homework_submitted`,
+`exam_submitted` (to the group's teacher, on a first hand-in). Students without a login receive none. `data` carries
+the ids to open: `group_id`, `material_id`, `assignment_id`, `submission_id`, `session_id`, `exam_id`, `attempt_id`,
+`invoice_id`.
 
 ### `GET /api/notifications`
 Signed in; own notifications only. Keyset list, newest first. Filter: `unread=true|false`.

@@ -2,6 +2,12 @@
   display: flex;
 }
 
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .native {
   position: absolute;
   inline-size: 1px;

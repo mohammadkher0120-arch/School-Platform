@@ -6,9 +6,11 @@ namespace Tests\Feature\Security;
 
 use App\Enums\NotificationType;
 use App\Jobs\DeliverNotifications;
+use App\Models\Attachment;
 use App\Models\AttendanceRecord;
 use App\Models\Conversation;
 use App\Models\Exam;
+use App\Models\ExamAttempt;
 use App\Models\ExamMark;
 use App\Models\GroupMaterial;
 use App\Models\GroupSession;
@@ -24,6 +26,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route as Router;
+use Illuminate\Support\Facades\Storage;
 use Tests\Support\InteractsWithInstitute;
 use Tests\TestCase;
 
@@ -53,6 +56,8 @@ final class RoleBoundaryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::fake('local');
+        Storage::disk('local')->put('boundary/answer.pdf', 'x');
 
         [$teacherIn, $teacherA] = $this->teacherAccount();
         [$teacherOut, $teacherB] = $this->teacherAccount();
@@ -70,6 +75,9 @@ final class RoleBoundaryTest extends TestCase
         $record = AttendanceRecord::query()->create(['session_id' => $session->id, 'student_id' => $studentA->id, 'status' => 'present']);
         $exam = Exam::factory()->create(['group_id' => $groupA->id, 'created_by' => $teacherIn->id]);
         $mark = ExamMark::query()->create(['exam_id' => $exam->id, 'student_id' => $studentA->id, 'score' => '10.00']);
+        $onlineExam = Exam::factory()->online()->create(['group_id' => $groupA->id, 'created_by' => $teacherIn->id]);
+        $attempt = ExamAttempt::query()->create(['exam_id' => $onlineExam->id, 'student_id' => $studentA->id, 'started_at' => now(), 'deadline_at' => now()->addMinutes(30)]);
+        $file = Attachment::query()->create(['submission_id' => $submission->id, 'path' => 'boundary/answer.pdf', 'original_name' => 'answer.pdf', 'mime_type' => 'application/pdf', 'size_bytes' => 1]);
         $room = Conversation::query()->create(['type' => 'group', 'group_id' => $groupA->id]);
         $room->participants()->createMany([['user_id' => $teacherIn->id], ['user_id' => $studentIn->id]]);
         $message = Message::query()->create(['conversation_id' => $room->id, 'sender_id' => $studentIn->id, 'body' => 'Hello']);
@@ -89,7 +97,7 @@ final class RoleBoundaryTest extends TestCase
             'assignment' => $homework->id, 'submission' => $submission->id, 'session' => $session->id, 'record' => $record->id,
             'exam' => $exam->id, 'mark' => $mark->id, 'conversation' => $room->id, 'message' => $message->id, 'invoice' => $invoice->id,
             'payment' => $payment->id, 'notification' => (int) UserNotification::query()->where('user_id', $studentIn->id)->value('id'),
-            'user' => $teacherIn->id,
+            'user' => $teacherIn->id, 'attempt' => $attempt->id, 'attachment' => $file->id,
         ];
     }
 
@@ -105,6 +113,10 @@ final class RoleBoundaryTest extends TestCase
         $ownStudent = ['admin' => 'ok', 'teacher_in' => 'ok', 'teacher_out' => 404, 'student_in' => 'ok', 'student_out' => 404];
         $studentOnly = ['admin' => 403, 'teacher_in' => 403, 'teacher_out' => 403, 'student_in' => 'ok', 'student_out' => 'ok'];
         $ownFinance = ['admin' => 'ok', 'teacher_in' => 403, 'teacher_out' => 403, 'student_in' => 'ok', 'student_out' => 404];
+        // The student's own work: only they change it; whoever runs the group may read but not change it.
+        $ownWork = ['admin' => 403, 'teacher_in' => 403, 'teacher_out' => 404, 'student_in' => 'ok', 'student_out' => 404];
+        $takesExam = ['admin' => 403, 'teacher_in' => 403, 'teacher_out' => 403, 'student_in' => 'ok', 'student_out' => 404];
+        $gradingQueue = ['admin' => 'ok', 'teacher_in' => 'ok', 'teacher_out' => 'ok', 'student_in' => 403, 'student_out' => 403];
 
         return [
             'GET api/auth/me' => $everyone,
@@ -147,14 +159,16 @@ final class RoleBoundaryTest extends TestCase
             'GET api/homework/{assignment}' => $member,
             'PATCH api/homework/{assignment}' => $runner,
             'DELETE api/homework/{assignment}' => $runner,
-            'GET api/homework/{assignment}/attachment' => $member,
+            'POST api/homework/{assignment}/attachments' => $runner,
+            'POST api/homework/{assignment}/publish' => $runner,
             'GET api/homework/{assignment}/submissions' => $runner,
             'GET api/homework/{assignment}/submission' => ['admin' => 403, 'teacher_in' => 403, 'teacher_out' => 403, 'student_in' => 'ok', 'student_out' => 404],
             'PUT api/homework/{assignment}/submission' => ['admin' => 403, 'teacher_in' => 403, 'teacher_out' => 403, 'student_in' => 'ok', 'student_out' => 404],
-            'GET api/submissions/{submission}/download' => $ownStudent,
             'POST api/submissions/{submission}/grade' => $runner,
             'GET api/me/homework' => $studentOnly,
-            'GET api/teacher/homework/pending' => ['admin' => 'ok', 'teacher_in' => 'ok', 'teacher_out' => 'ok', 'student_in' => 403, 'student_out' => 403],
+            'GET api/teacher/homework/pending' => $gradingQueue,
+            'GET api/attachments/{attachment}/download' => $ownStudent,
+            'DELETE api/attachments/{attachment}' => $ownWork,
 
             'GET api/groups/{group}/sessions' => $member,
             'POST api/groups/{group}/sessions' => $runner,
@@ -172,6 +186,20 @@ final class RoleBoundaryTest extends TestCase
             'POST api/exams/{exam}/marks' => $runner,
             'PATCH api/marks/{mark}' => $runner,
             'GET api/marks/{mark}/corrections' => $ownStudent,
+            'POST api/exams/{exam}/publish' => $runner,
+            'POST api/exams/{exam}/attachments' => $runner,
+            'GET api/me/exams' => $studentOnly,
+            'GET api/exams/{exam}/questions' => $runner,
+            'PUT api/exams/{exam}/questions' => $runner,
+            'GET api/exams/{exam}/attempts' => $runner,
+            'POST api/exams/{exam}/attempt' => $takesExam,
+            'GET api/exams/{exam}/attempt' => $takesExam,
+            'GET api/attempts/{attempt}' => $ownStudent,
+            'PUT api/attempts/{attempt}/answers' => $ownWork,
+            'POST api/attempts/{attempt}/files' => $ownWork,
+            'POST api/attempts/{attempt}/submit' => $ownWork,
+            'POST api/attempts/{attempt}/grade' => $runner,
+            'GET api/teacher/exams/pending' => $gradingQueue,
 
             'GET api/conversations' => $everyone,
             'GET api/conversations/contacts' => $everyone,

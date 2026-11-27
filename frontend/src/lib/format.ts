@@ -131,19 +131,35 @@ export function ltr(value: string | number): string {
   return `⁦${value}⁩`;
 }
 
-/** `2026-12-01T18:00` from a `datetime-local` input → ISO 8601 with offset, as the API requires. Null when empty or invalid. */
-export function localInputToIso(value: string): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+/** How far the school zone's wall clock is ahead of UTC at an instant, in milliseconds. */
+function zoneOffset(instant: number): number {
+  const p = parts(new Date(instant));
+  const wall = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute));
+  return wall - Math.floor(instant / 60000) * 60000;
 }
 
-/** An API timestamp → the `YYYY-MM-DDTHH:mm` value of a `datetime-local` input in the browser's zone. */
+/**
+ * `2026-12-01T18:00` from a `datetime-local` input, read as a wall-clock time in the school zone → ISO 8601 in UTC, as
+ * the API requires. Null when empty or invalid.
+ */
+export function localInputToIso(value: string): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value);
+  if (!match) return null;
+  const [, year, month, day, hour, minute] = match.map(Number) as [number, number, number, number, number, number];
+  const wall = Date.UTC(year, month - 1, day, hour, minute);
+  if (Number.isNaN(wall)) return null;
+  // The offset at the guessed instant, then once more at the result for a wall time near a daylight-saving change.
+  let instant = wall - zoneOffset(wall);
+  instant = wall - zoneOffset(instant);
+  return new Date(instant).toISOString();
+}
+
+/** An API timestamp → the `YYYY-MM-DDTHH:mm` value of a `datetime-local` input, in the school zone. */
 export function isoToLocalInput(value: string | null | undefined): string {
   const date = parseInstant(value);
   if (!date) return '';
-  const pad = (number: number) => String(number).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const p = parts(date);
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 
 /** `YYYY-MM-DD HH:mm` for an instant. */

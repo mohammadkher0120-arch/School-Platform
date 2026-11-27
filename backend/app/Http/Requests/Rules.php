@@ -21,4 +21,21 @@ final class Rules
     {
         return ['numeric', 'decimal:0,2', $positive ? 'gt:0' : 'min:0', 'max:9999.99'];
     }
+
+    /**
+     * Several uploaded files (homework, submissions, exam papers, answer sheets) under `attachments[]`.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function attachments(bool $required = false): array
+    {
+        return [
+            'attachments' => ['bail', $required ? 'required' : 'sometimes', 'array', 'min:1', 'max:'.(int) config('institute.uploads.max_files')],
+            'attachments.*' => [
+                'bail', 'file',
+                'extensions:'.implode(',', (array) config('institute.uploads.homework.extensions')),
+                'max:'.(int) config('institute.uploads.homework.max_kb'),
+            ],
+        ];
+    }
 }

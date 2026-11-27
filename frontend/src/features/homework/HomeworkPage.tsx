@@ -1,22 +1,23 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CircleAlert, ClipboardCheck, ClipboardList, Download, FileCheck2, RotateCw, Send } from 'lucide-react';
+import { CircleAlert, ClipboardCheck, ClipboardList, FileCheck2, Paperclip, RotateCw, Send } from 'lucide-react';
 import { useAuth } from '../../app/auth';
 import { homeworkApi } from '../../lib/api/learning';
-import { describeError, describeLoadError } from '../../lib/api/messages';
+import { describeLoadError } from '../../lib/api/messages';
 import type { HomeworkAssignment, HomeworkState, HomeworkSubmission } from '../../lib/api/types';
 import { formatCount, formatDateTime } from '../../lib/format';
 import { HOMEWORK_STATE } from '../../lib/labels';
 import { useKeyset } from '../../lib/useKeyset';
 import { PageHeader } from '../../components/layout/PageHeader';
-import { Button, IconButton } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button';
 import { DataTable, type Column } from '../../components/ui/DataTable';
 import { EmptyState, Panel, StatusChip } from '../../components/ui/Display';
 import { Tabs } from '../../components/ui/Tabs';
-import { useToast } from '../../components/ui/Toast';
 import page from '../../components/layout/Page.module.css';
 import { GradeDialog } from './GradeDialog';
+import { HomeworkDetailsDialog } from './HomeworkDetailsDialog';
 import { SubmitHomeworkDialog } from './SubmitHomeworkDialog';
+import { countOf, NOUNS, formatScore } from '../../lib/arabicCount';
 
 /** Screen: the grading queue for a teacher, «my homework» across groups for a student. */
 export function HomeworkPage() {
@@ -24,20 +25,7 @@ export function HomeworkPage() {
   return perspective === 'student' ? <StudentHomework /> : <GradingQueue />;
 }
 
-function useDownload() {
-  const toast = useToast();
-  return async (path: string | null) => {
-    if (!path) return;
-    try {
-      await homeworkApi.download(path);
-    } catch (error) {
-      toast.show('error', describeError(error, 'تعذّر تنزيل الملف. أعد المحاولة.'));
-    }
-  };
-}
-
 function GradingQueue() {
-  const download = useDownload();
   const [grading, setGrading] = useState<HomeworkSubmission | null>(null);
   const list = useKeyset<HomeworkSubmission>((afterId, signal) => homeworkApi.gradingQueue(undefined, afterId, signal), 'grading-queue');
 
@@ -84,9 +72,13 @@ function GradingQueue() {
       hideHeader: true,
       cell: (row) => (
         <span className={page.actionsRow}>
-          {row.download_path ? <IconButton icon={Download} label={`تنزيل حل ${row.student?.full_name ?? ''}`} onClick={() => void download(row.download_path)} /> : null}
+          {row.attachments && row.attachments.length > 0 ? (
+            <span className={page.secondaryLine}>
+              <Paperclip size={14} strokeWidth={1.75} aria-hidden="true" /> {formatCount(row.attachments.length)}
+            </span>
+          ) : null}
           <Button variant="secondary" icon={FileCheck2} onClick={() => setGrading(row)}>
-            صحّح
+            افتح وصحّح
           </Button>
         </span>
       ),
@@ -110,7 +102,7 @@ function GradingQueue() {
             loadingMore: list.loadingMore,
             loadMoreFailed: Boolean(list.loadMoreError),
             onLoadMore: list.loadMore,
-            countLabel: `${formatCount(list.items.length)} ${list.items.length === 1 ? 'حل بانتظار التصحيح' : 'حلول بانتظار التصحيح'}`,
+            countLabel: `${countOf(list.items.length, NOUNS.submission)} بانتظار التصحيح`,
           }}
         />
       </Panel>
@@ -119,6 +111,7 @@ function GradingQueue() {
         submission={grading}
         studentName={grading?.student?.full_name ?? ''}
         maxScore={grading?.assignment?.max_score ?? null}
+        published={grading?.assignment?.results_published ?? false}
         onClose={() => setGrading(null)}
         onSaved={(saved) => {
           list.update((items) => items.filter((item) => item.id !== saved.id));
@@ -132,9 +125,9 @@ function GradingQueue() {
 type StateFilter = 'all' | HomeworkState;
 
 function StudentHomework() {
-  const download = useDownload();
   const [state, setState] = useState<StateFilter>('pending');
   const [submitting, setSubmitting] = useState<HomeworkAssignment | null>(null);
+  const [details, setDetails] = useState<HomeworkAssignment | null>(null);
   const list = useKeyset<HomeworkAssignment>((afterId, signal) => homeworkApi.mine(state === 'all' ? undefined : state, afterId, signal), `my-homework-${state}`);
 
   const columns: Column<HomeworkAssignment>[] = [
@@ -143,7 +136,9 @@ function StudentHomework() {
       header: 'الوظيفة',
       cell: (row) => (
         <span className={page.cellStack}>
-          <span>{row.title}</span>
+          <button type="button" className={page.linkButton} onClick={() => setDetails(row)}>
+            {row.title}
+          </button>
           {row.group ? (
             <Link to={`/groups/${row.group.id}?tab=homework`} className={page.secondaryLine}>
               {row.group.name}
@@ -159,9 +154,9 @@ function StudentHomework() {
       header: 'الدرجة',
       numeric: true,
       cell: (row) =>
-        row.my_submission?.graded_at ? (
+        row.my_state === 'graded' && row.my_submission ? (
           <span className={page.cellStack}>
-            <bdi dir="ltr">{row.my_submission.score !== null ? (row.max_score ? `${row.my_submission.score} / ${row.max_score}` : row.my_submission.score) : '—'}</bdi>
+            <bdi dir="ltr">{row.my_submission.score !== null ? formatScore(row.my_submission.score, row.max_score) : '—'}</bdi>
             {row.my_submission.feedback ? <span className={page.secondaryLine}>{row.my_submission.feedback}</span> : null}
           </span>
         ) : (
@@ -175,8 +170,7 @@ function StudentHomework() {
       hideHeader: true,
       cell: (row) => (
         <span className={page.actionsRow}>
-          {row.download_path ? <IconButton icon={Download} label={`تنزيل مرفق ${row.title}`} onClick={() => void download(row.download_path)} /> : null}
-          {row.is_open && row.my_state !== 'graded' ? (
+          {row.is_open && !row.my_submission?.is_locked ? (
             <Button variant="secondary" icon={Send} onClick={() => setSubmitting(row)}>
               {row.my_submission ? 'عدّل الحل' : 'سلّم الحل'}
             </Button>
@@ -218,6 +212,7 @@ function StudentHomework() {
           </div>
         </div>
       </Panel>
+      <HomeworkDetailsDialog assignment={details} onClose={() => setDetails(null)} />
       <SubmitHomeworkDialog
         open={submitting !== null}
         assignment={submitting}

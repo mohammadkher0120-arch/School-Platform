@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ClipboardCheck,
   ClipboardList,
+  FilePen,
   GraduationCap,
   Layers,
   ReceiptText,
@@ -155,7 +156,8 @@ export function OverviewPage() {
               <Section title="عملي">
                 <Metric icon={Layers} label="مجموعاتي الجارية" value={count(teacher?.running_groups)} to="/groups" />
                 <Metric icon={GraduationCap} label="طلابي النشطون" value={count(teacher?.active_students)} to="/students" />
-                <Metric icon={ClipboardCheck} label="حلول بانتظار التصحيح" value={count(teacher?.submissions_to_grade)} to="/homework" />
+                <Metric icon={ClipboardCheck} label="حلول وظائف بانتظار التصحيح" value={count(teacher?.submissions_to_grade)} to="/homework" />
+                <Metric icon={FilePen} label="امتحانات بانتظار التصحيح" value={count(teacher?.attempts_to_grade)} to="/exams" />
                 {notifications}
               </Section>
               <Meetings meetings={dashboard.data ? (teacher?.groups_meeting_today ?? []) : undefined} />
@@ -165,6 +167,7 @@ export function OverviewPage() {
               <Section title="دراستي">
                 <Metric icon={Layers} label="دوراتي الحالية" value={count(student?.active_groups)} to="/groups" />
                 <Metric icon={ClipboardList} label="وظائف بانتظار التسليم" value={count(student?.homework_due)} to="/homework" />
+                <Metric icon={FilePen} label="امتحانات متاحة الآن" value={count(student?.exams_open)} to="/exams" />
                 <Metric
                   icon={Wallet}
                   label={student ? describeBalance(student.balance).label : 'الرصيد المستحق'}

@@ -11,7 +11,7 @@ const TEACHER = [
   'courses.view', 'groups.view', 'students.view', 'materials.view', 'materials.manage', 'homework.view', 'homework.manage',
   'attendance.view', 'attendance.manage', 'exams.view', 'exams.manage', 'chat.use',
 ];
-const STUDENT = ['courses.view', 'groups.view', 'materials.view', 'homework.view', 'homework.submit', 'attendance.view', 'exams.view', 'chat.use', 'finance.view_own'];
+const STUDENT = ['courses.view', 'groups.view', 'materials.view', 'homework.view', 'homework.submit', 'attendance.view', 'exams.view', 'exams.take', 'chat.use', 'finance.view_own'];
 
 function user(permissions: string[], links: Partial<Pick<CurrentUser, 'teacher_id' | 'student_id'>> = {}): CurrentUser {
   return { id: 1, name: 'x', email: 'x@example.test', roles: [], permissions, teacher_id: null, student_id: null, ...links };
@@ -27,12 +27,12 @@ describe('visibleNavigation', () => {
     expect(labels(user(ADMIN))).toEqual(['لوحة المتابعة', 'الدورات والمجموعات', 'الطلاب', 'الأساتذة', 'الرسائل', 'المالية', 'الإعدادات']);
   });
 
-  it('gives a teacher their groups, students, grading queue and messages', () => {
-    expect(labels(user(TEACHER, { teacher_id: 3 }))).toEqual(['لوحة المتابعة', 'مجموعاتي', 'طلابي', 'الوظائف', 'الرسائل']);
+  it('gives a teacher their groups, students, grading queues and messages', () => {
+    expect(labels(user(TEACHER, { teacher_id: 3 }))).toEqual(['لوحة المتابعة', 'مجموعاتي', 'طلابي', 'الوظائف', 'الامتحانات', 'الرسائل']);
   });
 
-  it('gives a student their courses, homework, messages and account', () => {
-    expect(labels(user(STUDENT, { student_id: 9 }))).toEqual(['لوحة المتابعة', 'دوراتي', 'وظائفي', 'الرسائل', 'حسابي المالي']);
+  it('gives a student their courses, homework, exams, messages and account', () => {
+    expect(labels(user(STUDENT, { student_id: 9 }))).toEqual(['لوحة المتابعة', 'دوراتي', 'وظائفي', 'امتحاناتي', 'الرسائل', 'حسابي المالي']);
   });
 
   it('shows only the dashboard to an account without a profile', () => {

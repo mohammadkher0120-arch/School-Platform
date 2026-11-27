@@ -1,22 +1,23 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { homeworkApi } from '../../lib/api/learning';
-import { MESSAGES } from '../../lib/api/messages';
-import type { HomeworkAssignment } from '../../lib/api/types';
+import { attachmentsApi, homeworkApi } from '../../lib/api/learning';
+import { describeError, MESSAGES } from '../../lib/api/messages';
+import type { Attachment, HomeworkAssignment } from '../../lib/api/types';
 import { isoToLocalInput, localInputToIso } from '../../lib/format';
-import { UPLOAD_LIMITS } from '../../lib/uploads';
+import { MAX_FILES, UPLOAD_LIMITS } from '../../lib/uploads';
 import { useSubmission } from '../../components/forms/useSubmission';
+import { AttachmentList } from '../../components/ui/AttachmentList';
 import { Button } from '../../components/ui/Button';
 import { Checkbox } from '../../components/ui/Checkbox';
 import { Dialog } from '../../components/ui/Dialog';
 import { Alert } from '../../components/ui/Display';
-import { FileInput } from '../../components/ui/FileInput';
+import { FilesInput } from '../../components/ui/FilesInput';
 import { FormField } from '../../components/ui/FormField';
 import { Textarea, TextInput } from '../../components/ui/Input';
 import { useToast } from '../../components/ui/Toast';
 import page from '../../components/layout/Page.module.css';
 
 const SCORE = /^(?:0|[1-9]\d{0,3})(?:\.\d{1,2})?$/;
-const FIELDS = ['title', 'description', 'due_at', 'max_score', 'allow_late', 'attachment'] as const;
+const FIELDS = ['title', 'description', 'due_at', 'max_score', 'allow_late', 'attachments'] as const;
 
 interface HomeworkFormDialogProps {
   open: boolean;
@@ -26,7 +27,10 @@ interface HomeworkFormDialogProps {
   onSaved: (assignment: HomeworkAssignment) => void;
 }
 
-/** Create or edit homework: due date, an optional maximum score, late submissions, and an attachment on create. */
+/**
+ * Create or edit homework: due date, an optional maximum score, late submissions, and up to ten files (a worksheet,
+ * photos, a PDF…). On edit, existing files can be removed and new ones added.
+ */
 export function HomeworkFormDialog({ open, groupId, assignment, onClose, onSaved }: HomeworkFormDialogProps) {
   const toast = useToast();
   const submission = useSubmission(FIELDS);
@@ -35,7 +39,9 @@ export function HomeworkFormDialog({ open, groupId, assignment, onClose, onSaved
   const [dueAt, setDueAt] = useState('');
   const [maxScore, setMaxScore] = useState('');
   const [allowLate, setAllowLate] = useState(false);
-  const [attachment, setAttachment] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [existing, setExisting] = useState<Attachment[]>([]);
+  const [removing, setRemoving] = useState<number[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const { reset } = submission;
 
@@ -46,10 +52,25 @@ export function HomeworkFormDialog({ open, groupId, assignment, onClose, onSaved
     setDueAt(isoToLocalInput(assignment?.due_at));
     setMaxScore(assignment?.max_score ?? '');
     setAllowLate(assignment?.allow_late ?? false);
-    setAttachment(null);
+    setFiles([]);
+    setExisting(assignment?.attachments ?? []);
+    setRemoving([]);
     setErrors({});
     reset();
   }, [open, assignment, reset]);
+
+  const removeExisting = async (file: Attachment) => {
+    setRemoving((current) => [...current, file.id]);
+    try {
+      await attachmentsApi.remove(file.id);
+      setExisting((current) => current.filter((item) => item.id !== file.id));
+      toast.show('success', 'حُذف الملف.');
+    } catch (error) {
+      toast.show('error', describeError(error, 'تعذّر حذف الملف. أعد المحاولة.'));
+    } finally {
+      setRemoving((current) => current.filter((id) => id !== file.id));
+    }
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -62,24 +83,19 @@ export function HomeworkFormDialog({ open, groupId, assignment, onClose, onSaved
     setErrors(problems);
     if (Object.keys(problems).length > 0 || !due) return;
 
-    const saved = await submission.run(() =>
-      assignment
-        ? homeworkApi.update(assignment.id, {
-            title: title.trim(),
-            description: description.trim(),
-            due_at: due,
-            max_score: maxScore || null,
-            allow_late: allowLate,
-          })
-        : homeworkApi.create(groupId, { title: title.trim(), description: description.trim(), due_at: due, max_score: maxScore || null, allow_late: allowLate, attachment }),
-    );
+    const fields = { title: title.trim(), description: description.trim(), due_at: due, max_score: maxScore || null, allow_late: allowLate };
+    const saved = await submission.run(async () => {
+      if (!assignment) return homeworkApi.create(groupId, { ...fields, files });
+      const updated = await homeworkApi.update(assignment.id, fields);
+      return files.length > 0 ? homeworkApi.addFiles(assignment.id, files) : updated;
+    });
     if (saved) {
       toast.show('success', assignment ? 'حُفظت الوظيفة.' : 'نُشرت الوظيفة وأُبلغ الطلاب.');
       onSaved(saved);
     }
   };
 
-  const fieldError = (name: string) => errors[name] ?? submission.fieldErrors[name];
+  const fieldError = (name: string) => errors[name] || submission.fieldErrors[name];
 
   return (
     <Dialog
@@ -121,25 +137,28 @@ export function HomeworkFormDialog({ open, groupId, assignment, onClose, onSaved
           <div className={page.wide}>
             <Checkbox label="اقبل التسليم بعد الموعد (يُعلَّم متأخراً)" checked={allowLate} onChange={(event) => setAllowLate(event.target.checked)} />
           </div>
-          {assignment ? null : (
-            <div className={page.wide}>
-              <FormField label="مرفق" hint="اختياري: ورقة الأسئلة أو ملف مساعد." error={fieldError('attachment')}>
+          <div className={page.wide}>
+            <div className={page.stack}>
+              {existing.length > 0 ? <AttachmentList label="ملفات الوظيفة" files={existing} onRemove={(file) => void removeExisting(file)} removingIds={removing} /> : null}
+              <FormField label={assignment ? 'إضافة ملفات' : 'ملفات مرفقة'} hint="اختياري: ورقة أسئلة، صور، PDF… حتى عشرة ملفات." error={fieldError('attachments')}>
                 {(control) => (
-                  <FileInput
+                  <FilesInput
                     {...control}
-                    value={attachment}
-                    onChange={(file) => {
-                      setAttachment(file);
-                      setErrors((current) => ({ ...current, attachment: '' }));
+                    value={files}
+                    onChange={(next) => {
+                      setFiles(next);
+                      setErrors((current) => ({ ...current, attachments: '' }));
                     }}
                     extensions={UPLOAD_LIMITS.homework.extensions}
                     maxKb={UPLOAD_LIMITS.homework.maxKb}
-                    onReject={(message) => setErrors((current) => ({ ...current, attachment: message }))}
+                    maxFiles={MAX_FILES - existing.length}
+                    onReject={(message) => setErrors((current) => ({ ...current, attachments: message }))}
+                    disabled={submission.saving}
                   />
                 )}
               </FormField>
             </div>
-          )}
+          </div>
         </div>
       </form>
     </Dialog>

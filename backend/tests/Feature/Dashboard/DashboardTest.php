@@ -6,6 +6,7 @@ namespace Tests\Feature\Dashboard;
 
 use App\Enums\Weekday;
 use App\Models\User;
+use App\Support\InstituteClock;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Support\InteractsWithInstitute;
 use Tests\TestCase;
@@ -18,9 +19,11 @@ final class DashboardTest extends TestCase
     {
         [$teacherUser, $teacher] = $this->teacherAccount();
         [$studentUser, $student] = $this->studentAccount();
-        $today = Weekday::fromDayOfWeek(now()->dayOfWeek)->value;
-        $meetsToday = $this->groupOf($teacher, ['schedule_days' => [$today], 'start_date' => now()->subDay()->toDateString()]);
-        $otherDay = Weekday::fromDayOfWeek((now()->dayOfWeek + 1) % 7)->value;
+        // The institute's day, which may differ from the UTC day near midnight.
+        $day = InstituteClock::today();
+        $today = Weekday::fromDayOfWeek($day->dayOfWeek)->value;
+        $meetsToday = $this->groupOf($teacher, ['schedule_days' => [$today], 'start_date' => $day->subDay()->toDateString()]);
+        $otherDay = Weekday::fromDayOfWeek(($day->dayOfWeek + 1) % 7)->value;
         $this->groupOf($teacher, ['schedule_days' => [$otherDay]]);
         $this->enroll($student, $meetsToday);
 

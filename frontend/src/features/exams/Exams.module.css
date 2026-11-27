@@ -1,0 +1,133 @@
+.questions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.questionCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-panel);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.optionRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) var(--touch-target);
+  gap: var(--space-3);
+  align-items: center;
+}
+
+/* The student's choices and, after publishing, which were right. */
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.choice:hover {
+  background: var(--color-row-hover);
+}
+
+.choiceChosen {
+  border-color: var(--color-link);
+  background: var(--color-row-selected-bg);
+}
+
+.choice input {
+  inline-size: 20px;
+  block-size: 20px;
+  margin: 0;
+  accent-color: var(--color-link);
+}
+
+.choice input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.choiceStatic {
+  cursor: default;
+}
+
+.choiceStatic:hover {
+  background: transparent;
+}
+
+.choiceText {
+  flex: 1;
+}
+
+.verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--text-chip);
+}
+
+.timerBar {
+  position: sticky;
+  /* Just below the app's top bar, whose height TopBar publishes (taller on phones). */
+  inset-block-start: calc(var(--shell-header-height, var(--topbar-height)) + var(--space-2));
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+}
+
+.timer {
+  font: var(--text-kpi);
+  font-variant-numeric: tabular-nums;
+}
+
+.timerLow {
+  color: var(--color-field-error-text);
+}
+
+.saveState {
+  font: var(--text-helper);
+  color: var(--color-text-secondary);
+}
+
+.gradeRow {
+  display: grid;
+  grid-template-columns: minmax(0, 160px) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+@media (max-width: 767px) {
+  .gradeRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.choiceSpacer {
+  flex: none;
+  inline-size: 18px;
+}

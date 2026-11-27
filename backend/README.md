@@ -1,11 +1,13 @@
 # Institute Platform — Backend
 
 A Laravel 13 JSON API for running one private institute: courses that run as groups, each with one teacher and
-enrolled students; lecture materials, homework, attendance, exams and marks per group; group and direct chat;
+enrolled students; lecture materials, homework (with several files per homework and submission), attendance, offline exams with marks
+and online exams (timed attempts, automatic scoring of choice questions) per group, with results published by the
+teacher; group and direct chat;
 invoices, payments and an append-only ledger; in-app notifications. Three roles: `institute_admin`, `teacher`,
 `student`.
 
-The API contract for the frontend is in [`docs/api/`](docs/api/00_OVERVIEW_AND_CONVENTIONS.md) (90 routes, checked
+The API contract for the frontend is in [`docs/api/`](docs/api/00_OVERVIEW_AND_CONVENTIONS.md) (106 routes, checked
 against the router by the test suite).
 
 Each institute is its own deployment. Several institutes can share one PostgreSQL server: give each its own database,
@@ -63,6 +65,7 @@ php artisan key:generate                           # first install only
 | `QUEUE_CONNECTION=database` | notifications are queued jobs |
 | `MAIL_*` | password reset mail |
 | `INSTITUTE_LOCK_TIMEOUT` | how long a write waits for another transaction's lock (default `5s`) |
+| `INSTITUTE_TIMEZONE` | the institute's clock (default `Asia/Amman`): every screen shows and enters times in it, and notification texts use it |
 | `INSTITUTE_CHAT_MESSAGES_PER_MINUTE` | chat rate limit per account (default 30) |
 | `INSTITUTE_DEMO_PASSWORD` | local and testing only: the password of the demo accounts |
 
@@ -83,6 +86,7 @@ exists; later accounts are created from the application.
 
 ```powershell
 php artisan queue:work --tries=3 --max-time=3600   # supervise it; run queue:restart after each deployment
+php artisan schedule:work                           # or a cron entry running `php artisan schedule:run` every minute
 php artisan config:cache; php artisan route:cache  # production
 ```
 

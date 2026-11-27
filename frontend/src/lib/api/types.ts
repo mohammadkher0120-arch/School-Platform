@@ -28,6 +28,8 @@ export interface InstituteProfile {
   currency_code: string;
   logo_url: string | null;
   is_configured: boolean;
+  /** The institute's clock (IANA zone): every time is shown and entered in it. */
+  time_zone: string;
 }
 
 export interface UserAccount {
@@ -47,7 +49,16 @@ export interface RoleDefinition {
   permissions: string[];
 }
 
-export type NotificationType = 'material_published' | 'homework_assigned' | 'homework_graded' | 'attendance_absent' | 'exam_graded' | 'invoice_issued';
+export type NotificationType =
+  | 'material_published'
+  | 'homework_assigned'
+  | 'homework_submitted'
+  | 'homework_graded'
+  | 'attendance_absent'
+  | 'exam_scheduled'
+  | 'exam_submitted'
+  | 'exam_graded'
+  | 'invoice_issued';
 
 /** Deep-link ids carried by a notification, depending on its type. */
 export interface NotificationLinks {
@@ -57,6 +68,7 @@ export interface NotificationLinks {
   submission_id?: Id;
   session_id?: Id;
   exam_id?: Id;
+  attempt_id?: Id;
   invoice_id?: Id;
 }
 
@@ -97,6 +109,7 @@ export interface TeacherMetrics {
   active_students: number;
   groups_meeting_today: MeetingToday[];
   submissions_to_grade: number;
+  attempts_to_grade: number;
   unread_notifications: number;
 }
 
@@ -104,6 +117,7 @@ export interface StudentMetrics {
   active_groups: number;
   groups_meeting_today: MeetingToday[];
   homework_due: number;
+  exams_open: number;
   balance: Money;
   unread_notifications: number;
 }
@@ -224,16 +238,28 @@ export interface Material {
   created_at: Timestamp | null;
 }
 
+/** A stored file of a homework, a submission, an exam paper or an exam attempt. */
+export interface Attachment {
+  id: Id;
+  name: string;
+  mime_type: string;
+  size: number;
+  download_path: string;
+  created_at: Timestamp;
+}
+
 export interface HomeworkSubmission {
   id: Id;
   assignment_id: Id;
   student_id: Id;
   student?: StudentRef;
-  assignment?: { id: Id; title: string; due_at: Timestamp; max_score: Money | null; group: { id: Id; name: string } | null };
+  assignment?: { id: Id; title: string; due_at: Timestamp; max_score: Money | null; results_published: boolean; group: { id: Id; name: string } | null };
   body: string | null;
-  download_path: string | null;
+  attachments?: Attachment[];
   submitted_at: Timestamp;
   is_late: boolean;
+  /** Graded: the student can no longer change it (the grade may still be unpublished). */
+  is_locked: boolean;
   score: Money | null;
   feedback: string | null;
   graded_at: Timestamp | null;
@@ -248,12 +274,16 @@ export interface HomeworkAssignment {
   group?: { id: Id; name: string };
   title: string;
   description: string;
-  download_path: string | null;
+  attachments?: Attachment[];
   due_at: Timestamp;
   max_score: Money | null;
   allow_late: boolean;
   is_open: boolean;
+  /** Grades stay hidden from students until the teacher publishes them. */
+  results_published: boolean;
+  results_published_at: Timestamp | null;
   submissions_count?: number;
+  graded_count?: number;
   my_submission?: HomeworkSubmission | null;
   my_state?: HomeworkState;
   created_at: Timestamp | null;
@@ -282,15 +312,108 @@ export interface GroupSession {
   created_at: Timestamp | null;
 }
 
+export type ExamMode = 'offline' | 'online';
+
 export interface Exam {
   id: Id;
   group_id: Id;
+  group?: { id: Id; name: string };
   title: string;
+  mode: ExamMode;
   exam_date: IsoDate;
   max_score: Money;
+  instructions: string | null;
+  opens_at: Timestamp | null;
+  closes_at: Timestamp | null;
+  duration_minutes: number | null;
+  is_open: boolean;
+  results_published: boolean;
+  results_published_at: Timestamp | null;
+  /** The exam paper; for a student, empty until the exam opens. */
+  attachments?: Attachment[];
+  questions_count?: number;
   marks_count?: number;
+  attempts_count?: number;
+  graded_attempts_count?: number;
+  /** Students: their mark (offline), once published. */
   my_mark?: ExamMark | null;
+  /** Students: their attempt (online). */
+  my_attempt?: AttemptSummary | null;
   created_at: Timestamp | null;
+}
+
+export type QuestionKind = 'single' | 'multiple' | 'text';
+
+export interface QuestionOption {
+  id: Id;
+  body: string;
+  /** null for a student until results are published. */
+  is_correct: boolean | null;
+}
+
+/** A question as its teacher edits it (GET/PUT /api/exams/{exam}/questions). */
+export interface ExamQuestion {
+  id: Id;
+  position: number;
+  kind: QuestionKind;
+  body: string;
+  points: Money;
+  options: Array<{ id: Id; body: string; is_correct: boolean }>;
+}
+
+export type AttemptStatus = 'in_progress' | 'submitted' | 'graded';
+
+export interface AttemptSummary {
+  id: Id;
+  status: AttemptStatus;
+  started_at: Timestamp;
+  deadline_at: Timestamp;
+  submitted_at: Timestamp | null;
+  score: Money | null;
+  graded_at: Timestamp | null;
+}
+
+export interface AttemptQuestion {
+  id: Id;
+  position: number;
+  kind: QuestionKind;
+  body: string;
+  points: Money;
+  options: QuestionOption[];
+  answer: { option_ids: Id[]; text: string | null; points: Money | null; feedback: string | null; is_correct: boolean | null };
+}
+
+export interface ExamAttempt extends AttemptSummary {
+  exam_id: Id;
+  student: StudentRef;
+  server_time: Timestamp;
+  remaining_seconds: number;
+  auto_score: Money | null;
+  feedback: string | null;
+  graded_by: { id: Id; name: string } | null;
+  exam: {
+    id: Id;
+    title: string;
+    instructions: string | null;
+    max_score: Money;
+    duration_minutes: number | null;
+    closes_at: Timestamp | null;
+    results_published: boolean;
+    attachments: Attachment[];
+  };
+  questions: AttemptQuestion[];
+  attachments: Attachment[];
+}
+
+export interface AttemptRosterLine {
+  student: StudentRef;
+  attempt: AttemptSummary | null;
+}
+
+/** A handed-in attempt in the teacher's grading queue. */
+export interface PendingAttempt extends AttemptSummary {
+  student: StudentRef;
+  exam: { id: Id; title: string; max_score: Money; group: { id: Id; name: string } };
 }
 
 export interface ExamMark {

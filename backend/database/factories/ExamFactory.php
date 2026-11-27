@@ -26,4 +26,15 @@ final class ExamFactory extends Factory
             'created_by' => User::factory(),
         ];
     }
+
+    /** An online exam open from an hour ago for a day, 30 minutes long. */
+    public function online(): self
+    {
+        return $this->state(fn (): array => [
+            'mode' => 'online',
+            'opens_at' => now()->subHour(),
+            'closes_at' => now()->addDay(),
+            'duration_minutes' => 30,
+        ]);
+    }
 }

@@ -15,6 +15,7 @@ use App\Models\Enrollment;
 use App\Models\Group;
 use App\Models\Student;
 use App\Services\Chat\ChatService;
+use App\Support\InstituteClock;
 use App\Support\Keyset;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -70,7 +71,7 @@ final class EnrollmentService
                 'student_id' => $student->id,
                 'group_id' => $locked->id,
                 'agreed_price' => $attributes['agreed_price'] ?? $locked->course->default_price,
-                'enrolled_at' => $attributes['enrolled_at'] ?? CarbonImmutable::today()->toDateString(),
+                'enrolled_at' => $attributes['enrolled_at'] ?? InstituteClock::today()->toDateString(),
                 'notes' => $attributes['notes'] ?? null,
             ]);
             $conversation = $this->chat->groupConversation($locked->id);
@@ -99,7 +100,7 @@ final class EnrollmentService
                 }
                 $locked->status = $target;
                 if ($target === EnrollmentStatus::Withdrawn) {
-                    $withdrawnAt = CarbonImmutable::parse($attributes['withdrawn_at'] ?? CarbonImmutable::today());
+                    $withdrawnAt = CarbonImmutable::parse($attributes['withdrawn_at'] ?? InstituteClock::today()->toDateString());
                     $locked->withdrawn_at = $withdrawnAt->lessThan($locked->enrolled_at) ? $locked->enrolled_at : $withdrawnAt;
                     $this->leaveGroupRoom($locked);
                 }

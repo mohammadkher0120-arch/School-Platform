@@ -14,7 +14,6 @@ use App\Services\Access\AccessScope;
 use App\Services\Homework\HomeworkService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class HomeworkSubmissionController extends Controller
 {
@@ -28,27 +27,28 @@ final class HomeworkSubmissionController extends Controller
     {
         $submission = $this->homework->submissionOf($assignment, (int) $this->scope->studentId($request->user()));
 
-        return $this->respond($submission === null ? null : new HomeworkSubmissionResource($submission));
+        return $this->respond($submission === null ? null : HomeworkSubmissionResource::forStudent($submission, $assignment->resultsPublished()));
     }
 
     public function upsert(SubmitHomeworkRequest $request, HomeworkAssignment $assignment): JsonResponse
     {
         $student = Student::query()->findOrFail($this->scope->studentId($request->user()));
         $existed = $this->homework->submissionOf($assignment, $student->id) !== null;
-        $submission = $this->homework->submit($assignment, $student, $request->validated('body'), $request->file('attachment'));
+        $submission = $this->homework->submit(
+            $assignment,
+            $student,
+            $request->validated('body'),
+            array_values($request->file('attachments', [])),
+            array_map('intval', (array) $request->validated('remove_attachment_ids', [])),
+        );
 
-        return $this->respond(new HomeworkSubmissionResource($submission), $existed ? 200 : 201);
+        return $this->respond(HomeworkSubmissionResource::forStudent($submission, $assignment->resultsPublished()), $existed ? 200 : 201);
     }
 
     public function grade(GradeSubmissionRequest $request, HomeworkSubmission $submission): JsonResponse
     {
         $graded = $this->homework->grade($submission, $request->user(), $request->validated('score'), $request->validated('feedback'));
 
-        return $this->respond(new HomeworkSubmissionResource($graded->load(['student', 'grader:id,name'])));
-    }
-
-    public function download(HomeworkSubmission $submission): StreamedResponse
-    {
-        return $this->homework->downloadSubmission($submission);
+        return $this->respond(new HomeworkSubmissionResource($graded->load(['student', 'grader:id,name', 'attachments'])));
     }
 }

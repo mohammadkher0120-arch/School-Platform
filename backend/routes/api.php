@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthenticationController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EnrollmentController;
+use App\Http\Controllers\ExamAttemptController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\HomeworkController;
@@ -27,6 +29,7 @@ use App\Http\Middleware\BoundLockWaits;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Models\Conversation;
 use App\Models\Course;
+use App\Models\Exam;
 use App\Models\Group;
 use App\Models\HomeworkAssignment;
 use App\Models\InstituteProfile;
@@ -48,7 +51,7 @@ use Illuminate\Support\Facades\Route;
 // Path identifiers are positive integers that fit a bigint. Anything else is a 404 before the database is asked.
 Route::patterns(array_fill_keys([
     'course', 'group', 'teacher', 'student', 'enrollment', 'user', 'material', 'assignment', 'submission', 'session',
-    'record', 'exam', 'mark', 'conversation', 'message', 'invoice', 'payment', 'notification',
+    'record', 'exam', 'mark', 'conversation', 'message', 'invoice', 'payment', 'notification', 'attempt', 'attachment',
 ], '[1-9][0-9]{0,17}'));
 
 Route::prefix('auth')->group(function (): void {
@@ -108,11 +111,11 @@ Route::middleware(['auth:web', EnsureUserIsActive::class, 'throttle:api', BoundL
     Route::get('homework/{assignment}', [HomeworkController::class, 'show'])->can('view', 'assignment');
     Route::patch('homework/{assignment}', [HomeworkController::class, 'update'])->can('update', 'assignment');
     Route::delete('homework/{assignment}', [HomeworkController::class, 'destroy'])->can('delete', 'assignment');
-    Route::get('homework/{assignment}/attachment', [HomeworkController::class, 'attachment'])->can('view', 'assignment');
+    Route::post('homework/{assignment}/attachments', [HomeworkController::class, 'addAttachments'])->can('manage', 'assignment');
+    Route::post('homework/{assignment}/publish', [HomeworkController::class, 'publish'])->can('manage', 'assignment');
     Route::get('homework/{assignment}/submissions', [HomeworkController::class, 'submissions'])->can('viewSubmissions', 'assignment');
     Route::get('homework/{assignment}/submission', [HomeworkSubmissionController::class, 'show'])->can('viewOwnSubmission', 'assignment');
     Route::put('homework/{assignment}/submission', [HomeworkSubmissionController::class, 'upsert'])->can('submit', 'assignment');
-    Route::get('submissions/{submission}/download', [HomeworkSubmissionController::class, 'download'])->can('download', 'submission');
     Route::post('submissions/{submission}/grade', [HomeworkSubmissionController::class, 'grade'])->can('grade', 'submission');
     Route::get('me/homework', [HomeworkController::class, 'mine'])->can('viewOwnList', HomeworkAssignment::class);
     Route::get('teacher/homework/pending', [HomeworkController::class, 'gradingQueue'])->can('viewGradingQueue', HomeworkAssignment::class);
@@ -135,6 +138,26 @@ Route::middleware(['auth:web', EnsureUserIsActive::class, 'throttle:api', BoundL
     Route::post('exams/{exam}/marks', [ExamController::class, 'recordMarks'])->can('recordMarks', 'exam');
     Route::patch('marks/{mark}', [ExamController::class, 'correct'])->can('update', 'mark');
     Route::get('marks/{mark}/corrections', [ExamController::class, 'corrections'])->can('viewCorrections', 'mark');
+    Route::post('exams/{exam}/publish', [ExamController::class, 'publish'])->can('manage', 'exam');
+    Route::post('exams/{exam}/attachments', [ExamController::class, 'addAttachments'])->can('manage', 'exam');
+    Route::get('me/exams', [ExamController::class, 'mine'])->can('viewOwnList', Exam::class);
+
+    // Online exams: questions, attempts and grading
+    Route::get('exams/{exam}/questions', [ExamController::class, 'questions'])->can('manage', 'exam');
+    Route::put('exams/{exam}/questions', [ExamController::class, 'replaceQuestions'])->can('manage', 'exam');
+    Route::get('exams/{exam}/attempts', [ExamController::class, 'attempts'])->can('manage', 'exam');
+    Route::post('exams/{exam}/attempt', [ExamAttemptController::class, 'start'])->can('take', 'exam');
+    Route::get('exams/{exam}/attempt', [ExamAttemptController::class, 'own'])->can('viewOwnAttempt', 'exam');
+    Route::get('attempts/{attempt}', [ExamAttemptController::class, 'show'])->can('view', 'attempt');
+    Route::put('attempts/{attempt}/answers', [ExamAttemptController::class, 'saveAnswers'])->can('answer', 'attempt');
+    Route::post('attempts/{attempt}/files', [ExamAttemptController::class, 'addFiles'])->can('answer', 'attempt');
+    Route::post('attempts/{attempt}/submit', [ExamAttemptController::class, 'submit'])->can('answer', 'attempt');
+    Route::post('attempts/{attempt}/grade', [ExamAttemptController::class, 'grade'])->can('grade', 'attempt');
+    Route::get('teacher/exams/pending', [ExamAttemptController::class, 'gradingQueue'])->can('viewGradingQueue', Exam::class);
+
+    // Files of homework, submissions, exam papers and exam attempts
+    Route::get('attachments/{attachment}/download', [AttachmentController::class, 'download'])->can('download', 'attachment');
+    Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy'])->can('delete', 'attachment');
 
     // Chat
     Route::get('conversations', [ConversationController::class, 'index'])->can('viewAny', Conversation::class);

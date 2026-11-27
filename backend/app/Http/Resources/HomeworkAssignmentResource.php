@@ -23,17 +23,20 @@ final class HomeworkAssignmentResource extends JsonResource
             'group' => $this->whenLoaded('group', fn (): array => ['id' => $this->group->id, 'name' => $this->group->name]),
             'title' => $this->title,
             'description' => $this->description,
-            'download_path' => $this->attachment_path === null ? null : '/api/homework/'.$this->id.'/attachment',
+            'attachments' => $this->whenLoaded('attachments', fn (): array => AttachmentResource::list($this->attachments, $request)),
             'due_at' => $this->due_at->toIso8601String(),
             'max_score' => $this->max_score,
             'allow_late' => $this->allow_late,
             'is_open' => $this->acceptsSubmissionsAt(CarbonImmutable::now()),
+            'results_published' => $this->resultsPublished(),
+            'results_published_at' => $this->results_published_at?->toIso8601String(),
             'submissions_count' => $this->whenCounted('submissions'),
+            'graded_count' => $this->whenCounted('graded_count', fn (): int => (int) $this->graded_count),
             // Present when a student lists homework: their own submission and where it stands.
-            'my_submission' => $this->whenLoaded('submissions', function (): ?array {
+            'my_submission' => $this->whenLoaded('submissions', function () use ($request): ?array {
                 $own = $this->submissions->first();
 
-                return $own === null ? null : (new HomeworkSubmissionResource($own))->resolve();
+                return $own === null ? null : HomeworkSubmissionResource::forStudent($own, $this->resultsPublished())->resolve($request);
             }),
             'my_state' => $this->whenLoaded('submissions', fn (): string => $this->stateFor($this->submissions->first())),
             'created_at' => $this->created_at?->toIso8601String(),
@@ -41,12 +44,12 @@ final class HomeworkAssignmentResource extends JsonResource
     }
 
     /**
-     * graded, submitted, pending (still open) or missed (closed without a submission).
+     * graded (and published), submitted, pending (still open) or missed (closed without a submission).
      */
     private function stateFor(?HomeworkSubmission $submission): string
     {
         return match (true) {
-            $submission?->isGraded() === true => 'graded',
+            $submission?->isGraded() === true && $this->resultsPublished() => 'graded',
             $submission !== null => 'submitted',
             $this->acceptsSubmissionsAt(CarbonImmutable::now()) => 'pending',
             default => 'missed',

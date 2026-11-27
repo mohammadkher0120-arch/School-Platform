@@ -8,7 +8,7 @@ use App\Http\Requests\Rules;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * JSON, or multipart/form-data when an attachment is included (booleans then as 1 or 0).
+ * JSON, or multipart/form-data when files are included under attachments[] (booleans then as 1 or 0).
  */
 final class StoreHomeworkRequest extends FormRequest
 {
@@ -20,11 +20,7 @@ final class StoreHomeworkRequest extends FormRequest
             'due_at' => ['bail', 'required', ...Rules::DATETIME],
             'max_score' => ['bail', 'nullable', ...Rules::score(positive: true)],
             'allow_late' => ['bail', 'sometimes', 'boolean'],
-            'attachment' => [
-                'bail', 'nullable', 'file',
-                'extensions:'.implode(',', (array) config('institute.uploads.homework.extensions')),
-                'max:'.(int) config('institute.uploads.homework.max_kb'),
-            ],
+            ...Rules::attachments(),
         ];
     }
 }

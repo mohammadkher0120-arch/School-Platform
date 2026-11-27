@@ -17,10 +17,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $created_by
  * @property string $title
  * @property string $description
- * @property string|null $attachment_path
  * @property CarbonImmutable $due_at
  * @property string|null $max_score
  * @property bool $allow_late
+ * @property CarbonImmutable|null $results_published_at
  */
 class HomeworkAssignment extends Model
 {
@@ -37,6 +37,7 @@ class HomeworkAssignment extends Model
             'due_at' => 'immutable_datetime',
             'max_score' => 'decimal:2',
             'allow_late' => 'boolean',
+            'results_published_at' => 'immutable_datetime',
         ];
     }
 
@@ -53,6 +54,16 @@ class HomeworkAssignment extends Model
     public function submissions(): HasMany
     {
         return $this->hasMany(HomeworkSubmission::class, 'assignment_id');
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class, 'assignment_id')->orderBy('id');
+    }
+
+    public function resultsPublished(): bool
+    {
+        return $this->results_published_at !== null;
     }
 
     public function acceptsSubmissionsAt(CarbonImmutable $moment): bool

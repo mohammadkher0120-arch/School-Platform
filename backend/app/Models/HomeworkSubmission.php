@@ -9,13 +9,13 @@ use Database\Factories\HomeworkSubmissionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
  * @property int $assignment_id
  * @property int $student_id
  * @property string|null $body
- * @property string|null $attachment_path
  * @property CarbonImmutable $submitted_at
  * @property bool $is_late
  * @property string|null $score
@@ -53,6 +53,11 @@ class HomeworkSubmission extends Model
     public function grader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'graded_by');
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class, 'submission_id')->orderBy('id');
     }
 
     public function isGraded(): bool

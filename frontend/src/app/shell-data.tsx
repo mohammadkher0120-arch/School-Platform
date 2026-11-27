@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { notificationsApi } from '../lib/api/notifications';
 import { settingsApi } from '../lib/api/settings';
 import type { InstituteProfile } from '../lib/api/types';
+import { setSchoolTimeZone } from '../lib/format';
 import { useAuth } from './auth';
 
 /*
@@ -33,7 +34,10 @@ export function ShellDataProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     settingsApi
       .profile(controller.signal)
-      .then(setProfile)
+      .then((loaded) => {
+        setSchoolTimeZone(loaded.time_zone);
+        setProfile(loaded);
+      })
       .catch(() => {
         // The shell keeps working without the name and logo; pages show their own errors.
       });
