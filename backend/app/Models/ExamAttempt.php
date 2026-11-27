@@ -24,10 +24,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $feedback
  * @property int|null $graded_by
  * @property CarbonImmutable|null $graded_at
+ * @property int|null $shuffle_seed the seed of this student's question and option order, when the exam shuffles
  */
 class ExamAttempt extends Model
 {
-    protected $fillable = ['exam_id', 'student_id', 'started_at', 'deadline_at'];
+    protected $fillable = ['exam_id', 'student_id', 'started_at', 'deadline_at', 'shuffle_seed'];
 
     protected function casts(): array
     {
@@ -38,6 +39,7 @@ class ExamAttempt extends Model
             'graded_at' => 'immutable_datetime',
             'auto_score' => 'decimal:2',
             'score' => 'decimal:2',
+            'shuffle_seed' => 'integer',
         ];
     }
 

@@ -31,6 +31,7 @@ import { PageHeader } from '../../components/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { Alert, EmptyState, Panel, Skeleton } from '../../components/ui/Display';
 import { describeBalance } from '../finance/money';
+import { LatestAnnouncements } from '../announcements/LatestAnnouncements';
 import styles from './OverviewPage.module.css';
 
 interface MetricProps {
@@ -181,6 +182,7 @@ export function OverviewPage() {
           ) : (
             <ul className={styles.links}>{notifications}</ul>
           )}
+          <LatestAnnouncements />
         </div>
       </Panel>
     </>

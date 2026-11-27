@@ -25,6 +25,7 @@ export const NOUNS = {
   file: { one: 'ملف واحد', two: 'ملفان', few: 'ملفات', many: 'ملفاً', single: 'ملف' },
   permission: { one: 'صلاحية واحدة', two: 'صلاحيتان', few: 'صلاحيات', many: 'صلاحية', single: 'صلاحية' },
   submission: { one: 'حل واحد', two: 'حلّان', few: 'حلول', many: 'حلاً', single: 'حل' },
+  hour: { one: 'ساعة واحدة', two: 'ساعتان', few: 'ساعات', many: 'ساعة', single: 'ساعة' },
 } satisfies Record<string, CountedNoun>;
 
 /** «3 أسئلة», «سؤال واحد», «11 سؤالاً» — the number in Western digits with the agreeing form of the noun. */

@@ -75,6 +75,7 @@ export const ERROR_CODE_MESSAGES: Readonly<Record<string, string>> = {
   attempt_closed: 'انتهى وقت الامتحان وسُلّمت إجاباتك تلقائياً.',
   attempt_not_submitted: 'لم يسلّم الطالب الامتحان بعد.',
   grading_incomplete: 'أعطِ درجة لكل سؤال قبل حفظ التصحيح.',
+  enrollment_not_completed: 'تصدر الشهادة بعد إكمال الطالب الدورة فقط.',
   direct_chat_not_allowed: 'المراسلة المباشرة متاحة فقط بين الأستاذ وطلاب مجموعاته، أو مع الإدارة.',
   enrollment_already_invoiced: 'لهذا التسجيل فاتورة قائمة. ألغِها قبل إصدار فاتورة جديدة.',
   invoice_enrollment_mismatch: 'التسجيل يخص طالباً آخر.',

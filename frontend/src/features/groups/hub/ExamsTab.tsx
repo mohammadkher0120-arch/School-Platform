@@ -51,7 +51,7 @@ export function ExamsTab({ group, runs, isStudent }: { group: Group; runs: boole
             <Tag>{EXAM_MODE[row.mode]}</Tag>
             {row.mode === 'online' && runs ? (
               <span className={page.secondaryLine}>
-                {countOf(row.questions_count ?? 0, NOUNS.question)}{row.attachments && row.attachments.length > 0 ? ` · ورقة امتحان (${formatCount(row.attachments.length)})` : ''}
+                {row.questions_count ? countOf(row.questions_count, NOUNS.question) : 'لا أسئلة بعد'}{row.attachments && row.attachments.length > 0 ? ` · ورقة امتحان (${formatCount(row.attachments.length)})` : ''}
               </span>
             ) : null}
           </span>
@@ -94,11 +94,11 @@ export function ExamsTab({ group, runs, isStudent }: { group: Group; runs: boole
             cell: (row: Exam) =>
               row.mode === 'online' ? (
                 <span className={page.cellStack}>
-                  <span>{countOf(row.attempts_count ?? 0, NOUNS.attempt)}</span>
+                  <span>{row.attempts_count ? countOf(row.attempts_count, NOUNS.attempt) : 'لا محاولات بعد'}</span>
                   <span className={page.secondaryLine}>صُحّح {formatCount(row.graded_attempts_count ?? 0)}</span>
                 </span>
               ) : (
-                <span>رُصد {countOf(row.marks_count ?? 0, NOUNS.mark)}</span>
+                <span>{row.marks_count ? `رُصد ${countOf(row.marks_count, NOUNS.mark)}` : 'لم تُرصد درجات بعد'}</span>
               ),
           },
           {
@@ -192,7 +192,7 @@ export function ExamsTab({ group, runs, isStudent }: { group: Group; runs: boole
           if (saved.mode === 'online' && (saved.questions_count ?? 0) === 0 && !editing.exam) setQuestions(saved);
         }}
       />
-      <QuestionsEditor exam={questions} onClose={() => setQuestions(null)} onSaved={list.reload} />
+      <QuestionsEditor exam={questions} courseId={group.course_id} onClose={() => setQuestions(null)} onSaved={list.reload} />
       <ExamPaperDialog exam={paper} onClose={() => setPaper(null)} onChanged={list.reload} />
       <AttemptsDialog exam={attempts} onClose={() => setAttempts(null)} onPublish={(exam) => setPublishing(exam)} onChanged={list.reload} />
       <MarksSheet exam={marking} onClose={() => setMarking(null)} onChanged={list.reload} />

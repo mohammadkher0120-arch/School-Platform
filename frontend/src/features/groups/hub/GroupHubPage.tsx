@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { BookOpen, CircleAlert, Pencil, RotateCw } from 'lucide-react';
+import { BookOpen, CircleAlert, FileSpreadsheet, Pencil, RotateCw } from 'lucide-react';
 import { useAuth } from '../../../app/auth';
 import { groupsApi } from '../../../lib/api/groups';
-import { describeLoadError } from '../../../lib/api/messages';
+import { describeError, describeLoadError } from '../../../lib/api/messages';
+import { reportsApi } from '../../../lib/api/reports';
 import { GROUP_STATUS, weekdayList } from '../../../lib/labels';
 import { useResource } from '../../../lib/useKeyset';
 import { PageHeader } from '../../../components/layout/PageHeader';
@@ -11,6 +12,7 @@ import { Button } from '../../../components/ui/Button';
 import { EmptyState, Panel, Skeleton, StatusChip } from '../../../components/ui/Display';
 import { DetailList, MetaSeparator, ProfileHeader } from '../../../components/ui/Records';
 import { Tabs, type TabItem } from '../../../components/ui/Tabs';
+import { useToast } from '../../../components/ui/Toast';
 import page from '../../../components/layout/Page.module.css';
 import { ChatThread } from '../../messages/ChatThread';
 import { GroupFormDialog } from '../GroupFormDialog';
@@ -33,6 +35,8 @@ export function GroupHubPage() {
   const [params, setParams] = useSearchParams();
   const group = useResource((signal) => groupsApi.show(groupId, signal), `group-${groupId}`);
   const [editing, setEditing] = useState(false);
+  const [downloading, setDownloading] = useState<'attendance' | 'grades' | null>(null);
+  const toast = useToast();
   const data = group.data;
   const { runs, isStudent } = useGroupAccess(data);
   const listLabel = perspective === 'teacher' ? 'مجموعاتي' : perspective === 'student' ? 'دوراتي' : 'الدورات والمجموعات';
@@ -59,12 +63,44 @@ export function GroupHubPage() {
     );
   }
 
+  const download = async (kind: 'attendance' | 'grades') => {
+    if (!data) return;
+    setDownloading(kind);
+    try {
+      await (kind === 'attendance' ? reportsApi.attendanceSheet(data.id) : reportsApi.gradesSheet(data.id));
+    } catch (error) {
+      toast.show('error', describeError(error, 'تعذّر تنزيل التقرير. أعد المحاولة.'));
+    } finally {
+      setDownloading(null);
+    }
+  };
+
   return (
     <>
       <PageHeader
         title={data?.name ?? 'صفحة المجموعة'}
         breadcrumbs={[{ label: listLabel, to: '/groups' }, { label: data?.name ?? 'المجموعة' }]}
-        actions={data && can('groups.manage') ? <Button variant="secondary" icon={Pencil} onClick={() => setEditing(true)}>تعديل المجموعة</Button> : undefined}
+        actions={
+          data && (runs || can('groups.manage')) ? (
+            <div className={page.actionsRow}>
+              {runs ? (
+                <>
+                  <Button variant="secondary" icon={FileSpreadsheet} loading={downloading === 'attendance'} onClick={() => void download('attendance')}>
+                    تقرير الحضور
+                  </Button>
+                  <Button variant="secondary" icon={FileSpreadsheet} loading={downloading === 'grades'} onClick={() => void download('grades')}>
+                    تقرير الدرجات
+                  </Button>
+                </>
+              ) : null}
+              {can('groups.manage') ? (
+                <Button variant="secondary" icon={Pencil} onClick={() => setEditing(true)}>
+                  تعديل المجموعة
+                </Button>
+              ) : null}
+            </div>
+          ) : undefined
+        }
       />
       <div className={page.sections}>
         <Panel>

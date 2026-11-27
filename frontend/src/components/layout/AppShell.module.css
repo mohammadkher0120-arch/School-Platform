@@ -89,3 +89,9 @@
     transform: translateX(100%);
   }
 }
+
+@media print {
+  .workspace {
+    margin-inline-start: 0;
+  }
+}

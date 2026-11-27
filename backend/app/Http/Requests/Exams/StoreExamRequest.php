@@ -23,6 +23,8 @@ class StoreExamRequest extends StrictJsonRequest
             'closes_at' => ['bail', 'required_if:mode,online', 'prohibited_unless:mode,online', ...Rules::DATETIME, 'after:opens_at'],
             'duration_minutes' => ['bail', 'required_if:mode,online', 'prohibited_unless:mode,online', 'integer', 'min:1', 'max:600'],
             'instructions' => ['bail', 'nullable', 'prohibited_unless:mode,online', 'string', 'max:20000'],
+            'shuffle_questions' => ['bail', 'sometimes', 'prohibited_unless:mode,online', 'boolean'],
+            'shuffle_options' => ['bail', 'sometimes', 'prohibited_unless:mode,online', 'boolean'],
         ];
     }
 

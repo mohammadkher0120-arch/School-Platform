@@ -10,6 +10,7 @@ use App\Models\ExamQuestion;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
 
 /**
  * An attempt with the exam's questions and the answers given. The teacher sees everything; the student sees their
@@ -21,10 +22,14 @@ final class ExamAttemptResource extends JsonResource
 {
     private bool $reveal = true;
 
+    /** The student sees their own shuffled order; whoever runs the group grades in the exam's order. */
+    private bool $shuffled = false;
+
     public static function forStudent(ExamAttempt $attempt): self
     {
         $resource = new self($attempt);
         $resource->reveal = $attempt->isGraded() && $attempt->exam->resultsPublished();
+        $resource->shuffled = true;
 
         return $resource;
     }
@@ -74,9 +79,26 @@ final class ExamAttemptResource extends JsonResource
                 'results_published' => $exam->resultsPublished(),
                 'attachments' => AttachmentResource::list($exam->attachments, $request),
             ],
-            'questions' => $exam->questions->map(fn (ExamQuestion $question): array => $this->question($question, $answers->get($question->id)))->values()->all(),
+            'questions' => $this->ordered($exam->questions, $exam->shuffle_questions, 'q')->map(fn (ExamQuestion $question): array => $this->question($question, $answers->get($question->id)))->values()->all(),
             'attachments' => AttachmentResource::list($this->attachments, $request),
         ];
+    }
+
+    /**
+     * The student's own order: a stable shuffle drawn from the attempt's seed, so it never changes between loads.
+     *
+     * @template TItem of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Collection<int, TItem>  $items
+     * @return Collection<int, TItem>
+     */
+    private function ordered(Collection $items, bool $shuffle, string $salt): Collection
+    {
+        if (! $this->shuffled || ! $shuffle || $this->shuffle_seed === null) {
+            return $items->values();
+        }
+
+        return $items->sortBy(fn ($item): string => hash('sha256', $this->shuffle_seed.':'.$salt.':'.$item->getKey()))->values();
     }
 
     /**
@@ -94,7 +116,7 @@ final class ExamAttemptResource extends JsonResource
             'kind' => $question->kind->value,
             'body' => $question->body,
             'points' => $question->points,
-            'options' => $question->options->map(fn ($option): array => [
+            'options' => $this->ordered($question->options, $this->exam->shuffle_options, 'o'.$question->id)->map(fn ($option): array => [
                 'id' => $option->id,
                 'body' => $option->body,
                 'is_correct' => $this->reveal ? $option->is_correct : null,

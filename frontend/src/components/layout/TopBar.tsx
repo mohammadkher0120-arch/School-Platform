@@ -44,7 +44,7 @@ export function TopBar({ onOpenNavigation, navigationOpen, navigationId }: TopBa
   }, []);
 
   return (
-    <header ref={barRef} className={styles.bar}>
+    <header ref={barRef} className={styles.bar} data-print-hide>
       <div className={styles.main}>
         <div className={styles.context}>
           {mobile ? (

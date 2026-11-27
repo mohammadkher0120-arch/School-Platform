@@ -1,6 +1,6 @@
 # 04 — Sessions, attendance, exams and marks
 
-29 routes. Conventions: [00_OVERVIEW_AND_CONVENTIONS.md](00_OVERVIEW_AND_CONVENTIONS.md).
+33 routes. Conventions: [00_OVERVIEW_AND_CONVENTIONS.md](00_OVERVIEW_AND_CONVENTIONS.md).
 
 Recorded attendance and marks never change silently. The bulk endpoints only **add** records; re-sending an identical
 value is accepted (and may update the note), while a different value is refused with `409 correction_required`. A
@@ -63,6 +63,7 @@ Exam object:
 {"id": 9, "group_id": 3, "group": {"id": 3, "name": "..."}, "title": "امتحان الوحدة الأولى", "mode": "online",
  "exam_date": "2026-12-01", "max_score": "10.00", "instructions": "...",
  "opens_at": "2026-12-01T15:00:00+00:00", "closes_at": "2026-12-01T18:00:00+00:00", "duration_minutes": 60,
+ "shuffle_questions": true, "shuffle_options": false,
  "is_open": true, "results_published": false, "results_published_at": null, "attachments": [{...}],
  "questions_count": 3, "marks_count": 0, "attempts_count": 12, "graded_attempts_count": 4, "created_at": "..."}
 ```
@@ -82,7 +83,8 @@ one always has a score.
 ### `POST /api/groups/{group}/exams`
 `exams.manage` and runs the group. JSON: `mode` (`offline` default, or `online`), `title` (≤200), `max_score` (> 0,
 ≤ 9999.99, two decimals), and for an offline exam `exam_date`, for an online exam `opens_at`, `closes_at` (after
-`opens_at`), `duration_minutes` (1–600) and `instructions` (nullable, ≤20000). Fields of the other mode are refused
+`opens_at`), `duration_minutes` (1–600), `instructions` (nullable, ≤20000) and `shuffle_questions`,
+`shuffle_options` (booleans, default false). Fields of the other mode are refused
 (422). 201. An online exam notifies the group's active students (`exam_scheduled`).
 
 ### `GET /api/exams/{exam}`
@@ -139,7 +141,9 @@ Question kinds: `single` (2–10 options, exactly one correct), `multiple` (2–
 only when exactly the correct options are chosen) and `text` (a written answer the teacher grades). Choice questions
 are scored when the attempt closes.
 
-Each student gets **one attempt**. Its `deadline_at` is the start plus the duration, but never after `closes_at`. An
+With `shuffle_questions` / `shuffle_options`, each student sees the questions / the options of every choice question
+in an order of their own, drawn when they start and the same on every load; whoever runs the group always sees the
+exam's order. Each student gets **one attempt**. Its `deadline_at` is the start plus the duration, but never after `closes_at`. An
 attempt closes when the student hands it in or, at the latest, at its deadline: reading attempts closes expired ones,
 and the scheduler runs `php artisan exams:finalize-expired` every minute. Closing scores the choice questions and
 notifies the group's teacher (`exam_submitted`). An attempt with nothing left to read (only choice questions, or
@@ -240,3 +244,30 @@ is notified (`exam_graded`).
 `exams.manage`. Handed-in, ungraded attempts in the groups the caller runs (all groups for the administrator), oldest
 first: the short form plus `student` and `exam` (`id`, `title`, `max_score`, `group {id, name}`). Keyset list.
 Filter: `group_id`.
+
+## Question bank
+
+Each course has a question bank shared by the teachers who teach a group of that course; the administration uses every
+bank. A bank question is **copied** into an exam's question set (the editor loads it into `PUT .../questions`), so
+changing the bank never changes an exam. Question object:
+
+```json
+{"id": 5, "course": {"id": 2, "code": "PY-101", "name": "..."}, "kind": "single", "body": "2 + 2 =", "points": "2.00",
+ "options": [{"body": "4", "is_correct": true}, {"body": "5", "is_correct": false}],
+ "created_by": {"id": 12, "name": "منى سالم"}, "can_edit": true, "created_at": "..."}
+```
+
+### `GET /api/question-bank`
+`exams.manage`. The questions of the banks the caller may use, newest first, keyset list. Filters: `course_id`,
+`kind` (`single|multiple|text`), `search` (in the text).
+
+### `POST /api/question-bank`
+`exams.manage`. JSON: `course_id` (a course the caller teaches; 422 otherwise), `kind`, `body` (≤5000), `points`
+(> 0) and `options` following the rules of the kind (as in `PUT /api/exams/{exam}/questions`; 422 on `options`). 201.
+
+### `PUT /api/question-bank/{question}`
+`exams.manage`, a bank the caller may use (404 otherwise), and the question's author or the administration (403
+otherwise). The whole question, as on create. 200.
+
+### `DELETE /api/question-bank/{question}`
+Same access as the update. 204.

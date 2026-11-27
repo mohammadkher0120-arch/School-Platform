@@ -291,3 +291,51 @@
     --card-padding: 20px;
   }
 }
+
+/* Printing (transcripts, certificates, reports) always uses the light roles: paper is white whatever the screen theme. */
+@media print {
+  html:root,
+  html:root[data-theme],
+  html:root:not([data-theme='light']) {
+    --color-page: var(--paper);
+    --color-panel: var(--white);
+    --color-recessed: var(--mist);
+    --color-divider: var(--mist);
+    --color-text: var(--obsidian);
+    --color-text-secondary: var(--muted);
+    --color-text-table-header: var(--slate);
+    --color-link: var(--slate);
+    --color-control-outline: var(--muted);
+    --color-focus: var(--slate);
+    --color-primary-bg: var(--obsidian);
+    --color-primary-fg: var(--paper);
+    --color-primary-hover-bg: var(--slate-700);
+    --color-primary-pressed-bg: var(--obsidian-900);
+    --color-secondary-bg: var(--white);
+    --color-secondary-fg: var(--slate);
+    --color-secondary-border: var(--slate);
+    --color-secondary-hover-bg: var(--mist);
+    --color-secondary-pressed-bg: var(--paper);
+    --color-ghost-hover-bg: var(--paper);
+    --color-ghost-pressed-bg: var(--mist);
+    --color-disabled-bg: var(--mist);
+    --color-disabled-fg: var(--slate);
+    --color-row-hover: var(--paper);
+    --color-row-selected-bg: var(--copper-100);
+    --color-row-selected-text: var(--obsidian);
+    --color-status-text: var(--obsidian);
+    --color-field-error-text: var(--error);
+    --color-error-marker: var(--error);
+    --color-success-marker: var(--success);
+    --color-warning-marker: var(--warning);
+    --color-marker-outline: transparent;
+    --color-info: var(--slate);
+    --color-skeleton: var(--mist);
+    --color-avatar-bg: var(--slate);
+    --color-avatar-fg: var(--paper);
+    --color-checkbox: var(--slate);
+    --color-tooltip-bg: var(--obsidian);
+    --color-tooltip-fg: var(--paper);
+    color-scheme: light;
+  }
+}

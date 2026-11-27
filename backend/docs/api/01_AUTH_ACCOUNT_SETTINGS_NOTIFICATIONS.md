@@ -1,6 +1,6 @@
 # 01 — Auth, account, dashboard, settings, users, notifications
 
-18 routes. Conventions, error envelope and scope rules: [00_OVERVIEW_AND_CONVENTIONS.md](00_OVERVIEW_AND_CONVENTIONS.md).
+23 routes. Conventions, error envelope and scope rules: [00_OVERVIEW_AND_CONVENTIONS.md](00_OVERVIEW_AND_CONVENTIONS.md).
 
 ## Authentication
 
@@ -63,6 +63,23 @@ Every perspective adds `unread_notifications`. A `groups_meeting_today` list ite
 end_time, room_name}` for active groups whose dates include today and whose `schedule_days` contain today.
 `collected` = payments minus refunds; `outstanding` = what open invoices still owe; `balance` > 0 means the student owes.
 
+### `GET /api/timetable`
+Signed in (`groups.view`). Seven days from `from` (`YYYY-MM-DD`, default the institute's today), on the institute's
+calendar: the meetings of the caller's groups (every group for the administration, the groups taught for a teacher,
+the groups with an active enrollment for a student; active groups, on their schedule days, within their dates), the
+exams of those groups (an online exam on the day it opens, while its window overlaps the week; an offline exam on its
+date) and the homework due in the week.
+
+```json
+{"data": {"from": "2026-12-06", "to": "2026-12-12",
+  "days": [{"date": "2026-12-06", "weekday": "sun", "is_today": true}],
+  "meetings": [{"date": "2026-12-06", "start_time": "17:00", "end_time": "19:00", "room_name": "قاعة 2", "teacher_name": "منى سالم",
+    "group": {"id": 3, "name": "...", "course_name": "..."}}],
+  "exams": [{"id": 9, "title": "...", "mode": "online", "date": "2026-12-07", "exam_date": "2026-12-07", "opens_at": "...",
+    "closes_at": "...", "duration_minutes": 60, "group": {...}}],
+  "homework": [{"id": 17, "title": "...", "date": "2026-12-08", "due_at": "...", "group": {...}}]}}
+```
+
 ## Institute profile
 
 ### `GET /api/settings/profile`
@@ -112,12 +129,12 @@ own `institute_admin` role; 409 `email_taken`.
 
 ## Notifications
 
-Written by a queued job for nine events: `material_published`, `homework_assigned`, `exam_scheduled` (an online exam;
+Written by a queued job for ten events: `material_published`, `homework_assigned`, `exam_scheduled` (an online exam;
 to every active student of the group), `homework_graded`, `exam_graded` (when results are published, or graded after
 publishing), `attendance_absent`, `invoice_issued` (to the student concerned), and `homework_submitted`,
-`exam_submitted` (to the group's teacher, on a first hand-in). Students without a login receive none. `data` carries
+`exam_submitted` (to the group's teacher, on a first hand-in), and `announcement` (to its audience). Students without a login receive none. `data` carries
 the ids to open: `group_id`, `material_id`, `assignment_id`, `submission_id`, `session_id`, `exam_id`, `attempt_id`,
-`invoice_id`.
+`invoice_id`, `announcement_id`.
 
 ### `GET /api/notifications`
 Signed in; own notifications only. Keyset list, newest first. Filter: `unread=true|false`.
@@ -136,3 +153,31 @@ Signed in. 200 `{"data": {"marked": 4}}`.
 
 ### `POST /api/notifications/{notification}/read`
 The owner only (anyone else gets 404). 200 with the notification; marking twice keeps the first `read_at`.
+
+## Announcements
+
+Announcement object:
+
+```json
+{"id": 4, "title": "عطلة", "body": "المعهد مغلق يوم الجمعة.", "is_pinned": true, "group": null,
+ "author": {"id": 1, "name": "هدى الإدارية"}, "can_manage": false, "created_at": "...", "updated_at": "..."}
+```
+
+`group` is null for the whole institute. `can_manage` tells whether the caller may change or delete it.
+
+### `GET /api/announcements`
+Signed in. The institute's announcements and those of the groups the caller may open, pinned first, then newest first.
+Keyset list. Filter: `group_id`.
+
+### `POST /api/announcements`
+`announcements.publish` (administration and teachers). JSON: `title` (≤200), `body` (≤10000), `group_id` (present:
+null for the whole institute, administration only; otherwise a group the author runs; 422 on `group_id` otherwise),
+`is_pinned` (default false). 201. Notifies the audience except the author (`announcement`): every active account, or
+the group's teacher and its actively enrolled students.
+
+### `PATCH /api/announcements/{announcement}`
+`announcements.publish`, the author or the administration (403 otherwise; 404 when the caller cannot see it). JSON:
+`title`, `body`, `is_pinned`. The audience never changes.
+
+### `DELETE /api/announcements/{announcement}`
+Same access as the update. 204.

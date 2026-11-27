@@ -1,6 +1,6 @@
 # 02 — Courses, groups, teachers, students, enrollments
 
-22 routes. Conventions: [00_OVERVIEW_AND_CONVENTIONS.md](00_OVERVIEW_AND_CONVENTIONS.md).
+26 routes. Conventions: [00_OVERVIEW_AND_CONVENTIONS.md](00_OVERVIEW_AND_CONVENTIONS.md).
 
 A **course** is what the institute sells. A **group** is one run of a course: one teacher, a capacity, dates and a
 weekly meeting time. A **student** joins a group through an **enrollment** at an agreed price.
@@ -140,3 +140,47 @@ student joins the group chat room if they have a login.
 today, never before `enrolled_at`), `notes`. Only an active enrollment changes status (409
 `enrollment_transition_invalid`). A withdrawn student leaves the group chat room and loses access to the group; a
 completed one keeps read access.
+
+## Reports and certificates
+
+A transcript is an official record: it counts only results the teacher **published** (homework and exam results stay
+out until then). The group spreadsheets are for the people who run the group and show every recorded result.
+Percentages are the total score over the total maximum of the scored items, one decimal; an absent mark counts as 0.
+
+### `GET /api/students/{student}/transcript`
+Same access as `GET /api/students/{student}`: the administrator, a teacher of one of the student's groups, or the
+student themselves (another student gets 403, a teacher outside the student's groups 404). A teacher sees only the
+groups they teach.
+
+```json
+{"data": {"student": {"id": 14, "student_number": "ST-2026-001", "full_name": "أحمد علي", "status": "active"},
+  "generated_at": "...", "overall_percentage": 85.5,
+  "groups": [{"enrollment_id": 9, "enrollment_status": "active", "enrolled_at": "2026-11-06",
+    "group": {"id": 3, "name": "...", "start_date": "...", "end_date": "..."}, "course": {"name": "...", "code": "..."},
+    "teacher_name": "منى سالم", "percentage": 80.0,
+    "homework": [{"id": 17, "title": "...", "max_score": "10.00", "score": "8.00", "state": "graded"}],
+    "exams": [{"id": 9, "title": "...", "mode": "offline", "date": "2026-11-19", "max_score": "20.00", "score": "16.00", "is_absent": false}],
+    "attendance": {"present": 5, "late": 1, "absent": 1, "excused": 0, "sessions": 7, "rate": 85.7}}]}}
+```
+
+Homework `state`: `graded` (published), `submitted`, `not_submitted`. Attendance `rate` counts present and late, null
+without sessions.
+
+### `GET /api/groups/{group}/reports/attendance`
+`students.view` and runs the group (administrator or its teacher). A CSV file (UTF-8 with a byte order mark, so Excel
+reads the Arabic): student number, name, one column per session date with the status in Arabic, then the totals per
+status.
+
+### `GET /api/groups/{group}/reports/grades`
+`students.view` and runs the group. A CSV file: student number, name, one column per homework and per exam (with its
+maximum; «غائب» for an absent mark), and the percentage. Includes results not yet published.
+
+### `GET /api/enrollments/{enrollment}/certificate`
+The enrollment's student, or `students.view` and runs the group (another student gets 404). Only a `completed`
+enrollment (409 `enrollment_not_completed`):
+
+```json
+{"data": {"certificate_number": "CERT-2026-000009", "student": {...}, "course": {"name": "...", "code": "...", "duration_hours": 30},
+  "group": {"id": 3, "name": "..."}, "teacher_name": "منى سالم", "started_on": "2026-11-06", "completed_on": "2027-02-06",
+  "percentage": 88.5, "attendance": {...}}}
+```

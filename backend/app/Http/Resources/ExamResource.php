@@ -36,6 +36,8 @@ final class ExamResource extends JsonResource
             'opens_at' => $this->opens_at?->toIso8601String(),
             'closes_at' => $this->closes_at?->toIso8601String(),
             'duration_minutes' => $this->duration_minutes,
+            'shuffle_questions' => $this->shuffle_questions,
+            'shuffle_options' => $this->shuffle_options,
             'is_open' => $this->isOpenAt($now),
             'results_published' => $published,
             'results_published_at' => $this->results_published_at?->toIso8601String(),

@@ -46,7 +46,7 @@ export function HomeworkDetailsDialog({ assignment, onClose }: { assignment: Hom
                 <DetailList
                   items={[
                     { label: 'الدرجة', value: mine.score !== null ? <bdi dir="ltr">{formatScore(mine.score, assignment.max_score)}</bdi> : null },
-                    { label: 'ملاحظات الأستاذ', value: mine.feedback },
+                    ...(mine.feedback ? [{ label: 'ملاحظات الأستاذ', value: mine.feedback }] : []),
                   ]}
                 />
               ) : (

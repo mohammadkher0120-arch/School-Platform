@@ -132,6 +132,8 @@ final class OnlineExamService
                 'student_id' => $student->id,
                 'started_at' => $now,
                 'deadline_at' => $deadline->greaterThan($locked->closes_at) ? $locked->closes_at : $deadline,
+                // Each student gets their own order, the same on every load.
+                'shuffle_seed' => $locked->shuffle_questions || $locked->shuffle_options ? random_int(1, 2_000_000_000) : null,
             ]);
 
             return [$attempt, true];

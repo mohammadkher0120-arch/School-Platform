@@ -58,16 +58,16 @@ export function AppShell() {
 
   return (
     <div className={cx(styles.shell, breakpoint === 'mobile' && styles.mobile, railMode && styles.withRail)}>
-      <a href="#main-content" className={styles.skip}>
+      <a href="#main-content" className={styles.skip} data-print-hide>
         تخطَّ إلى المحتوى
       </a>
       {breakpoint !== 'mobile' ? (
-        <div className={styles.sidebarSlot}>
+        <div className={styles.sidebarSlot} data-print-hide>
           <Sidebar mode={railMode ? 'rail' : 'expanded'} onToggleCollapse={toggleCollapsed} />
         </div>
       ) : null}
       {drawerOpen ? (
-        <div className={styles.drawerLayer}>
+        <div className={styles.drawerLayer} data-print-hide>
           <div className={styles.scrim} onClick={() => setDrawerOpen(false)} aria-hidden="true" />
           <div className={styles.drawer} role="dialog" aria-modal="true" aria-label="القائمة الرئيسية">
             <Sidebar mode="drawer" id={DRAWER_ID} onClose={() => setDrawerOpen(false)} />

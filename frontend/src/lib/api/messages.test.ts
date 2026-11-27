@@ -30,7 +30,7 @@ describe('describeError', () => {
       'refund_exceeds_available', 'invoice_not_voidable', 'invoice_lines_mismatch', 'finance_record_immutable',
       'concurrent_update', 'resource_in_use', 'direct_chat_not_allowed',
       'exam_is_online', 'exam_not_online', 'exam_window_invalid', 'exam_has_attempts', 'exam_not_open', 'exam_not_ready',
-      'attempt_already_submitted', 'attempt_closed', 'attempt_not_submitted', 'grading_incomplete',
+      'attempt_already_submitted', 'attempt_closed', 'attempt_not_submitted', 'grading_incomplete', 'enrollment_not_completed',
     ];
     expect(documented.filter((code) => !ERROR_CODE_MESSAGES[code])).toEqual([]);
   });

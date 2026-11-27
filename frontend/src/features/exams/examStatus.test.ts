@@ -3,7 +3,7 @@ import { studentExamAction, studentExamState, studentScore } from './examStatus'
 
 const base: Exam = {
   id: 1, group_id: 1, title: 'Unit 1', mode: 'online', exam_date: '2026-12-01', max_score: '10.00', instructions: null,
-  opens_at: '2026-12-01T10:00:00Z', closes_at: '2026-12-02T10:00:00Z', duration_minutes: 30, is_open: false,
+  opens_at: '2026-12-01T10:00:00Z', closes_at: '2026-12-02T10:00:00Z', duration_minutes: 30, shuffle_questions: false, shuffle_options: false, is_open: false,
   results_published: false, results_published_at: null, my_mark: null, my_attempt: null, created_at: null,
 };
 const attempt = { id: 5, started_at: '2026-12-01T10:05:00Z', deadline_at: '2026-12-01T10:35:00Z', submitted_at: null, score: null, graded_at: null };

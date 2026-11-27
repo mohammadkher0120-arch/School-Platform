@@ -6,6 +6,7 @@ namespace App\Services\Notifications;
 
 use App\Enums\NotificationType;
 use App\Jobs\DeliverNotifications;
+use App\Models\Announcement;
 use App\Models\Exam;
 use App\Models\ExamAttempt;
 use App\Models\Group;
@@ -139,6 +140,22 @@ final class Notifier
             'فاتورة جديدة', $invoice->invoice_number.' — '.$invoice->total_amount,
             ['invoice_id' => $invoice->id],
             studentIds: [$invoice->student_id],
+        ));
+    }
+
+    /**
+     * @param  list<int>  $userIds
+     */
+    public function announcement(Announcement $announcement, array $userIds): void
+    {
+        if ($userIds === []) {
+            return;
+        }
+        $this->dispatch(new DeliverNotifications(
+            NotificationType::Announcement, 'announcement:'.$announcement->id,
+            'إعلان: '.mb_substr($announcement->title, 0, 180), mb_substr($announcement->body, 0, 300),
+            ['announcement_id' => $announcement->id] + ($announcement->group_id === null ? [] : ['group_id' => $announcement->group_id]),
+            userIds: $userIds,
         ));
     }
 

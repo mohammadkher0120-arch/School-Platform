@@ -411,7 +411,7 @@ function AttemptResult({ attempt }: { attempt: ExamAttempt }) {
             <DetailList
               items={[
                 { label: 'درجتي', value: <bdi dir="ltr">{`${formatPoints(attempt.score)} / ${formatPoints(attempt.exam.max_score)}`}</bdi> },
-                { label: 'ملاحظات الأستاذ', value: attempt.feedback },
+                ...(attempt.feedback ? [{ label: 'ملاحظات الأستاذ', value: attempt.feedback }] : []),
               ]}
             />
           ) : (

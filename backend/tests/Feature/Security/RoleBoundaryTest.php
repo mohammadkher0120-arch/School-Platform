@@ -6,8 +6,10 @@ namespace Tests\Feature\Security;
 
 use App\Enums\NotificationType;
 use App\Jobs\DeliverNotifications;
+use App\Models\Announcement;
 use App\Models\Attachment;
 use App\Models\AttendanceRecord;
+use App\Models\BankQuestion;
 use App\Models\Conversation;
 use App\Models\Exam;
 use App\Models\ExamAttempt;
@@ -77,6 +79,8 @@ final class RoleBoundaryTest extends TestCase
         $mark = ExamMark::query()->create(['exam_id' => $exam->id, 'student_id' => $studentA->id, 'score' => '10.00']);
         $onlineExam = Exam::factory()->online()->create(['group_id' => $groupA->id, 'created_by' => $teacherIn->id]);
         $attempt = ExamAttempt::query()->create(['exam_id' => $onlineExam->id, 'student_id' => $studentA->id, 'started_at' => now(), 'deadline_at' => now()->addMinutes(30)]);
+        $announcement = Announcement::query()->forceCreate(['group_id' => $groupA->id, 'title' => 'T', 'body' => 'B', 'created_by' => $teacherIn->id]);
+        $bankQuestion = BankQuestion::query()->forceCreate(['course_id' => $groupA->course_id, 'created_by' => $teacherIn->id, 'kind' => 'text', 'body' => 'Q', 'points' => '1.00', 'options' => []]);
         $file = Attachment::query()->create(['submission_id' => $submission->id, 'path' => 'boundary/answer.pdf', 'original_name' => 'answer.pdf', 'mime_type' => 'application/pdf', 'size_bytes' => 1]);
         $room = Conversation::query()->create(['type' => 'group', 'group_id' => $groupA->id]);
         $room->participants()->createMany([['user_id' => $teacherIn->id], ['user_id' => $studentIn->id]]);
@@ -97,7 +101,7 @@ final class RoleBoundaryTest extends TestCase
             'assignment' => $homework->id, 'submission' => $submission->id, 'session' => $session->id, 'record' => $record->id,
             'exam' => $exam->id, 'mark' => $mark->id, 'conversation' => $room->id, 'message' => $message->id, 'invoice' => $invoice->id,
             'payment' => $payment->id, 'notification' => (int) UserNotification::query()->where('user_id', $studentIn->id)->value('id'),
-            'user' => $teacherIn->id, 'attempt' => $attempt->id, 'attachment' => $file->id,
+            'user' => $teacherIn->id, 'attempt' => $attempt->id, 'attachment' => $file->id, 'question' => $bankQuestion->id, 'announcement' => $announcement->id,
         ];
     }
 
@@ -123,6 +127,11 @@ final class RoleBoundaryTest extends TestCase
             'PATCH api/auth/password' => $everyone,
             'POST api/auth/logout' => $everyone,
             'GET api/dashboard' => $everyone,
+            'GET api/timetable' => $everyone,
+            'GET api/announcements' => $everyone,
+            'POST api/announcements' => ['admin' => 'ok', 'teacher_in' => 'ok', 'teacher_out' => 'ok', 'student_in' => 403, 'student_out' => 403],
+            'PATCH api/announcements/{announcement}' => ['admin' => 'ok', 'teacher_in' => 'ok', 'teacher_out' => 404, 'student_in' => 403, 'student_out' => 404],
+            'DELETE api/announcements/{announcement}' => ['admin' => 'ok', 'teacher_in' => 'ok', 'teacher_out' => 404, 'student_in' => 403, 'student_out' => 404],
 
             'GET api/courses' => $everyone,
             'POST api/courses' => $adminOnly,
@@ -147,6 +156,10 @@ final class RoleBoundaryTest extends TestCase
             'GET api/groups/{group}/enrollments' => $runner,
             'POST api/groups/{group}/enrollments' => $adminOnly,
             'PATCH api/enrollments/{enrollment}' => $adminOnly,
+            'GET api/students/{student}/transcript' => ['admin' => 'ok', 'teacher_in' => 'ok', 'teacher_out' => 404, 'student_in' => 'ok', 'student_out' => 403],
+            'GET api/groups/{group}/reports/attendance' => $runner,
+            'GET api/groups/{group}/reports/grades' => $runner,
+            'GET api/enrollments/{enrollment}/certificate' => $ownStudent,
 
             'GET api/groups/{group}/materials' => $member,
             'POST api/groups/{group}/materials' => $runner,
@@ -200,6 +213,10 @@ final class RoleBoundaryTest extends TestCase
             'POST api/attempts/{attempt}/submit' => $ownWork,
             'POST api/attempts/{attempt}/grade' => $runner,
             'GET api/teacher/exams/pending' => $gradingQueue,
+            'GET api/question-bank' => $gradingQueue,
+            'POST api/question-bank' => $gradingQueue,
+            'PUT api/question-bank/{question}' => $runner,
+            'DELETE api/question-bank/{question}' => $runner,
 
             'GET api/conversations' => $everyone,
             'GET api/conversations/contacts' => $everyone,

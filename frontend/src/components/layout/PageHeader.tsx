@@ -20,7 +20,7 @@ interface PageHeaderProps {
 export function PageHeader({ title, description, breadcrumbs, actions }: PageHeaderProps) {
   return (
     <header className={styles.header}>
-      <nav aria-label="مسار التنقل" className={styles.breadcrumb}>
+      <nav aria-label="مسار التنقل" className={styles.breadcrumb} data-print-hide>
         <ol>
           <li>
             <Link to="/" className={styles.crumbLink}>
@@ -52,7 +52,11 @@ export function PageHeader({ title, description, breadcrumbs, actions }: PageHea
           <h1 className={styles.title}>{title}</h1>
           {description ? <p className={styles.description}>{description}</p> : null}
         </div>
-        {actions ? <div className={styles.actions}>{actions}</div> : null}
+        {actions ? (
+          <div className={styles.actions} data-print-hide>
+            {actions}
+          </div>
+        ) : null}
       </div>
     </header>
   );

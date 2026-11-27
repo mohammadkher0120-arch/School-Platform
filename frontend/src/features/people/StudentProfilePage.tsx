@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Archive, CircleAlert, Pencil, RotateCw, UserRound } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Archive, CircleAlert, Pencil, RotateCw, ScrollText, UserRound } from 'lucide-react';
 import { useAuth } from '../../app/auth';
 import { studentsApi } from '../../lib/api/people';
 import { describeLoadError } from '../../lib/api/messages';
@@ -25,6 +25,7 @@ export function StudentProfilePage() {
   const [archiving, setArchiving] = useState(false);
   const data = student.data;
   const listLabel = perspective === 'teacher' ? 'طلابي' : 'الطلاب';
+  const navigate = useNavigate();
 
   return (
     <>
@@ -32,12 +33,19 @@ export function StudentProfilePage() {
         title={data?.full_name ?? 'ملف الطالب'}
         breadcrumbs={[{ label: listLabel, to: '/students' }, { label: data?.full_name ?? 'ملف الطالب' }]}
         actions={
-          canManage && data ? (
+          data ? (
             <div className={page.actionsRow}>
-              <Button variant="secondary" icon={Pencil} onClick={() => setEditing(true)}>
-                تعديل البيانات
-              </Button>
-              {data.status !== 'archived' ? (
+              {can('students.view') ? (
+                <Button variant="secondary" icon={ScrollText} onClick={() => navigate(`/students/${studentId}/transcript`)}>
+                  كشف الدرجات
+                </Button>
+              ) : null}
+              {canManage ? (
+                <Button variant="secondary" icon={Pencil} onClick={() => setEditing(true)}>
+                  تعديل البيانات
+                </Button>
+              ) : null}
+              {canManage && data.status !== 'archived' ? (
                 <Button variant="secondary" icon={Archive} onClick={() => setArchiving(true)}>
                   أرشفة الطالب
                 </Button>

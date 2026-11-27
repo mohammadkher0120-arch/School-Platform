@@ -88,6 +88,12 @@ final class GroupPolicy
         return $this->member($user, $group, 'exams.view');
     }
 
+    /** The group's attendance and grade spreadsheets: whoever runs the group. */
+    public function viewReports(User $user, Group $group): Response
+    {
+        return $this->runner($user, $group, 'students.view');
+    }
+
     public function manageExams(User $user, Group $group): Response
     {
         return $this->runner($user, $group, 'exams.manage');

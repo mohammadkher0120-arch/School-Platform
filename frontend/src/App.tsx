@@ -13,16 +13,21 @@ import { NotificationsPage } from './features/notifications/NotificationsPage';
 import { GroupsPage } from './features/groups/GroupsPage';
 import { ExamTakePage } from './features/exams/ExamTakePage';
 import { ExamsPage } from './features/exams/ExamsPage';
+import { QuestionBankPage } from './features/exams/QuestionBankPage';
 import { FinancePage } from './features/finance/FinancePage';
 import { MyFinancePage } from './features/finance/MyFinancePage';
 import { HomeworkPage } from './features/homework/HomeworkPage';
 import { MessagesPage } from './features/messages/MessagesPage';
+import { CertificatePage } from './features/reports/CertificatePage';
+import { AnnouncementsPage } from './features/announcements/AnnouncementsPage';
+import { MyTranscriptPage, StudentTranscriptPage } from './features/reports/TranscriptPages';
 import { GroupHubPage } from './features/groups/hub/GroupHubPage';
 import { StudentProfilePage } from './features/people/StudentProfilePage';
 import { StudentsPage } from './features/people/StudentsPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { TeacherProfilePage } from './features/people/TeacherProfilePage';
 import { TeachersPage } from './features/people/TeachersPage';
+import { TimetablePage } from './features/timetable/TimetablePage';
 import { Forbidden, NotFoundPage } from './features/system/SystemPages';
 
 // Development-only component gallery; never part of a production build or the navigation.
@@ -93,13 +98,19 @@ export function App() {
               >
                 <Route index element={<OverviewPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
+                <Route path="timetable" element={guarded(['groups.view'], <TimetablePage />)} />
+                <Route path="announcements" element={<AnnouncementsPage />} />
                 <Route path="groups" element={guarded(['groups.view'], <GroupsPage />)} />
                 <Route path="groups/:groupId" element={guarded(['groups.view'], <GroupHubPage />)} />
                 <Route path="students" element={guarded(['students.view'], <StudentsPage />)} />
                 <Route path="students/:studentId" element={guarded(['students.view', 'finance.view_own'], <StudentProfilePage />)} />
+                <Route path="students/:studentId/transcript" element={guarded(['students.view'], <StudentTranscriptPage />)} />
+                <Route path="transcript" element={guarded(['homework.submit'], <MyTranscriptPage />)} />
+                <Route path="certificates/:enrollmentId" element={guarded(['students.view', 'homework.submit'], <CertificatePage />)} />
                 <Route path="teachers" element={guarded(['teachers.manage'], <TeachersPage />)} />
                 <Route path="teachers/:teacherId" element={guarded(['teachers.manage'], <TeacherProfilePage />)} />
                 <Route path="homework" element={guarded(['homework.manage', 'homework.submit'], <HomeworkPage />)} />
+                <Route path="question-bank" element={guarded(['exams.manage'], <QuestionBankPage />)} />
                 <Route path="exams" element={guarded(['exams.manage', 'exams.take'], <ExamsPage />)} />
                 <Route path="exams/:examId" element={guarded(['exams.take'], <ExamTakePage />)} />
                 <Route path="messages" element={guarded(['chat.use'], <MessagesPage />)} />

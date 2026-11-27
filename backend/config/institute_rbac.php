@@ -34,6 +34,7 @@ return [
         'finance.view_own' => ['ar' => 'عرض الحساب المالي الشخصي', 'en' => 'View own financial account'],
         'settings.manage' => ['ar' => 'إدارة ملف المعهد', 'en' => 'Manage the institute profile'],
         'users.manage' => ['ar' => 'إدارة المستخدمين', 'en' => 'Manage users'],
+        'announcements.publish' => ['ar' => 'نشر الإعلانات', 'en' => 'Publish announcements'],
     ],
 
     'roles' => [
@@ -44,7 +45,7 @@ return [
                 'courses.view', 'courses.manage', 'groups.view', 'groups.manage', 'teachers.manage',
                 'students.view', 'students.manage', 'enrollments.manage', 'materials.view', 'materials.manage',
                 'homework.view', 'homework.manage', 'attendance.view', 'attendance.manage', 'exams.view', 'exams.manage',
-                'chat.use', 'chat.moderate', 'finance.manage', 'settings.manage', 'users.manage',
+                'chat.use', 'chat.moderate', 'finance.manage', 'settings.manage', 'users.manage', 'announcements.publish',
             ],
         ],
         'teacher' => [
@@ -53,7 +54,7 @@ return [
             'permissions' => [
                 'courses.view', 'groups.view', 'students.view', 'materials.view', 'materials.manage',
                 'homework.view', 'homework.manage', 'attendance.view', 'attendance.manage', 'exams.view', 'exams.manage',
-                'chat.use',
+                'chat.use', 'announcements.publish',
             ],
         ],
         'student' => [

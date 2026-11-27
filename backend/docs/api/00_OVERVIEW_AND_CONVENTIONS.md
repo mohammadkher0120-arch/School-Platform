@@ -2,15 +2,15 @@
 
 The backend of a private institute management system: courses run as groups, each group has one teacher and enrolled
 students, and everything else (lecture materials, homework, attendance, exams, chat, invoices) hangs off a group.
-One deployment serves one institute. This contract covers all **106** `/api` routes and is checked against the router
+One deployment serves one institute. This contract covers all **119** `/api` routes and is checked against the router
 by `tests/Feature/Docs/ApiDocumentationTest.php`.
 
 | File | Routes |
 |---|---|
-| [01 Auth, account, dashboard, settings, users, notifications](01_AUTH_ACCOUNT_SETTINGS_NOTIFICATIONS.md) | 18 |
-| [02 Courses, groups, teachers, students, enrollments](02_COURSES_GROUPS_PEOPLE_ENROLLMENTS.md) | 22 |
+| [01 Auth, account, dashboard, timetable, settings, users, notifications, announcements](01_AUTH_ACCOUNT_SETTINGS_NOTIFICATIONS.md) | 23 |
+| [02 Courses, groups, teachers, students, enrollments, reports](02_COURSES_GROUPS_PEOPLE_ENROLLMENTS.md) | 26 |
 | [03 Lecture materials, homework and files](03_MATERIALS_HOMEWORK.md) | 20 |
-| [04 Sessions, attendance, exams, marks and online exams](04_ATTENDANCE_EXAMS.md) | 29 |
+| [04 Sessions, attendance, exams, marks, online exams, question bank](04_ATTENDANCE_EXAMS.md) | 33 |
 | [05 Chat and finance](05_CHAT_FINANCE.md) | 17 |
 
 ## 1. Authentication (session cookie + CSRF)
@@ -56,6 +56,7 @@ Three system roles. A permission says which *kind* of action a role may take; th
 | finance.view_own | | | ✓ |
 | settings.manage | ✓ | | |
 | users.manage | ✓ | | |
+| announcements.publish | ✓ | ✓ | |
 
 Scope rules:
 
@@ -141,7 +142,7 @@ Domain conflict codes (all 409 unless noted): `email_taken`, `account_protected`
 `session_outside_group_dates`, `session_exists`, `student_not_enrolled`, `correction_required`,
 `correction_unchanged`, `correction_immutable`, `max_score_below_marks`, `mark_exceeds_maximum`, `exam_is_online`,
 `exam_not_online`, `exam_window_invalid`, `exam_has_attempts`, `exam_not_open`, `exam_not_ready`,
-`attempt_already_submitted`, `attempt_closed`, `attempt_not_submitted`, `grading_incomplete`,
+`attempt_already_submitted`, `attempt_closed`, `attempt_not_submitted`, `grading_incomplete`, `enrollment_not_completed`,
 `enrollment_already_invoiced`, `invoice_enrollment_mismatch`, `allocation_target_invalid`, `payment_over_allocation`,
 `invoice_over_allocation`, `refund_exceeds_available`, `invoice_not_voidable`, `invoice_lines_mismatch`,
 `finance_record_immutable`.
@@ -158,6 +159,11 @@ Domain conflict codes (all 409 unless noted): `email_taken`, `account_protected`
 | GET | /api/auth/me | signed in |
 | PATCH | /api/auth/password | signed in |
 | GET | /api/dashboard | signed in |
+| GET | /api/timetable | groups.view (scoped) |
+| GET | /api/announcements | signed in (scoped) |
+| POST | /api/announcements | announcements.publish |
+| PATCH | /api/announcements/{announcement} | announcements.publish, author or administration |
+| DELETE | /api/announcements/{announcement} | announcements.publish, author or administration |
 | GET | /api/settings/profile | signed in |
 | PUT | /api/settings/profile | settings.manage |
 | POST | /api/settings/profile/logo | settings.manage |
@@ -190,6 +196,10 @@ Domain conflict codes (all 409 unless noted): `email_taken`, `account_protected`
 | GET | /api/groups/{group}/enrollments | students.view + runs group |
 | POST | /api/groups/{group}/enrollments | enrollments.manage |
 | PATCH | /api/enrollments/{enrollment} | enrollments.manage |
+| GET | /api/students/{student}/transcript | students.view (scoped) or self |
+| GET | /api/groups/{group}/reports/attendance | students.view + runs group |
+| GET | /api/groups/{group}/reports/grades | students.view + runs group |
+| GET | /api/enrollments/{enrollment}/certificate | owner student, or students.view + runs group |
 | GET | /api/groups/{group}/materials | materials.view + member |
 | POST | /api/groups/{group}/materials | materials.manage + runs group |
 | PATCH | /api/materials/{material} | materials.manage + runs group |
@@ -239,6 +249,10 @@ Domain conflict codes (all 409 unless noted): `email_taken`, `account_protected`
 | POST | /api/attempts/{attempt}/submit | owner student |
 | POST | /api/attempts/{attempt}/grade | exams.manage + runs group |
 | GET | /api/teacher/exams/pending | exams.manage (scoped) |
+| GET | /api/question-bank | exams.manage (scoped) |
+| POST | /api/question-bank | exams.manage (scoped) |
+| PUT | /api/question-bank/{question} | exams.manage, author or administration |
+| DELETE | /api/question-bank/{question} | exams.manage, author or administration |
 | GET | /api/conversations | chat.use |
 | GET | /api/conversations/contacts | chat.use |
 | POST | /api/conversations/direct | chat.use + pairing rule |

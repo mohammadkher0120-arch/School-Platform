@@ -58,7 +58,8 @@ export type NotificationType =
   | 'exam_scheduled'
   | 'exam_submitted'
   | 'exam_graded'
-  | 'invoice_issued';
+  | 'invoice_issued'
+  | 'announcement';
 
 /** Deep-link ids carried by a notification, depending on its type. */
 export interface NotificationLinks {
@@ -70,6 +71,7 @@ export interface NotificationLinks {
   exam_id?: Id;
   attempt_id?: Id;
   invoice_id?: Id;
+  announcement_id?: Id;
 }
 
 export interface AppNotification {
@@ -326,6 +328,8 @@ export interface Exam {
   opens_at: Timestamp | null;
   closes_at: Timestamp | null;
   duration_minutes: number | null;
+  shuffle_questions: boolean;
+  shuffle_options: boolean;
   is_open: boolean;
   results_published: boolean;
   results_published_at: Timestamp | null;
@@ -359,6 +363,20 @@ export interface ExamQuestion {
   body: string;
   points: Money;
   options: Array<{ id: Id; body: string; is_correct: boolean }>;
+}
+
+/** A reusable question of a course's bank (docs/api/04). */
+export interface BankQuestion {
+  id: Id;
+  course: { id: Id; code: string; name: string };
+  kind: QuestionKind;
+  body: string;
+  points: Money;
+  options: Array<{ body: string; is_correct: boolean }>;
+  created_by: { id: Id; name: string };
+  /** The author and the administration may change it. */
+  can_edit: boolean;
+  created_at: Timestamp | null;
 }
 
 export type AttemptStatus = 'in_progress' | 'submitted' | 'graded';
@@ -542,6 +560,82 @@ export interface LedgerEntry {
   refund_id: Id | null;
   description: string;
   created_at: Timestamp | null;
+}
+
+/* ---------------------------------------------------------------- announcements (docs/api/01) */
+
+export interface Announcement {
+  id: Id;
+  title: string;
+  body: string;
+  is_pinned: boolean;
+  /** null: the whole institute. */
+  group: { id: Id; name: string } | null;
+  author: { id: Id; name: string };
+  can_manage: boolean;
+  created_at: Timestamp | null;
+  updated_at: Timestamp | null;
+}
+
+/* ---------------------------------------------------------------- timetable (docs/api/01) */
+
+export interface TimetableGroup {
+  id: Id;
+  name: string;
+  course_name: string;
+}
+
+export interface Timetable {
+  from: IsoDate;
+  to: IsoDate;
+  days: Array<{ date: IsoDate; weekday: Weekday; is_today: boolean }>;
+  meetings: Array<{ date: IsoDate; start_time: string; end_time: string; room_name: string | null; teacher_name: string; group: TimetableGroup }>;
+  exams: Array<{ id: Id; title: string; mode: ExamMode; date: IsoDate; exam_date: IsoDate; opens_at: Timestamp | null; closes_at: Timestamp | null; duration_minutes: number | null; group: TimetableGroup }>;
+  homework: Array<{ id: Id; title: string; date: IsoDate; due_at: Timestamp; group: TimetableGroup }>;
+}
+
+/* ---------------------------------------------------------------- reports (docs/api/02) */
+
+export interface AttendanceTotals {
+  present: number;
+  late: number;
+  absent: number;
+  excused: number;
+  sessions: number;
+  /** Present and late over all sessions, one decimal; null without sessions. */
+  rate: number | null;
+}
+
+export interface TranscriptGroup {
+  enrollment_id: Id;
+  enrollment_status: EnrollmentStatus;
+  enrolled_at: IsoDate;
+  group: { id: Id; name: string; start_date: IsoDate; end_date: IsoDate };
+  course: { name: string; code: string };
+  teacher_name: string;
+  homework: Array<{ id: Id; title: string; max_score: Money | null; score: Money | null; state: 'graded' | 'submitted' | 'not_submitted' }>;
+  exams: Array<{ id: Id; title: string; mode: ExamMode; date: IsoDate; max_score: Money; score: Money | null; is_absent: boolean }>;
+  attendance: AttendanceTotals;
+  percentage: number | null;
+}
+
+export interface Transcript {
+  student: { id: Id; student_number: string; full_name: string; status: StudentStatus };
+  generated_at: Timestamp;
+  overall_percentage: number | null;
+  groups: TranscriptGroup[];
+}
+
+export interface Certificate {
+  certificate_number: string;
+  student: { id: Id; student_number: string; full_name: string };
+  course: { name: string; code: string; duration_hours: number | null };
+  group: { id: Id; name: string };
+  teacher_name: string;
+  started_on: IsoDate;
+  completed_on: IsoDate;
+  percentage: number | null;
+  attendance: AttendanceTotals;
 }
 
 export interface AccountSummary {

@@ -5,6 +5,7 @@ import type { Exam, ExamMode } from '../../lib/api/types';
 import { isoToLocalInput, localInputToIso, todayIso } from '../../lib/format';
 import { useSubmission } from '../../components/forms/useSubmission';
 import { Button } from '../../components/ui/Button';
+import { Checkbox } from '../../components/ui/Checkbox';
 import { Dialog } from '../../components/ui/Dialog';
 import { Alert } from '../../components/ui/Display';
 import { FormField } from '../../components/ui/FormField';
@@ -39,6 +40,8 @@ export function ExamFormDialog({ open, groupId, exam, onClose, onSaved }: ExamFo
   const [closesAt, setClosesAt] = useState('');
   const [duration, setDuration] = useState('60');
   const [instructions, setInstructions] = useState('');
+  const [shuffleQuestions, setShuffleQuestions] = useState(false);
+  const [shuffleOptions, setShuffleOptions] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const { reset } = submission;
   const fromQuestions = exam?.mode === 'online' && (exam.questions_count ?? 0) > 0;
@@ -53,6 +56,8 @@ export function ExamFormDialog({ open, groupId, exam, onClose, onSaved }: ExamFo
     setClosesAt(isoToLocalInput(exam?.closes_at));
     setDuration(exam?.duration_minutes ? String(exam.duration_minutes) : '60');
     setInstructions(exam?.instructions ?? '');
+    setShuffleQuestions(exam?.shuffle_questions ?? false);
+    setShuffleOptions(exam?.shuffle_options ?? false);
     setErrors({});
     reset();
   }, [open, exam, reset]);
@@ -77,7 +82,7 @@ export function ExamFormDialog({ open, groupId, exam, onClose, onSaved }: ExamFo
     const body: Record<string, unknown> =
       mode === 'offline'
         ? { title: title.trim(), max_score: maxScore, exam_date: examDate }
-        : { title: title.trim(), ...(fromQuestions ? {} : { max_score: maxScore }), opens_at: opens, closes_at: closes, duration_minutes: Number(duration), instructions: instructions.trim() || null };
+        : { title: title.trim(), ...(fromQuestions ? {} : { max_score: maxScore }), opens_at: opens, closes_at: closes, duration_minutes: Number(duration), instructions: instructions.trim() || null, shuffle_questions: shuffleQuestions, shuffle_options: shuffleOptions };
     if (exam) {
       // Send only what changed, so a running exam can still be extended without touching its start or duration.
       const changed = Object.fromEntries(Object.entries(body).filter(([key, value]) => {
@@ -175,6 +180,14 @@ export function ExamFormDialog({ open, groupId, exam, onClose, onSaved }: ExamFo
           >
             {(control) => <TextInput {...control} inputMode="decimal" dir="ltr" value={maxScore} disabled={fromQuestions} onChange={(event) => setMaxScore(event.target.value)} />}
           </FormField>
+          {mode === 'online' ? (
+            <div className={page.wide}>
+              <div className={page.stack}>
+                <Checkbox label="رتّب الأسئلة عشوائياً لكل طالب" checked={shuffleQuestions} onChange={(event) => setShuffleQuestions(event.target.checked)} />
+                <Checkbox label="رتّب خيارات كل سؤال عشوائياً لكل طالب" checked={shuffleOptions} onChange={(event) => setShuffleOptions(event.target.checked)} />
+              </div>
+            </div>
+          ) : null}
           {mode === 'online' ? (
             <div className={page.wide}>
               <FormField label="تعليمات للطلاب" error={fieldError('instructions')}>

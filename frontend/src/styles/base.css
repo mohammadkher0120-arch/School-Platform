@@ -88,3 +88,18 @@ img {
     scroll-behavior: auto !important;
   }
 }
+
+/* Printing a page: only the content, without the menus, the top bar or action buttons (marked data-print-hide). */
+@media print {
+  [data-print-hide] {
+    display: none !important;
+  }
+
+  body {
+    background: var(--color-panel);
+  }
+
+  @page {
+    margin: 14mm;
+  }
+}

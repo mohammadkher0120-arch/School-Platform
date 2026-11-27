@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthenticationController;
@@ -20,13 +21,18 @@ use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\QuestionBankController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\StudentAccountController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\TeacherController;
+use App\Http\Controllers\TimetableController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\BoundLockWaits;
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Models\Announcement;
+use App\Models\BankQuestion;
 use App\Models\Conversation;
 use App\Models\Course;
 use App\Models\Exam;
@@ -51,7 +57,7 @@ use Illuminate\Support\Facades\Route;
 // Path identifiers are positive integers that fit a bigint. Anything else is a 404 before the database is asked.
 Route::patterns(array_fill_keys([
     'course', 'group', 'teacher', 'student', 'enrollment', 'user', 'material', 'assignment', 'submission', 'session',
-    'record', 'exam', 'mark', 'conversation', 'message', 'invoice', 'payment', 'notification', 'attempt', 'attachment',
+    'record', 'exam', 'mark', 'conversation', 'message', 'invoice', 'payment', 'notification', 'attempt', 'attachment', 'question', 'announcement',
 ], '[1-9][0-9]{0,17}'));
 
 Route::prefix('auth')->group(function (): void {
@@ -154,6 +160,27 @@ Route::middleware(['auth:web', EnsureUserIsActive::class, 'throttle:api', BoundL
     Route::post('attempts/{attempt}/submit', [ExamAttemptController::class, 'submit'])->can('answer', 'attempt');
     Route::post('attempts/{attempt}/grade', [ExamAttemptController::class, 'grade'])->can('grade', 'attempt');
     Route::get('teacher/exams/pending', [ExamAttemptController::class, 'gradingQueue'])->can('viewGradingQueue', Exam::class);
+
+    // The question bank of each course
+    Route::get('question-bank', [QuestionBankController::class, 'index'])->can('viewAny', BankQuestion::class);
+    Route::post('question-bank', [QuestionBankController::class, 'store'])->can('create', BankQuestion::class);
+    Route::put('question-bank/{question}', [QuestionBankController::class, 'update'])->can('update', 'question');
+    Route::delete('question-bank/{question}', [QuestionBankController::class, 'destroy'])->can('delete', 'question');
+
+    // Announcements to the institute or to a group
+    Route::get('announcements', [AnnouncementController::class, 'index'])->can('viewAny', Announcement::class);
+    Route::post('announcements', [AnnouncementController::class, 'store'])->can('create', Announcement::class);
+    Route::patch('announcements/{announcement}', [AnnouncementController::class, 'update'])->can('update', 'announcement');
+    Route::delete('announcements/{announcement}', [AnnouncementController::class, 'destroy'])->can('delete', 'announcement');
+
+    // The week of the account's groups
+    Route::get('timetable', [TimetableController::class, 'week'])->can('viewAny', Group::class);
+
+    // Reports: transcripts, group spreadsheets and completion certificates
+    Route::get('students/{student}/transcript', [ReportController::class, 'transcript'])->can('view', 'student');
+    Route::get('groups/{group}/reports/attendance', [ReportController::class, 'attendance'])->can('viewReports', 'group');
+    Route::get('groups/{group}/reports/grades', [ReportController::class, 'grades'])->can('viewReports', 'group');
+    Route::get('enrollments/{enrollment}/certificate', [ReportController::class, 'certificate'])->can('viewCertificate', 'enrollment');
 
     // Files of homework, submissions, exam papers and exam attempts
     Route::get('attachments/{attachment}/download', [AttachmentController::class, 'download'])->can('download', 'attachment');

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { CheckCircle2, CircleAlert, LogOut, Plus, ReceiptText, RotateCw, UsersRound } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Award, CheckCircle2, CircleAlert, LogOut, Plus, ReceiptText, RotateCw, UsersRound } from 'lucide-react';
 import { useAuth } from '../../../app/auth';
 import { useShellData } from '../../../app/shell-data';
 import { getAllPages } from '../../../lib/api/endpoints';
@@ -31,6 +31,7 @@ export function EnrollmentsTab({ group, onChanged }: { group: Group; onChanged: 
   const { currency } = useShellData();
   const canEnroll = can('enrollments.manage');
   const canBill = can('finance.manage');
+  const navigate = useNavigate();
   const [status, setStatus] = useState<'all' | EnrollmentStatus>('active');
   const [enrolling, setEnrolling] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
@@ -104,6 +105,7 @@ export function EnrollmentsTab({ group, onChanged }: { group: Group; onChanged: 
                 ]
               : []),
             ...(canBill ? [{ key: 'invoice', label: 'إصدار فاتورة للتسجيل', icon: ReceiptText, onSelect: () => setPending({ kind: 'invoice', enrollment: row }) }] : []),
+            ...(row.status === 'completed' ? [{ key: 'certificate', label: 'شهادة الإتمام', icon: Award, onSelect: () => navigate(`/certificates/${row.id}`) }] : []),
           ]}
         />
       ),

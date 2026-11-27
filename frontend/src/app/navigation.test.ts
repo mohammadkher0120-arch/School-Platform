@@ -23,16 +23,16 @@ const labels = (current: CurrentUser) => {
 };
 
 describe('visibleNavigation', () => {
-  it('gives the administrator seven screens', () => {
-    expect(labels(user(ADMIN))).toEqual(['لوحة المتابعة', 'الدورات والمجموعات', 'الطلاب', 'الأساتذة', 'الرسائل', 'المالية', 'الإعدادات']);
+  it('gives the administrator ten screens', () => {
+    expect(labels(user(ADMIN))).toEqual(['لوحة المتابعة', 'الجدول', 'الدورات والمجموعات', 'الطلاب', 'الأساتذة', 'بنك الأسئلة', 'الإعلانات', 'الرسائل', 'المالية', 'الإعدادات']);
   });
 
   it('gives a teacher their groups, students, grading queues and messages', () => {
-    expect(labels(user(TEACHER, { teacher_id: 3 }))).toEqual(['لوحة المتابعة', 'مجموعاتي', 'طلابي', 'الوظائف', 'الامتحانات', 'الرسائل']);
+    expect(labels(user(TEACHER, { teacher_id: 3 }))).toEqual(['لوحة المتابعة', 'الجدول', 'مجموعاتي', 'طلابي', 'الوظائف', 'الامتحانات', 'بنك الأسئلة', 'الإعلانات', 'الرسائل']);
   });
 
   it('gives a student their courses, homework, exams, messages and account', () => {
-    expect(labels(user(STUDENT, { student_id: 9 }))).toEqual(['لوحة المتابعة', 'دوراتي', 'وظائفي', 'امتحاناتي', 'الرسائل', 'حسابي المالي']);
+    expect(labels(user(STUDENT, { student_id: 9 }))).toEqual(['لوحة المتابعة', 'الجدول', 'دوراتي', 'وظائفي', 'امتحاناتي', 'كشف الدرجات', 'الإعلانات', 'الرسائل', 'حسابي المالي']);
   });
 
   it('shows only the dashboard to an account without a profile', () => {

@@ -1,4 +1,4 @@
-import { Bell, BookOpen, ClipboardCheck, ClipboardList, FileCheck2, FilePen, Inbox, ReceiptText, type LucideIcon } from 'lucide-react';
+import { Bell, BookOpen, ClipboardCheck, ClipboardList, FileCheck2, FilePen, Inbox, Megaphone, ReceiptText, type LucideIcon } from 'lucide-react';
 import type { AppNotification, NotificationType } from '../../lib/api/types';
 
 const TYPE_ICONS: Record<NotificationType, LucideIcon> = {
@@ -11,6 +11,7 @@ const TYPE_ICONS: Record<NotificationType, LucideIcon> = {
   exam_submitted: Inbox,
   exam_graded: FileCheck2,
   invoice_issued: ReceiptText,
+  announcement: Megaphone,
 };
 
 export function notificationIcon(type: NotificationType): LucideIcon {
@@ -39,6 +40,8 @@ export function notificationTarget(notification: AppNotification): string | null
       return examId ? `/exams/${examId}` : groupId ? `/groups/${groupId}?tab=exams` : null;
     case 'invoice_issued':
       return invoiceId ? '/my-finance' : null;
+    case 'announcement':
+      return '/announcements';
     default:
       return null;
   }

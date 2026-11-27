@@ -24,6 +24,8 @@ final class UpdateExamRequest extends StrictJsonRequest
             'closes_at' => ['bail', 'sometimes', ...Rules::DATETIME],
             'duration_minutes' => ['bail', 'sometimes', 'integer', 'min:1', 'max:600'],
             'instructions' => ['bail', 'sometimes', 'nullable', 'string', 'max:20000'],
+            'shuffle_questions' => ['bail', 'sometimes', 'boolean'],
+            'shuffle_options' => ['bail', 'sometimes', 'boolean'],
         ];
     }
 
@@ -41,7 +43,7 @@ final class UpdateExamRequest extends StrictJsonRequest
             /** @var Exam $exam */
             $exam = $this->route('exam');
             $data = $validator->getData();
-            $foreign = $exam->isOnline() ? ['exam_date'] : ['opens_at', 'closes_at', 'duration_minutes', 'instructions'];
+            $foreign = $exam->isOnline() ? ['exam_date'] : ['opens_at', 'closes_at', 'duration_minutes', 'instructions', 'shuffle_questions', 'shuffle_options'];
             foreach ($foreign as $field) {
                 if (array_key_exists($field, $data)) {
                     $validator->errors()->add($field, 'This field does not apply to an '.$exam->mode->value.' exam.');
