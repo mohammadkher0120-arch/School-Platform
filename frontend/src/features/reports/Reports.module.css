@@ -88,14 +88,19 @@
   color: var(--color-text-secondary);
 }
 
-@media print {
-  @page {
-    size: A4 landscape;
-  }
+/* A named page: only the sheet that holds the certificate turns landscape; every other printout keeps A4 portrait. */
+@page certificate {
+  size: A4 landscape;
+}
 
+@media print {
   .certificate {
+    page: certificate;
+    box-sizing: border-box;
+    inline-size: 100%;
     max-inline-size: none;
     min-block-size: 170mm;
+    break-inside: avoid-page;
     justify-content: center;
   }
 }

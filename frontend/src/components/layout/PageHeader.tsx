@@ -14,12 +14,14 @@ interface PageHeaderProps {
   /** Trail after «الرئيسية»; the last item is the current page. */
   breadcrumbs: Crumb[];
   actions?: ReactNode;
+  /** Leaves the whole header off the printed page, for a page that prints as its own document. */
+  hideInPrint?: boolean;
 }
 
 /** Breadcrumb, then the Ruqaa title, short secondary copy and one primary action (constitution §7). */
-export function PageHeader({ title, description, breadcrumbs, actions }: PageHeaderProps) {
+export function PageHeader({ title, description, breadcrumbs, actions, hideInPrint = false }: PageHeaderProps) {
   return (
-    <header className={styles.header}>
+    <header className={styles.header} data-print-hide={hideInPrint || undefined}>
       <nav aria-label="مسار التنقل" className={styles.breadcrumb} data-print-hide>
         <ol>
           <li>

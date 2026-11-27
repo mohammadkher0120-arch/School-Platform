@@ -297,7 +297,7 @@
   html:root,
   html:root[data-theme],
   html:root:not([data-theme='light']) {
-    --color-page: var(--paper);
+    --color-page: var(--white);
     --color-panel: var(--white);
     --color-recessed: var(--mist);
     --color-divider: var(--mist);

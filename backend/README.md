@@ -90,6 +90,10 @@ php artisan schedule:work                           # or a cron entry running `p
 php artisan config:cache; php artisan route:cache  # production
 ```
 
+For local development, `start-dev.ps1` at the repository root starts the API on 127.0.0.1:8000, the queue worker, the
+scheduler and the Vite server on localhost:5173, each in its own window (`-Background` runs them hidden with logs in
+`storage/logs/dev-*.log`; `-Stop` ends them). A port that is already taken is reported and skipped.
+
 Uploaded materials and homework live under `storage/app/private`, which is never served directly; back it up with the
 database.
 

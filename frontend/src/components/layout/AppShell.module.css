@@ -90,8 +90,18 @@
   }
 }
 
+/* On paper the sidebar is gone, so its offset, the full-height shell and the screen padding go with it. */
 @media print {
+  .shell,
+  .workspace {
+    min-height: 0;
+  }
+
   .workspace {
     margin-inline-start: 0;
+  }
+
+  .main {
+    padding: 0;
   }
 }

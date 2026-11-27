@@ -10,7 +10,7 @@ export function MyTranscriptPage() {
   const { user } = useAuth();
   return (
     <>
-      <PageHeader title="كشف الدرجات" description="نتائجك المنشورة وحضورك في كل دوراتك." breadcrumbs={[{ label: 'كشف الدرجات' }]} />
+      <PageHeader title="كشف الدرجات" hideInPrint description="نتائجك المنشورة وحضورك في كل دوراتك." breadcrumbs={[{ label: 'كشف الدرجات' }]} />
       {user?.student_id ? (
         <TranscriptView studentId={user.student_id} certificatePath={(id) => `/certificates/${id}`} />
       ) : (
@@ -30,6 +30,7 @@ export function StudentTranscriptPage() {
     <>
       <PageHeader
         title="كشف الدرجات"
+        hideInPrint
         breadcrumbs={[{ label: perspective === 'teacher' ? 'طلابي' : 'الطلاب', to: '/students' }, { label: 'ملف الطالب', to: `/students/${studentId}` }, { label: 'كشف الدرجات' }]}
       />
       <TranscriptView studentId={studentId} certificatePath={(id) => `/certificates/${id}`} />

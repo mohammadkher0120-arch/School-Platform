@@ -25,6 +25,7 @@ export function CertificatePage() {
     <>
       <PageHeader
         title="شهادة إتمام"
+        hideInPrint
         breadcrumbs={[{ label: 'شهادة إتمام' }]}
         actions={data ? <Button icon={Printer} onClick={() => window.print()}>اطبع أو احفظ PDF</Button> : undefined}
       />
