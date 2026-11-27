@@ -1,0 +1,53 @@
+.logoRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.logo,
+.logoEmpty {
+  flex: none;
+  inline-size: 112px;
+  block-size: 112px;
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-panel);
+}
+
+.logo {
+  object-fit: contain;
+  padding: var(--space-2);
+}
+
+.logoEmpty {
+  display: grid;
+  place-items: center;
+  font: var(--text-helper);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.logoForm {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: min(100%, 280px);
+}
+
+.role {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  border-block-end: var(--hairline) solid var(--color-divider);
+}
+
+.permissions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

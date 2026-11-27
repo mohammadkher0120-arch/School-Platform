@@ -1,21 +1,9 @@
 import { Link } from 'react-router-dom';
-import { Construction, FileQuestion, ShieldAlert } from 'lucide-react';
+import { FileQuestion, ShieldAlert } from 'lucide-react';
 import { MESSAGES } from '../../lib/api/messages';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { EmptyState, Panel } from '../../components/ui/Display';
 import styles from './SystemPages.module.css';
-
-/** A permitted module whose screens are not built yet: says so plainly, shows no fake data. */
-export function PendingModulePage({ title }: { title: string }) {
-  return (
-    <>
-      <PageHeader title={title} breadcrumbs={[{ label: title }]} />
-      <Panel>
-        <EmptyState icon={Construction} title="هذه الشاشة قيد الإنشاء." description="ستتوفر في المرحلة التالية من تطوير الواجهة." />
-      </Panel>
-    </>
-  );
-}
 
 export function Forbidden() {
   return (

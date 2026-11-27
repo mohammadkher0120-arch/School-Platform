@@ -1,4 +1,4 @@
-import { getData, getPage, postData } from './endpoints';
+import { getData, getPage, postData, type FormPayload } from './endpoints';
 import type { AccountSummary, Invoice, InvoiceStatus, LedgerEntry, OwnFinance, Payment, PaymentMethod } from './types';
 
 export interface InvoiceFilters {
@@ -38,7 +38,7 @@ export const financeApi = {
   voidInvoice: (id: number, reason: string) => postData<Invoice>(`/api/invoices/${id}/void`, { reason }),
   payments: (studentId: number | undefined, afterId: string | null, signal?: AbortSignal) =>
     getPage<Payment>('/api/payments', afterId, { student_id: studentId }, signal),
-  recordPayment: (body: PaymentInput) => postData<Payment>('/api/payments', body),
+  recordPayment: (body: PaymentInput | FormPayload) => postData<Payment>('/api/payments', body),
   allocate: (id: number, body: { allocations: Allocation[] } | { auto_allocate: true }) => postData<Payment>(`/api/payments/${id}/allocate`, body),
   refund: (id: number, body: { amount: string; reason: string; invoice_id?: number | null }) => postData<Payment>(`/api/payments/${id}/refund`, body),
   statement: (studentId: number, afterId: string | null, signal?: AbortSignal) =>

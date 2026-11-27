@@ -11,14 +11,17 @@ import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
 import { OverviewPage } from './features/overview/OverviewPage';
 import { NotificationsPage } from './features/notifications/NotificationsPage';
 import { GroupsPage } from './features/groups/GroupsPage';
+import { FinancePage } from './features/finance/FinancePage';
+import { MyFinancePage } from './features/finance/MyFinancePage';
 import { HomeworkPage } from './features/homework/HomeworkPage';
 import { MessagesPage } from './features/messages/MessagesPage';
 import { GroupHubPage } from './features/groups/hub/GroupHubPage';
 import { StudentProfilePage } from './features/people/StudentProfilePage';
 import { StudentsPage } from './features/people/StudentsPage';
+import { SettingsPage } from './features/settings/SettingsPage';
 import { TeacherProfilePage } from './features/people/TeacherProfilePage';
 import { TeachersPage } from './features/people/TeachersPage';
-import { Forbidden, NotFoundPage, PendingModulePage } from './features/system/SystemPages';
+import { Forbidden, NotFoundPage } from './features/system/SystemPages';
 
 // Development-only component gallery; never part of a production build or the navigation.
 const UiKitPage = import.meta.env.DEV ? lazy(() => import('./dev/UiKitPage')) : null;
@@ -97,9 +100,9 @@ export function App() {
                 <Route path="homework" element={guarded(['homework.manage', 'homework.submit'], <HomeworkPage />)} />
                 <Route path="messages" element={guarded(['chat.use'], <MessagesPage />)} />
                 <Route path="messages/:conversationId" element={guarded(['chat.use'], <MessagesPage />)} />
-                <Route path="finance" element={guarded(['finance.manage'], <PendingModulePage title="المالية" />)} />
-                <Route path="my-finance" element={guarded(['finance.view_own'], <PendingModulePage title="حسابي المالي" />)} />
-                <Route path="settings" element={guarded(['settings.manage', 'users.manage'], <PendingModulePage title="الإعدادات" />)} />
+                <Route path="finance" element={guarded(['finance.manage'], <FinancePage />)} />
+                <Route path="my-finance" element={guarded(['finance.view_own'], <MyFinancePage />)} />
+                <Route path="settings" element={guarded(['settings.manage', 'users.manage'], <SettingsPage />)} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { Archive, CircleAlert, Pencil, RotateCw, UserRound } from 'lucide-react';
 import { useAuth } from '../../app/auth';
 import { studentsApi } from '../../lib/api/people';
@@ -12,6 +12,7 @@ import { Button } from '../../components/ui/Button';
 import { EmptyState, Panel, Skeleton, StatusChip } from '../../components/ui/Display';
 import { ConfirmDialog, DetailList, MetaSeparator, ProfileHeader } from '../../components/ui/Records';
 import page from '../../components/layout/Page.module.css';
+import { StatementPanel } from '../finance/StatementPanel';
 import { STUDENT_FIELDS } from './fields';
 
 /** A student's record. The administrator edits and archives it; a teacher of their group reads it. */
@@ -78,6 +79,18 @@ export function StudentProfilePage() {
           </div>
         )}
       </Panel>
+      {can('finance.manage') && data ? (
+        <Panel
+          title="الحساب المالي"
+          actions={
+            <Link to={`/finance?student_id=${studentId}`} className={page.link}>
+              فواتير الطالب ودفعاته
+            </Link>
+          }
+        >
+          <StatementPanel studentId={studentId} />
+        </Panel>
+      ) : null}
       <EntityFormDialog
         open={editing}
         title="تعديل بيانات الطالب"

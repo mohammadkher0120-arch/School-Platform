@@ -78,3 +78,16 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.lineRow {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) var(--touch-target);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+@media (max-width: 767px) {
+  .lineRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

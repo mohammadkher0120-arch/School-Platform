@@ -1,15 +1,5 @@
 import type { StatusTone } from '../components/ui/Display';
-import type {
-  AttendanceStatus,
-  EnrollmentStatus,
-  GroupStatus,
-  HomeworkState,
-  InvoiceStatus,
-  MaterialType,
-  PaymentMethod,
-  StudentStatus,
-  Weekday,
-} from './api/types';
+import type { AttendanceStatus, EnrollmentStatus, GroupStatus, HomeworkState, InvoiceStatus, LedgerEntryType, MaterialType, PaymentMethod, StudentStatus, Weekday } from './api/types';
 
 /** Arabic wording and chip tone of every status the API returns, in one place. */
 export interface StatusLabel {
@@ -63,6 +53,13 @@ export const PAYMENT_METHOD: Record<PaymentMethod, string> = {
   card: 'بطاقة',
   cheque: 'شيك',
   other: 'أخرى',
+};
+
+export const LEDGER_ENTRY: Record<LedgerEntryType, string> = {
+  invoice: 'فاتورة',
+  invoice_void: 'إلغاء فاتورة',
+  payment: 'دفعة',
+  refund: 'استرداد',
 };
 
 export const MATERIAL_TYPE: Record<MaterialType, string> = {

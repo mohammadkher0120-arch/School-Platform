@@ -6,6 +6,8 @@
 
 /* Complex tables scroll inside their own container; the page never scrolls sideways. */
 .scroller {
+  /* Containing block for the visually hidden caption and labels, so they never escape the scroll area (RTL overflow). */
+  position: relative;
   overflow-x: auto;
   border-radius: var(--radius-control);
 }
