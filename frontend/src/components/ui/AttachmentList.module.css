@@ -69,3 +69,44 @@
   font: var(--text-helper);
   color: var(--color-text-secondary);
 }
+
+/* Image files as thumbnails above the list. */
+.thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thumb {
+  display: block;
+  inline-size: 96px;
+  block-size: 96px;
+  padding: 0;
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-control);
+  background: var(--color-recessed);
+  overflow: hidden;
+  cursor: zoom-in;
+  transition: transform var(--duration-hover) var(--ease-out);
+}
+
+.thumb:hover {
+  transform: translateY(-2px);
+}
+
+.thumb img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.preview {
+  inline-size: 100%;
+  max-block-size: 70vh;
+  object-fit: contain;
+  border-radius: var(--radius-control);
+  background: var(--color-recessed);
+}

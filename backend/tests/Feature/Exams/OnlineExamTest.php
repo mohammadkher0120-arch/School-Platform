@@ -108,7 +108,9 @@ final class OnlineExamTest extends TestCase
         $this->getJson("/api/exams/{$examId}/attempt")->assertOk()->assertJsonPath('data.status', 'graded')->assertJsonPath('data.score', null)
             ->assertJsonPath('data.questions.0.options.1.is_correct', null)->assertJsonPath('data.feedback', null);
         $this->getJson("/api/groups/{$group->id}/exams")->assertOk()->assertJsonPath('data.0.my_attempt.score', null);
-        $this->actingAs($teacherUser, 'web')->postJson("/api/exams/{$examId}/publish")->assertOk()->assertJsonPath('data.results_published', true);
+        $this->actingAs($teacherUser, 'web')->postJson("/api/exams/{$examId}/publish")->assertConflict()->assertJsonPath('error_code', 'exam_still_open');
+        $this->travel(2)->days();
+        $this->postJson("/api/exams/{$examId}/publish")->assertOk()->assertJsonPath('data.results_published', true);
         $this->actingAs($studentUser, 'web');
         $this->getJson("/api/exams/{$examId}/attempt")->assertOk()->assertJsonPath('data.score', '6.00')->assertJsonPath('data.feedback', 'Well done')
             ->assertJsonPath('data.questions.0.options.1.is_correct', true)->assertJsonPath('data.questions.2.answer.feedback', 'Good');

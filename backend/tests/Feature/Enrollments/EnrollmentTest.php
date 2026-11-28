@@ -7,6 +7,7 @@ namespace Tests\Feature\Enrollments;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Student;
+use App\Models\UserNotification;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Support\InteractsWithInstitute;
 use Tests\TestCase;
@@ -30,6 +31,22 @@ final class EnrollmentTest extends TestCase
 
         $this->postJson("/api/groups/{$group->id}/enrollments", ['student_id' => Student::factory()->create()->id, 'agreed_price' => '99.50'])
             ->assertCreated()->assertJsonPath('data.agreed_price', '99.50');
+    }
+
+    public function test_the_student_hears_of_the_enrollment_and_of_completing_the_course(): void
+    {
+        [, $teacher] = $this->teacherAccount();
+        [$studentUser, $student] = $this->studentAccount();
+        $group = $this->groupOf($teacher);
+        $types = fn (): array => UserNotification::query()->where('user_id', $studentUser->id)->orderBy('id')->pluck('type')->map->value->all();
+
+        $enrollmentId = $this->actingAs($this->admin(), 'web')->postJson("/api/groups/{$group->id}/enrollments", ['student_id' => $student->id])
+            ->assertCreated()->json('data.id');
+        $this->assertSame(['enrollment_created'], $types());
+        $this->assertSame(['group_id' => $group->id, 'enrollment_id' => $enrollmentId], UserNotification::query()->where('user_id', $studentUser->id)->value('data'));
+
+        $this->patchJson("/api/enrollments/{$enrollmentId}", ['status' => 'completed'])->assertOk();
+        $this->assertSame(['enrollment_created', 'course_completed'], $types());
     }
 
     public function test_a_full_group_rejects_another_student(): void

@@ -87,7 +87,7 @@ function GradingQueue() {
 
   return (
     <>
-      <PageHeader title="الوظائف" description="الحلول التي تنتظر التصحيح في مجموعاتك، الأقدم أولاً." breadcrumbs={[{ label: 'الوظائف' }]} />
+      <PageHeader title="تصحيح الوظائف" description="الحلول التي تنتظر التصحيح في مجموعاتك، الأقدم أولاً. تنشر النتائج من تبويب «الوظائف» في صفحة المجموعة." breadcrumbs={[{ label: 'تصحيح الوظائف' }]} />
       <Panel>
         <DataTable
           caption="طابور التصحيح"

@@ -4,7 +4,7 @@ import { examsApi } from '../../lib/api/learning';
 import { describeError, describeLoadError, nestedFieldErrors } from '../../lib/api/messages';
 import { questionBankApi } from '../../lib/api/questionBank';
 import type { Exam } from '../../lib/api/types';
-import { countOf, formatPoints, NOUNS, pointsOf } from '../../lib/arabicCount';
+import { countOf, formatPoints, NOUNS, pointsOf, countOfAfterPreposition } from '../../lib/arabicCount';
 import { useResource } from '../../lib/useKeyset';
 import { useSubmission } from '../../components/forms/useSubmission';
 import { Button, IconButton } from '../../components/ui/Button';
@@ -146,7 +146,7 @@ function EditorBody({ exam, courseId, onClose, onSaved }: { exam: Exam; courseId
           </Button>
         </span>
         <span>
-          المجموع: {pointsOf(total)} في {countOf(questions.length, NOUNS.question)}
+          المجموع: {pointsOf(total)} في {countOfAfterPreposition(questions.length, NOUNS.question)}
         </span>
       </div>
       <div className={page.actionsRow}>

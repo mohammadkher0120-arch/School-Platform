@@ -59,7 +59,9 @@ export type NotificationType =
   | 'exam_submitted'
   | 'exam_graded'
   | 'invoice_issued'
-  | 'announcement';
+  | 'announcement'
+  | 'enrollment_created'
+  | 'course_completed';
 
 /** Deep-link ids carried by a notification, depending on its type. */
 export interface NotificationLinks {
@@ -72,6 +74,7 @@ export interface NotificationLinks {
   attempt_id?: Id;
   invoice_id?: Id;
   announcement_id?: Id;
+  enrollment_id?: Id;
 }
 
 export interface AppNotification {

@@ -5,6 +5,7 @@ import { roleLabel, useAuth } from '../../app/auth';
 import { useShellData } from '../../app/shell-data';
 import { useTheme } from '../../app/theme';
 import { describeError } from '../../lib/api/messages';
+import { isolateLtr } from '../../lib/bidi';
 import { cx } from '../../lib/cx';
 import { formatDate } from '../../lib/format';
 import { useBreakpoint } from '../../lib/useMediaQuery';
@@ -233,7 +234,7 @@ function NotificationsBell() {
                     <Icon size={20} strokeWidth={1.75} aria-hidden="true" className={styles.notificationIcon} />
                     <span className={styles.notificationText}>
                       <span className={styles.notificationTitle}>{item.title}</span>
-                      <span className={styles.notificationBody}>{item.body}</span>
+                      <span className={styles.notificationBody}>{isolateLtr(item.body)}</span>
                       <span className={cx(styles.notificationDate, 'ltr')}>{formatDate(item.created_at)}</span>
                     </span>
                   </button>

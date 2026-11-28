@@ -4,6 +4,7 @@ import { attachmentsApi } from '../../lib/api/learning';
 import { describeError } from '../../lib/api/messages';
 import type { Attachment } from '../../lib/api/types';
 import { formatFileSize } from '../../lib/format';
+import { Dialog } from './Dialog';
 import { useToast } from './Toast';
 import styles from './AttachmentList.module.css';
 
@@ -24,10 +25,14 @@ function iconOf(mimeType: string) {
   return FileText;
 }
 
-/** Files of a record: name, size, download, and an optional remove action. */
+/**
+ * Files of a record: name, size, download, and an optional remove action. Images also show as thumbnails that open
+ * larger in a dialog, so a teacher reads a photographed solution without downloading it.
+ */
 export function AttachmentList({ files, label, onRemove, removingIds = [], emptyText }: AttachmentListProps) {
   const toast = useToast();
   const [downloading, setDownloading] = useState<number | null>(null);
+  const [viewing, setViewing] = useState<Attachment | null>(null);
 
   if (files.length === 0) return emptyText ? <p className={styles.empty}>{emptyText}</p> : null;
 
@@ -42,7 +47,21 @@ export function AttachmentList({ files, label, onRemove, removingIds = [], empty
     }
   };
 
+  const images = files.filter((file) => file.mime_type.startsWith('image/'));
+
   return (
+    <>
+      {images.length > 0 ? (
+        <ul className={styles.thumbs} aria-label={`معاينة ${label}`}>
+          {images.map((file) => (
+            <li key={file.id}>
+              <button type="button" className={styles.thumb} onClick={() => setViewing(file)} aria-label={`عرض ${file.name}`}>
+                <img src={file.download_path} alt="" loading="lazy" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     <ul className={styles.list} aria-label={label}>
       {files.map((file) => {
         const Icon = iconOf(file.mime_type);
@@ -65,5 +84,9 @@ export function AttachmentList({ files, label, onRemove, removingIds = [], empty
         );
       })}
     </ul>
+      <Dialog open={viewing !== null} title={viewing?.name ?? ''} size="wide" onClose={() => setViewing(null)}>
+        {viewing ? <img src={viewing.download_path} alt={viewing.name} className={styles.preview} /> : null}
+      </Dialog>
+    </>
   );
 }

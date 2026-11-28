@@ -54,6 +54,7 @@ final class SchoolTestMigrateCommand extends Command
         '2026_11_28_100002_create_attachments_table.php',
         '2026_11_29_100001_create_question_bank_and_shuffling.php',
         '2026_11_29_100002_create_announcements_table.php',
+        '2026_11_30_100001_add_enrollment_notifications.php',
     ];
 
     public function handle(PermissionCatalog $catalog): int

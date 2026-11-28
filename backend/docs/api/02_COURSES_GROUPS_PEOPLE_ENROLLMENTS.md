@@ -132,14 +132,14 @@ Keyset list by id. Filter: `status`.
 ### `POST /api/groups/{group}/enrollments`
 `enrollments.manage`. Body: `student_id`, `agreed_price` (nullable money; defaults to the course's `default_price`),
 `enrolled_at` (nullable date, default today), `notes`. The group row is locked while seats are counted. 201. The
-student joins the group chat room if they have a login.
+student joins the group chat room if they have a login and is notified (`enrollment_created`).
 409 `group_full`, `group_not_open`, `student_not_active`, `already_enrolled`.
 
 ### `PATCH /api/enrollments/{enrollment}`
 `enrollments.manage`. Body: `status` (`withdrawn` or `completed`), `withdrawn_at` (only with `withdrawn`, default
 today, never before `enrolled_at`), `notes`. Only an active enrollment changes status (409
 `enrollment_transition_invalid`). A withdrawn student leaves the group chat room and loses access to the group; a
-completed one keeps read access.
+completed one keeps read access and is notified that the certificate is ready (`course_completed`).
 
 ## Reports and certificates
 

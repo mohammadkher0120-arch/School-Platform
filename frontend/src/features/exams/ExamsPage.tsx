@@ -144,7 +144,7 @@ function ExamGradingQueue() {
 
   return (
     <>
-      <PageHeader title="الامتحانات" description="الامتحانات الإلكترونية المسلّمة التي تنتظر تصحيحك، الأقدم أولاً. أسئلة الاختيار مصحّحة آلياً." breadcrumbs={[{ label: 'الامتحانات' }]} />
+      <PageHeader title="تصحيح الامتحانات" description="الامتحانات الإلكترونية المسلّمة التي تنتظر تصحيحك، الأقدم أولاً. أسئلة الاختيار مصحّحة آلياً." breadcrumbs={[{ label: 'تصحيح الامتحانات' }]} />
       <Panel>
         <DataTable
           caption="امتحانات بانتظار التصحيح"

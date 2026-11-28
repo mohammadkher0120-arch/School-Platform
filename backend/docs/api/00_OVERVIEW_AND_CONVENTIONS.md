@@ -139,7 +139,7 @@ Domain conflict codes (all 409 unless noted): `email_taken`, `account_protected`
 `student_number_taken`, `student_has_active_enrollments`, `already_enrolled`, `group_full`, `group_not_open`,
 `student_not_active`, `enrollment_transition_invalid`, `material_not_a_link`, `material_not_a_file`,
 `submission_closed`, `submission_graded`, `max_score_below_grades`, `group_cancelled`,
-`session_outside_group_dates`, `session_exists`, `student_not_enrolled`, `correction_required`,
+`session_outside_group_dates`, `session_exists`, `exam_still_open`, `student_not_enrolled`, `correction_required`,
 `correction_unchanged`, `correction_immutable`, `max_score_below_marks`, `mark_exceeds_maximum`, `exam_is_online`,
 `exam_not_online`, `exam_window_invalid`, `exam_has_attempts`, `exam_not_open`, `exam_not_ready`,
 `attempt_already_submitted`, `attempt_closed`, `attempt_not_submitted`, `grading_incomplete`, `enrollment_not_completed`,

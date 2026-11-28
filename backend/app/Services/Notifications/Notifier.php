@@ -7,6 +7,7 @@ namespace App\Services\Notifications;
 use App\Enums\NotificationType;
 use App\Jobs\DeliverNotifications;
 use App\Models\Announcement;
+use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\ExamAttempt;
 use App\Models\Group;
@@ -14,6 +15,7 @@ use App\Models\GroupMaterial;
 use App\Models\GroupSession;
 use App\Models\HomeworkAssignment;
 use App\Models\HomeworkSubmission;
+use App\Models\InstituteProfile;
 use App\Models\Invoice;
 use App\Support\InstituteClock;
 use Carbon\CarbonImmutable;
@@ -65,10 +67,15 @@ final class Notifier
      */
     public function homeworkGraded(HomeworkSubmission $submission): void
     {
+        $assignment = $submission->assignment()->first(['id', 'group_id', 'title', 'max_score']);
+        $title = '«'.($assignment->title ?? '').'»';
+        $body = $submission->score === null
+            ? $title.' — اطّلع على ملاحظات المدرّس.'
+            : $title.' — درجتك '.$this->number($submission->score).($assignment?->max_score !== null ? ' من '.$this->number($assignment->max_score) : '');
         $this->dispatch(new DeliverNotifications(
             NotificationType::HomeworkGraded, 'submission:'.$submission->id.':'.$submission->graded_at?->getTimestamp(),
-            'نتيجة وظيفة', $submission->score === null ? 'اطّلع على ملاحظات الأستاذ.' : 'الدرجة: '.$submission->score,
-            ['assignment_id' => $submission->assignment_id, 'submission_id' => $submission->id],
+            'نتيجة وظيفة', $body,
+            ['assignment_id' => $submission->assignment_id, 'submission_id' => $submission->id] + ($assignment === null ? [] : ['group_id' => $assignment->group_id]),
             studentIds: [$submission->student_id],
         ));
     }
@@ -127,7 +134,7 @@ final class Notifier
         }
         $this->dispatch(new DeliverNotifications(
             NotificationType::ExamGraded, 'exam:'.$exam->id.($round === '' ? '' : ':'.$round),
-            'نتيجة امتحان', $exam->title,
+            'نتيجة امتحان', 'نُشرت نتيجة «'.$exam->title.'». اطّلع على درجتك.',
             ['group_id' => $exam->group_id, 'exam_id' => $exam->id],
             studentIds: $studentIds,
         ));
@@ -137,7 +144,7 @@ final class Notifier
     {
         $this->dispatch(new DeliverNotifications(
             NotificationType::InvoiceIssued, 'invoice:'.$invoice->id,
-            'فاتورة جديدة', $invoice->invoice_number.' — '.$invoice->total_amount,
+            'فاتورة جديدة', $invoice->invoice_number.' — '.$invoice->total_amount.' '.(InstituteProfile::query()->value('currency_code') ?? ''),
             ['invoice_id' => $invoice->id],
             studentIds: [$invoice->student_id],
         ));
@@ -157,6 +164,34 @@ final class Notifier
             ['announcement_id' => $announcement->id] + ($announcement->group_id === null ? [] : ['group_id' => $announcement->group_id]),
             userIds: $userIds,
         ));
+    }
+
+    /** A seat was taken for the student in a group. */
+    public function enrolled(Enrollment $enrollment, Group $group): void
+    {
+        $this->dispatch(new DeliverNotifications(
+            NotificationType::EnrollmentCreated, 'enrollment:'.$enrollment->id,
+            'تسجيل في مجموعة', 'سُجّلت في «'.$group->name.'» من دورة «'.($group->course->name ?? '').'». تجد محاضراتها ودردشتها في «دوراتي».',
+            ['group_id' => $group->id, 'enrollment_id' => $enrollment->id],
+            studentIds: [$enrollment->student_id],
+        ));
+    }
+
+    /** The student completed the course: the certificate is ready. */
+    public function courseCompleted(Enrollment $enrollment, Group $group): void
+    {
+        $this->dispatch(new DeliverNotifications(
+            NotificationType::CourseCompleted, 'completed:'.$enrollment->id,
+            'إتمام دورة', 'أتممت دورة «'.($group->course->name ?? $group->name).'» بنجاح. شهادتك جاهزة للطباعة.',
+            ['group_id' => $group->id, 'enrollment_id' => $enrollment->id],
+            studentIds: [$enrollment->student_id],
+        ));
+    }
+
+    /** «8.5» rather than «8.50». */
+    private function number(string $value): string
+    {
+        return str_contains($value, '.') ? rtrim(rtrim($value, '0'), '.') : $value;
     }
 
     private function teacherUserId(Group $group): ?int

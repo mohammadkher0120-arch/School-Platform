@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CircleAlert, ClipboardList, FileCheck2, Paperclip, Pencil, Plus, RotateCw, Send, Trash2 } from 'lucide-react';
+import { CircleAlert, ClipboardList, FileCheck2, Megaphone, Paperclip, Pencil, Plus, RotateCw, Send, Trash2 } from 'lucide-react';
 import { homeworkApi } from '../../../lib/api/learning';
 import { describeLoadError } from '../../../lib/api/messages';
 import type { Group, HomeworkAssignment } from '../../../lib/api/types';
@@ -25,6 +25,7 @@ export function HomeworkTab({ group, runs, isStudent }: { group: Group; runs: bo
   const [reviewing, setReviewing] = useState<HomeworkAssignment | null>(null);
   const [submitting, setSubmitting] = useState<HomeworkAssignment | null>(null);
   const [details, setDetails] = useState<HomeworkAssignment | null>(null);
+  const [publishing, setPublishing] = useState<HomeworkAssignment | null>(null);
 
   const columns: Column<HomeworkAssignment>[] = [
     {
@@ -119,8 +120,9 @@ export function HomeworkTab({ group, runs, isStudent }: { group: Group; runs: bo
               <RowMenu
                 label={`إجراءات ${row.title}`}
                 items={[
+                  ...(row.results_published ? [] : [{ key: 'publish', label: 'انشر النتائج', icon: Megaphone, onSelect: () => setPublishing(row) }]),
                   { key: 'edit', label: 'تعديل وملفات', icon: Pencil, onSelect: () => setEditing({ open: true, assignment: row }) },
-                  { key: 'delete', label: 'حذف', icon: Trash2, tone: 'danger', onSelect: () => setRemoving(row) },
+                  { key: 'delete', label: 'حذف', icon: Trash2, tone: 'danger' as const, onSelect: () => setRemoving(row) },
                 ]}
               />
             </>
@@ -177,6 +179,19 @@ export function HomeworkTab({ group, runs, isStudent }: { group: Group; runs: bo
           setSubmitting(null);
           list.reload();
         }}
+      />
+      <ConfirmDialog
+        open={publishing !== null}
+        title="نشر النتائج"
+        description={<p>سيرى طلاب «{publishing?.title}» درجاتهم وملاحظاتك، ويصل إشعار لكل من صُحّح حلّه. ما تصحّحه بعد النشر يظهر للطالب مباشرة.</p>}
+        confirmLabel="انشر النتائج"
+        successMessage="نُشرت النتائج وأُبلغ الطلاب."
+        onConfirm={() => homeworkApi.publish(publishing?.id ?? 0)}
+        onDone={() => {
+          setPublishing(null);
+          list.reload();
+        }}
+        onClose={() => setPublishing(null)}
       />
       <ConfirmDialog
         open={removing !== null}

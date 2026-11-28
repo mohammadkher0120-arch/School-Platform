@@ -40,7 +40,19 @@ export function EnrollmentsTab({ group, onChanged }: { group: Group; onChanged: 
     (afterId, signal) => enrollmentsApi.page(group.id, status === 'all' ? undefined : status, afterId, signal),
     `enrollments-${group.id}-${status}`,
   );
-  const students = useOptionList((signal) => getAllPages((after, s) => studentsApi.page({ status: 'active' }, after, s), signal), enrolling, 'enroll-students');
+  // Active students who do not already hold a seat in this group (picking one of those could only fail).
+  const students = useOptionList(
+    async (signal) => {
+      const [all, seated] = await Promise.all([
+        getAllPages((after, s) => studentsApi.page({ status: 'active' }, after, s), signal),
+        getAllPages((after, s) => enrollmentsApi.page(group.id, 'active', after, s), signal),
+      ]);
+      const taken = new Set(seated.map((enrollment) => enrollment.student_id));
+      return all.filter((student) => !taken.has(student.id));
+    },
+    enrolling,
+    `enroll-students-${group.id}`,
+  );
   const enrollFields = useMemo<FieldSpec[]>(
     () => [
       {

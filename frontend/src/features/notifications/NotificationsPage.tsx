@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isolateLtr } from '../../lib/bidi';
 import { Bell, Check, CheckCheck, ChevronLeft, CircleAlert, RotateCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useShellData } from '../../app/shell-data';
@@ -98,7 +99,7 @@ export function NotificationsPage() {
                 unread={isUnread}
                 icon={notificationIcon(item.type)}
                 title={item.title}
-                body={item.body}
+                body={isolateLtr(item.body)}
                 meta={
                   <span className={styles.when}>
                     <span className="ltr">{formatDate(item.created_at)}</span>

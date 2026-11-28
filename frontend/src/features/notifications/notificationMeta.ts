@@ -1,4 +1,4 @@
-import { Bell, BookOpen, ClipboardCheck, ClipboardList, FileCheck2, FilePen, Inbox, Megaphone, ReceiptText, type LucideIcon } from 'lucide-react';
+import { Award, Bell, BookOpen, ClipboardCheck, ClipboardList, FileCheck2, FilePen, Inbox, Megaphone, ReceiptText, UserPlus, type LucideIcon } from 'lucide-react';
 import type { AppNotification, NotificationType } from '../../lib/api/types';
 
 const TYPE_ICONS: Record<NotificationType, LucideIcon> = {
@@ -12,6 +12,8 @@ const TYPE_ICONS: Record<NotificationType, LucideIcon> = {
   exam_graded: FileCheck2,
   invoice_issued: ReceiptText,
   announcement: Megaphone,
+  enrollment_created: UserPlus,
+  course_completed: Award,
 };
 
 export function notificationIcon(type: NotificationType): LucideIcon {
@@ -20,7 +22,7 @@ export function notificationIcon(type: NotificationType): LucideIcon {
 
 /** Where a notification leads: the group tab or screen of the record it announces, or null. */
 export function notificationTarget(notification: AppNotification): string | null {
-  const { group_id: groupId, invoice_id: invoiceId, exam_id: examId } = notification.data;
+  const { group_id: groupId, invoice_id: invoiceId, exam_id: examId, enrollment_id: enrollmentId } = notification.data;
   switch (notification.type) {
     case 'material_published':
       return groupId ? `/groups/${groupId}?tab=materials` : null;
@@ -29,7 +31,7 @@ export function notificationTarget(notification: AppNotification): string | null
     case 'homework_submitted':
       return groupId ? `/groups/${groupId}?tab=homework` : '/homework';
     case 'homework_graded':
-      return '/homework';
+      return groupId ? `/groups/${groupId}?tab=homework` : '/homework';
     case 'attendance_absent':
       return groupId ? `/groups/${groupId}?tab=attendance` : null;
     case 'exam_scheduled':
@@ -42,6 +44,10 @@ export function notificationTarget(notification: AppNotification): string | null
       return invoiceId ? '/my-finance' : null;
     case 'announcement':
       return '/announcements';
+    case 'enrollment_created':
+      return groupId ? `/groups/${groupId}` : '/groups';
+    case 'course_completed':
+      return enrollmentId ? `/certificates/${enrollmentId}` : '/transcript';
     default:
       return null;
   }

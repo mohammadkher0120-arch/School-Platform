@@ -102,7 +102,8 @@ questions, an online exam's maximum is the sum of their points and `max_score` i
 
 ### `POST /api/exams/{exam}/publish`
 `exams.manage` and runs the group. Publishes the results (see above). 200 with the exam; publishing again changes
-nothing.
+nothing. An online exam publishes only once it has closed (`closes_at` in the past): 409 `exam_still_open` before, so
+a student who handed in early never sees the answers while classmates can still sit the exam.
 
 ### `POST /api/exams/{exam}/attachments`
 `exams.manage` and runs the group. Multipart `attachments[]` (1–10 files, same types and size as homework): the exam

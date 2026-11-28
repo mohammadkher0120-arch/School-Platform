@@ -132,7 +132,9 @@ own `institute_admin` role; 409 `email_taken`.
 Written by a queued job for ten events: `material_published`, `homework_assigned`, `exam_scheduled` (an online exam;
 to every active student of the group), `homework_graded`, `exam_graded` (when results are published, or graded after
 publishing), `attendance_absent`, `invoice_issued` (to the student concerned), and `homework_submitted`,
-`exam_submitted` (to the group's teacher, on a first hand-in), and `announcement` (to its audience). Students without a login receive none. `data` carries
+`exam_submitted` (to the group's teacher, on a first hand-in), `announcement` (to its audience), `enrollment_created`
+(to a student enrolled in a group) and `course_completed` (to a student whose enrollment is completed: the certificate
+is ready). Students without a login receive none. `data` carries
 the ids to open: `group_id`, `material_id`, `assignment_id`, `submission_id`, `session_id`, `exam_id`, `attempt_id`,
 `invoice_id`, `announcement_id`.
 

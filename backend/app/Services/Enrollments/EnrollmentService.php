@@ -15,6 +15,7 @@ use App\Models\Enrollment;
 use App\Models\Group;
 use App\Models\Student;
 use App\Services\Chat\ChatService;
+use App\Services\Notifications\Notifier;
 use App\Support\InstituteClock;
 use App\Support\Keyset;
 use Carbon\CarbonImmutable;
@@ -27,7 +28,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class EnrollmentService
 {
-    public function __construct(private readonly ChatService $chat) {}
+    public function __construct(private readonly ChatService $chat, private readonly Notifier $notifier) {}
 
     /**
      * @param  array{after_id: int|null, status: string|null}  $filters
@@ -78,6 +79,7 @@ final class EnrollmentService
             if ($conversation !== null && $student->user_id !== null) {
                 $this->chat->join($conversation, $student->user_id);
             }
+            $this->notifier->enrolled($enrollment, $locked);
 
             return $enrollment;
         });
@@ -99,6 +101,9 @@ final class EnrollmentService
                     throw new EnrollmentTransitionException(['enrollment_id' => $locked->id]);
                 }
                 $locked->status = $target;
+                if ($target === EnrollmentStatus::Completed) {
+                    $this->notifier->courseCompleted($locked, Group::query()->with('course')->findOrFail($locked->group_id));
+                }
                 if ($target === EnrollmentStatus::Withdrawn) {
                     $withdrawnAt = CarbonImmutable::parse($attributes['withdrawn_at'] ?? InstituteClock::today()->toDateString());
                     $locked->withdrawn_at = $withdrawnAt->lessThan($locked->enrolled_at) ? $locked->enrolled_at : $withdrawnAt;

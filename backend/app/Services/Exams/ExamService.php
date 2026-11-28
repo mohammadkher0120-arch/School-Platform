@@ -307,6 +307,9 @@ final class ExamService
      */
     public function publish(Exam $exam): Exam
     {
+        if ($exam->isOnline() && ! $exam->resultsPublished() && $exam->closes_at !== null && $exam->closes_at->isFuture()) {
+            throw new ConflictException('The exam is still open; publish its results once it closes.', 'exam_still_open', ['exam_id' => $exam->id]);
+        }
         $this->finalizer->finalizeExpired($exam->group_id);
         [$published, $first] = DB::transaction(function () use ($exam): array {
             $locked = Exam::query()->lockForUpdate()->findOrFail($exam->id);

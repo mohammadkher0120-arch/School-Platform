@@ -16,4 +16,6 @@ enum NotificationType: string
     case ExamGraded = 'exam_graded';
     case InvoiceIssued = 'invoice_issued';
     case Announcement = 'announcement';
+    case EnrollmentCreated = 'enrollment_created';
+    case CourseCompleted = 'course_completed';
 }
