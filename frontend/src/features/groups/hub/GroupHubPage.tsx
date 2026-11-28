@@ -1,22 +1,24 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { BookOpen, CircleAlert, FileSpreadsheet, Pencil, RotateCw } from 'lucide-react';
+import { CircleAlert, FileSpreadsheet, Pencil, RotateCw } from 'lucide-react';
 import { useAuth } from '../../../app/auth';
 import { groupsApi } from '../../../lib/api/groups';
 import { describeError, describeLoadError } from '../../../lib/api/messages';
 import { reportsApi } from '../../../lib/api/reports';
-import { GROUP_STATUS, weekdayList } from '../../../lib/labels';
+import { GROUP_STATUS } from '../../../lib/labels';
+import { EASE, gsap, prefersReducedMotion, useGSAP } from '../../../lib/motion/motion';
 import { useResource } from '../../../lib/useKeyset';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState, Panel, Skeleton, StatusChip } from '../../../components/ui/Display';
-import { DetailList, MetaSeparator, ProfileHeader } from '../../../components/ui/Records';
 import { Tabs, type TabItem } from '../../../components/ui/Tabs';
 import { useToast } from '../../../components/ui/Toast';
 import page from '../../../components/layout/Page.module.css';
 import { ChatThread } from '../../messages/ChatThread';
 import { GroupFormDialog } from '../GroupFormDialog';
 import { useGroupAccess } from './access';
+import { GroupFacts } from './GroupFacts';
+import hub from './Hub.module.css';
 import { AttendanceTab } from './AttendanceTab';
 import { EnrollmentsTab } from './EnrollmentsTab';
 import { ExamsTab } from './ExamsTab';
@@ -39,6 +41,7 @@ export function GroupHubPage() {
   const toast = useToast();
   const data = group.data;
   const { runs, isStudent } = useGroupAccess(data);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const listLabel = perspective === 'teacher' ? 'مجموعاتي' : perspective === 'student' ? 'دوراتي' : 'الدورات والمجموعات';
 
   const tabs: TabItem<HubTab>[] = [
@@ -51,6 +54,15 @@ export function GroupHubPage() {
   ];
   const requested = params.get('tab');
   const tab: HubTab = tabs.find((item) => item.key === requested)?.key ?? tabs[0]?.key ?? 'materials';
+
+  // Switching tabs: the new section settles in (opacity and a short rise); the tab strip itself stays put.
+  useGSAP(
+    () => {
+      if (!bodyRef.current || prefersReducedMotion()) return;
+      gsap.fromTo(bodyRef.current, { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.24, ease: EASE.out, clearProps: 'opacity,visibility,transform' });
+    },
+    { dependencies: [tab] },
+  );
 
   if (group.status === 'error') {
     return (
@@ -79,6 +91,8 @@ export function GroupHubPage() {
     <>
       <PageHeader
         title={data?.name ?? 'صفحة المجموعة'}
+        description={data ? `«${data.course?.name ?? ''}» بإشراف ${data.teacher?.full_name ?? ''}` : undefined}
+        meta={data ? <StatusChip tone={GROUP_STATUS[data.status].tone} label={GROUP_STATUS[data.status].label} /> : undefined}
         breadcrumbs={[{ label: listLabel, to: '/groups' }, { label: data?.name ?? 'المجموعة' }]}
         actions={
           data && (runs || can('groups.manage')) ? (
@@ -86,15 +100,15 @@ export function GroupHubPage() {
               {runs ? (
                 <>
                   <Button variant="secondary" icon={FileSpreadsheet} loading={downloading === 'attendance'} onClick={() => void download('attendance')}>
-                    تقرير الحضور
+                    تصدير الحضور CSV
                   </Button>
                   <Button variant="secondary" icon={FileSpreadsheet} loading={downloading === 'grades'} onClick={() => void download('grades')}>
-                    تقرير الدرجات
+                    تصدير الدرجات CSV
                   </Button>
                 </>
               ) : null}
               {can('groups.manage') ? (
-                <Button variant="secondary" icon={Pencil} onClick={() => setEditing(true)}>
+                <Button icon={Pencil} onClick={() => setEditing(true)}>
                   تعديل المجموعة
                 </Button>
               ) : null}
@@ -102,54 +116,31 @@ export function GroupHubPage() {
           ) : undefined
         }
       />
-      <div className={page.sections}>
+      {!data ? (
         <Panel>
-          {!data ? (
-            <div className={page.stack} aria-hidden="true">
-              <Skeleton width="40%" height={24} />
-              <Skeleton width="80%" />
-            </div>
-          ) : (
-            <div className={page.stack}>
-              <ProfileHeader
-                icon={BookOpen}
-                name={data.course?.name ?? data.name}
-                meta={
-                  <>
-                    <StatusChip tone={GROUP_STATUS[data.status].tone} label={GROUP_STATUS[data.status].label} />
-                    <MetaSeparator />
-                    <span>{data.teacher?.full_name}</span>
-                  </>
-                }
-              />
-              <DetailList
-                items={[
-                  { label: 'أيام اللقاء', value: weekdayList(data.schedule_days) },
-                  { label: 'الوقت', value: <bdi dir="ltr">{`${data.start_time}–${data.end_time}`}</bdi> },
-                  { label: 'الفترة', value: <bdi dir="ltr">{`${data.start_date} → ${data.end_date}`}</bdi> },
-                  { label: 'القاعة', value: data.room_name },
-                  { label: 'الطلاب', value: <bdi dir="ltr">{`${data.active_enrollments_count ?? 0} / ${data.capacity}`}</bdi> },
-                ]}
-              />
-            </div>
-          )}
+          <div className={page.stack} aria-hidden="true">
+            <Skeleton width="40%" height={24} />
+            <Skeleton width="80%" />
+          </div>
         </Panel>
-        {data && tabs.length > 0 ? (
-          <Panel>
-            <div className={page.stack}>
-              <Tabs label="أقسام المجموعة" idPrefix="hub" value={tab} items={tabs} onChange={(next) => setParams({ tab: next }, { replace: true })} />
-              <div id="hub-panel" role="tabpanel" aria-labelledby={`hub-tab-${tab}`}>
-                {tab === 'materials' ? <MaterialsTab group={data} runs={runs} /> : null}
-                {tab === 'homework' ? <HomeworkTab group={data} runs={runs} isStudent={isStudent} /> : null}
-                {tab === 'exams' ? <ExamsTab group={data} runs={runs} isStudent={isStudent} /> : null}
-                {tab === 'attendance' ? <AttendanceTab group={data} runs={runs} isStudent={isStudent} /> : null}
-                {tab === 'chat' && data.conversation_id ? <ChatThread conversationId={data.conversation_id} canModerate={runs || can('chat.moderate')} /> : null}
-                {tab === 'students' ? <EnrollmentsTab group={data} onChanged={group.reload} /> : null}
-              </div>
-            </div>
-          </Panel>
-        ) : null}
-      </div>
+      ) : (
+        <GroupFacts group={data} />
+      )}
+      {data && tabs.length > 0 ? (
+        <section className={hub.workspace} aria-label="أقسام المجموعة">
+          <div className={hub.tabsBar}>
+            <Tabs label="أقسام المجموعة" idPrefix="hub" value={tab} items={tabs} onChange={(next) => setParams({ tab: next }, { replace: true })} />
+          </div>
+          <div ref={bodyRef} id="hub-panel" role="tabpanel" aria-labelledby={`hub-tab-${tab}`} className={hub.tabBody}>
+            {tab === 'materials' ? <MaterialsTab group={data} runs={runs} /> : null}
+            {tab === 'homework' ? <HomeworkTab group={data} runs={runs} isStudent={isStudent} /> : null}
+            {tab === 'exams' ? <ExamsTab group={data} runs={runs} isStudent={isStudent} /> : null}
+            {tab === 'attendance' ? <AttendanceTab group={data} runs={runs} isStudent={isStudent} /> : null}
+            {tab === 'chat' && data.conversation_id ? <ChatThread conversationId={data.conversation_id} canModerate={runs || can('chat.moderate')} /> : null}
+            {tab === 'students' ? <EnrollmentsTab group={data} onChanged={group.reload} /> : null}
+          </div>
+        </section>
+      ) : null}
       <GroupFormDialog
         open={editing}
         group={data}

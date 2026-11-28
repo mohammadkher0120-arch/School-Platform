@@ -44,6 +44,7 @@ export function GroupsTable({ teacherId }: { teacherId?: number }) {
     {
       key: 'name',
       header: 'المجموعة',
+      width: '30%',
       cell: (row) => (
         <span className={page.cellStack}>
           <Link to={`/groups/${row.id}`} className={page.link}>
@@ -55,14 +56,14 @@ export function GroupsTable({ teacherId }: { teacherId?: number }) {
     },
     ...(perspective === 'teacher' || teacherId !== undefined
       ? []
-      : [{ key: 'teacher', header: 'الأستاذ', hideOnMobile: true, cell: (row: Group) => row.teacher?.full_name ?? '' }]),
+      : [{ key: 'teacher', header: 'المدرّس', hideOnMobile: true, cell: (row: Group) => <span className={page.nowrap}>{row.teacher?.full_name ?? ''}</span> }]),
     {
       key: 'schedule',
       header: 'المواعيد',
       hideOnMobile: true,
       cell: (row) => (
         <span className={page.cellStack}>
-          <span>{weekdayList(row.schedule_days)}</span>
+          <span className={page.nowrap}>{weekdayList(row.schedule_days)}</span>
           <bdi dir="ltr" className={page.secondaryLine}>
             {row.start_time}–{row.end_time}
           </bdi>
@@ -73,13 +74,35 @@ export function GroupsTable({ teacherId }: { teacherId?: number }) {
       key: 'seats',
       header: 'الطلاب',
       numeric: true,
+      cell: (row) => {
+        const enrolled = row.active_enrollments_count ?? 0;
+        return (
+          <span className={page.seats}>
+            <bdi dir="ltr">
+              {enrolled} / {row.capacity}
+            </bdi>
+            <span className={page.seatsBar} aria-hidden="true">
+              <span style={{ inlineSize: `${row.capacity > 0 ? Math.min(100, (enrolled / row.capacity) * 100) : 0}%` }} />
+            </span>
+          </span>
+        );
+      },
+    },
+    {
+      key: 'dates',
+      header: 'الفترة',
+      hideOnMobile: true,
       cell: (row) => (
-        <bdi dir="ltr">
-          {row.active_enrollments_count ?? 0} / {row.capacity}
-        </bdi>
+        <span className={page.cellStack}>
+          <bdi dir="ltr" className={page.nowrap}>
+            {row.start_date}
+          </bdi>
+          <bdi dir="ltr" className={page.secondaryLine}>
+            {row.end_date}
+          </bdi>
+        </span>
       ),
     },
-    { key: 'dates', header: 'الفترة', numeric: true, hideOnMobile: true, cell: (row) => <bdi dir="ltr">{`${row.start_date} → ${row.end_date}`}</bdi> },
     { key: 'status', header: 'الحالة', cell: (row) => <StatusChip tone={GROUP_STATUS[row.status].tone} label={GROUP_STATUS[row.status].label} /> },
     {
       key: 'actions',

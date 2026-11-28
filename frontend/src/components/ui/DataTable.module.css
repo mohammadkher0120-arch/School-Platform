@@ -24,28 +24,20 @@
   color: var(--color-text);
 }
 
+/* A quiet header: secondary text over a hairline, so the rows carry the weight. */
 .table th {
   height: var(--row-height);
   padding: var(--space-2) var(--space-4);
-  background: var(--color-recessed);
-  color: var(--color-text-table-header);
+  border-block-end: var(--hairline) solid var(--color-divider);
+  background: transparent;
+  color: var(--color-text-secondary);
   font: var(--text-label);
   text-align: start;
   white-space: nowrap;
 }
 
-.table th:first-child {
-  border-start-start-radius: var(--radius-control);
-  border-end-start-radius: var(--radius-control);
-}
-
-.table th:last-child {
-  border-start-end-radius: var(--radius-control);
-  border-end-end-radius: var(--radius-control);
-}
-
 .table td {
-  height: var(--row-height);
+  height: 56px;
   padding: var(--space-2) var(--space-4);
   border-block-end: var(--hairline) solid var(--color-divider);
   vertical-align: middle;

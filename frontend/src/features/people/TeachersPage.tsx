@@ -38,7 +38,7 @@ export function TeachersPage() {
   const columns: Column<Teacher>[] = [
     {
       key: 'name',
-      header: 'الأستاذ',
+      header: 'المدرّس',
       cell: (row) => (
         <span className={page.cellStack}>
           <Link to={`/teachers/${row.id}`} className={page.link}>
@@ -72,35 +72,35 @@ export function TeachersPage() {
   return (
     <>
       <PageHeader
-        title="الأساتذة"
-        description="ملفات الأساتذة وحسابات دخولهم والمجموعات المسندة إليهم."
-        breadcrumbs={[{ label: 'الأساتذة' }]}
-        actions={<Button icon={Plus} onClick={() => setEditing({ open: true, teacher: null })}>أضف أستاذاً</Button>}
+        title="المدرّسون"
+        description="ملفات المدرّسين وحسابات دخولهم والمجموعات المسندة إليهم."
+        breadcrumbs={[{ label: 'المدرّسون' }]}
+        actions={<Button icon={Plus} onClick={() => setEditing({ open: true, teacher: null })}>أضف مدرّساً</Button>}
       />
       <Panel>
         <div className={page.stack}>
-          <FilterBar label="تصفية الأساتذة" onClear={filtered ? resetFilters : null}>
+          <FilterBar label="تصفية المدرّسين" onClear={filtered ? resetFilters : null}>
             <FilterSlot grow>
-              <SearchInput value={search} onValueChange={setSearch} placeholder="ابحث باسم الأستاذ" aria-label="ابحث باسم الأستاذ" maxLength={100} />
+              <SearchInput value={search} onValueChange={setSearch} placeholder="ابحث باسم المدرّس" aria-label="ابحث باسم المدرّس" maxLength={100} />
             </FilterSlot>
             <FilterSlot>
-              <Select ariaLabel="حالة الأستاذ" value={active} onChange={setActive} options={ACTIVE_FILTER_OPTIONS} />
+              <Select ariaLabel="حالة المدرّس" value={active} onChange={setActive} options={ACTIVE_FILTER_OPTIONS} />
             </FilterSlot>
           </FilterBar>
           <DataTable
-            caption="الأساتذة"
+            caption="المدرّسون"
             columns={columns}
             rows={list.items}
             rowKey={(row) => String(row.id)}
             status={list.status}
             errorState={
-              <EmptyState tone="error" icon={CircleAlert} title="تعذّر تحميل الأساتذة" description={describeLoadError(list.error)} action={<Button variant="secondary" icon={RotateCw} onClick={list.reload}>إعادة المحاولة</Button>} />
+              <EmptyState tone="error" icon={CircleAlert} title="تعذّر تحميل المدرّسين" description={describeLoadError(list.error)} action={<Button variant="secondary" icon={RotateCw} onClick={list.reload}>إعادة المحاولة</Button>} />
             }
             emptyState={
               filtered ? (
-                <EmptyState icon={SearchX} title="لم نجد أساتذة مطابقين" description="غيّر عوامل التصفية أو امسحها." action={<Button variant="secondary" onClick={resetFilters}>مسح عوامل التصفية</Button>} />
+                <EmptyState icon={SearchX} title="لم نجد مدرّسين مطابقين" description="غيّر عوامل التصفية أو امسحها." action={<Button variant="secondary" onClick={resetFilters}>مسح عوامل التصفية</Button>} />
               ) : (
-                <EmptyState icon={ContactRound} title="لا يوجد أساتذة بعد." action={<Button icon={Plus} onClick={() => setEditing({ open: true, teacher: null })}>أضف أستاذاً</Button>} />
+                <EmptyState icon={ContactRound} title="لا يوجد مدرّسون بعد." action={<Button icon={Plus} onClick={() => setEditing({ open: true, teacher: null })}>أضف مدرّساً</Button>} />
               )
             }
             footer={{
@@ -115,12 +115,12 @@ export function TeachersPage() {
       </Panel>
       <EntityFormDialog
         open={editing.open}
-        title={editing.teacher ? 'تعديل بيانات الأستاذ' : 'أضف أستاذاً'}
+        title={editing.teacher ? 'تعديل بيانات المدرّس' : 'أضف مدرّساً'}
         fields={TEACHER_FIELDS}
         record={editing.teacher ? { ...editing.teacher } : null}
         mode={editing.teacher ? 'edit' : 'create'}
-        submitLabel={editing.teacher ? 'احفظ التغييرات' : 'أضف الأستاذ'}
-        successMessage={editing.teacher ? 'حُفظت بيانات الأستاذ.' : 'أُضيف الأستاذ.'}
+        submitLabel={editing.teacher ? 'احفظ التغييرات' : 'أضف المدرّس'}
+        successMessage={editing.teacher ? 'حُفظت بيانات المدرّس.' : 'أُضيف المدرّس.'}
         send={(payload) => (editing.teacher ? teachersApi.update(editing.teacher.id, payload) : sendWithAccount(payload, teachersApi.create))}
         onSaved={(saved) => {
           const wasEdit = editing.teacher !== null;

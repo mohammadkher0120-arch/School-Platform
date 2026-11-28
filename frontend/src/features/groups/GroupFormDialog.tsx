@@ -57,7 +57,7 @@ function validate(values: GroupFormValues): Partial<Record<FieldName, string>> {
   const errors: Partial<Record<FieldName, string>> = {};
   if (!values.name.trim()) errors.name = MESSAGES.required;
   if (!values.course_id) errors.course_id = 'اختر الدورة.';
-  if (!values.teacher_id) errors.teacher_id = 'اختر الأستاذ.';
+  if (!values.teacher_id) errors.teacher_id = 'اختر المدرّس.';
   const capacity = Number(values.capacity);
   if (!/^\d+$/.test(values.capacity) || capacity < 1 || capacity > 1000) errors.capacity = 'أدخل سعة بين 1 و1000.';
   if (!DATE.test(values.start_date)) errors.start_date = 'أدخل تاريخ البداية.';
@@ -129,7 +129,7 @@ export function GroupFormDialog({ open, group, onClose, onSaved }: GroupFormDial
   const teacherOptions = useMemo(() => {
     const list = (teachers.data ?? []).map((teacher) => ({ value: String(teacher.id), label: teacher.full_name }));
     if (group?.teacher && !list.some((option) => option.value === String(group.teacher_id))) list.unshift({ value: String(group.teacher_id), label: group.teacher.full_name });
-    return [{ value: '', label: teachers.status === 'loading' ? 'جارٍ تحميل الأساتذة…' : 'اختر الأستاذ' }, ...list];
+    return [{ value: '', label: teachers.status === 'loading' ? 'جارٍ تحميل المدرّسين…' : 'اختر المدرّس' }, ...list];
   }, [teachers.data, teachers.status, group]);
 
   const set = <K extends FieldName>(name: K, value: GroupFormValues[K]) => {
@@ -175,7 +175,7 @@ export function GroupFormDialog({ open, group, onClose, onSaved }: GroupFormDial
     <Dialog
       open={open}
       title={group ? 'تعديل المجموعة' : 'مجموعة جديدة'}
-      description="المجموعة دورة يدرّسها أستاذ واحد في أيام ومواعيد ثابتة."
+      description="المجموعة دورة يدرّسها مدرّس واحد في أيام ومواعيد ثابتة."
       size="complex"
       busy={saving}
       onClose={onClose}
@@ -196,7 +196,7 @@ export function GroupFormDialog({ open, group, onClose, onSaved }: GroupFormDial
             {formError}
           </Alert>
         ) : null}
-        {courses.status === 'error' || teachers.status === 'error' ? <Alert tone="error">تعذّر تحميل قوائم الدورات أو الأساتذة. أغلق النافذة وأعد المحاولة.</Alert> : null}
+        {courses.status === 'error' || teachers.status === 'error' ? <Alert tone="error">تعذّر تحميل قوائم الدورات أو المدرّسين. أغلق النافذة وأعد المحاولة.</Alert> : null}
         <div className={page.formGrid}>
           <div className={page.wide}>
             <FormField label="اسم المجموعة" required error={errors.name}>
@@ -206,7 +206,7 @@ export function GroupFormDialog({ open, group, onClose, onSaved }: GroupFormDial
           <FormField label="الدورة" required error={errors.course_id}>
             {(control) => <Select {...control} value={values.course_id} options={courseOptions} onChange={(value) => set('course_id', value)} />}
           </FormField>
-          <FormField label="الأستاذ" required error={errors.teacher_id}>
+          <FormField label="المدرّس" required error={errors.teacher_id}>
             {(control) => <Select {...control} value={values.teacher_id} options={teacherOptions} onChange={(value) => set('teacher_id', value)} />}
           </FormField>
           <FormField label="السعة" required hint="أقصى عدد للطلاب في المجموعة." error={errors.capacity}>

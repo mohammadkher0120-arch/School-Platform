@@ -10,47 +10,60 @@
   font: var(--text-body-strong);
 }
 
-.week {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.summary {
+  color: var(--color-text-secondary);
 }
 
-@media (max-width: 1100px) {
-  .week {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* Saturday to Friday as seven columns; where they do not fit, the week scrolls sideways and snaps to a day. */
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(148px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 0 var(--space-2);
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
 }
 
 .day {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  min-block-size: 140px;
+  min-block-size: 220px;
   padding: var(--space-3);
   border: var(--hairline) solid var(--color-divider);
   border-radius: var(--radius-control);
-}
-
-@media (max-width: 1100px) {
-  .day {
-    min-block-size: 0;
-  }
+  background: var(--color-panel);
+  scroll-snap-align: start;
 }
 
 .today {
   border-color: var(--color-link);
   background: var(--color-row-hover);
+  box-shadow: inset 0 3px 0 var(--color-link);
 }
 
 .dayHeading {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  padding-block-end: var(--space-2);
+  border-block-end: var(--hairline) solid var(--color-divider);
   font: var(--text-label);
+}
+
+/* Phones: one day under another, in order. */
+@media (max-width: 767px) {
+  .week {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible;
+  }
+
+  .day {
+    min-block-size: 0;
+  }
 }
 
 .date {
@@ -85,8 +98,15 @@
   text-decoration: none;
 }
 
+.entry {
+  transition:
+    background-color var(--duration-hover) var(--ease-standard),
+    transform var(--duration-hover) var(--ease-out);
+}
+
 .entry:hover {
   background: var(--color-row-hover);
+  transform: translateY(-1px);
 }
 
 .entry:focus-visible {

@@ -52,7 +52,7 @@ export function AnswerReview({ question, index, viewer = 'teacher' }: { question
           الدرجة: <bdi dir="ltr">{`${formatPoints(question.answer.points)} / ${formatPoints(question.points)}`}</bdi>
         </p>
       ) : null}
-      {question.answer.feedback ? <p className={page.muted}>ملاحظة الأستاذ: {question.answer.feedback}</p> : null}
+      {question.answer.feedback ? <p className={page.muted}>ملاحظة المدرّس: {question.answer.feedback}</p> : null}
     </div>
   );
 }

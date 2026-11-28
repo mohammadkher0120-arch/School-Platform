@@ -50,6 +50,36 @@
   color: var(--color-text-secondary);
 }
 
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Seats in a table cell: the count over a thin fill bar. */
+.seats {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 64px;
+  font-variant-numeric: tabular-nums;
+}
+
+.seatsBar {
+  position: relative;
+  display: block;
+  block-size: 4px;
+  border-radius: 999px;
+  background: var(--color-recessed);
+  overflow: hidden;
+}
+
+.seatsBar > span {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: 999px;
+  background: var(--color-link);
+}
+
 .actionsRow {
   display: flex;
   flex-wrap: wrap;

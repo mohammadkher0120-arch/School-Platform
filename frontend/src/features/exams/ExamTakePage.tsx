@@ -313,7 +313,7 @@ function RunningAttempt({ initial, onFinished, onExpired }: { initial: ExamAttem
       ) : null}
       <Panel title="أوراق الإجابة">
         <div className={page.stack}>
-          <p className={page.muted}>{attempt.questions.length === 0 ? 'اكتب إجاباتك على ورق ثم ارفع صورها أو ملف PDF.' : 'اختياري: ارفع صوراً أو ملفات إن طلب الأستاذ ذلك.'}</p>
+          <p className={page.muted}>{attempt.questions.length === 0 ? 'اكتب إجاباتك على ورق ثم ارفع صورها أو ملف PDF.' : 'اختياري: ارفع صوراً أو ملفات إن طلب المدرّس ذلك.'}</p>
           {uploading.formError ? <Alert tone="error">{uploading.formError}</Alert> : null}
           <AttachmentList label="أوراق إجابتي" files={attempt.attachments} onRemove={(file) => void removeFile(file.id)} removingIds={removing} />
           <FormField label="أضف ملفات" error={fileError || uploading.fieldErrors.attachments}>
@@ -350,7 +350,7 @@ function RunningAttempt({ initial, onFinished, onExpired }: { initial: ExamAttem
           </p>
         }
         confirmLabel="سلّم الآن"
-        successMessage="سُلّم الامتحان وأُبلغ الأستاذ."
+        successMessage="سُلّم الامتحان وأُبلغ المدرّس."
         onConfirm={handIn}
         onDone={() => setConfirming(false)}
         onClose={() => setConfirming(false)}
@@ -411,11 +411,11 @@ function AttemptResult({ attempt }: { attempt: ExamAttempt }) {
             <DetailList
               items={[
                 { label: 'درجتي', value: <bdi dir="ltr">{`${formatPoints(attempt.score)} / ${formatPoints(attempt.exam.max_score)}`}</bdi> },
-                ...(attempt.feedback ? [{ label: 'ملاحظات الأستاذ', value: attempt.feedback }] : []),
+                ...(attempt.feedback ? [{ label: 'ملاحظات المدرّس', value: attempt.feedback }] : []),
               ]}
             />
           ) : (
-            <Alert tone="info">سلّمت الامتحان. تظهر النتيجة والإجابات الصحيحة عندما ينشرها الأستاذ.</Alert>
+            <Alert tone="info">سلّمت الامتحان. تظهر النتيجة والإجابات الصحيحة عندما ينشرها المدرّس.</Alert>
           )}
           <AttachmentList label="أوراق إجابتي" files={attempt.attachments} />
         </div>

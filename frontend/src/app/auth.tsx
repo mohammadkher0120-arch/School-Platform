@@ -116,7 +116,7 @@ export function useAuth(): AuthContextValue {
 
 const ROLE_LABELS: Record<string, string> = {
   institute_admin: 'مدير المعهد',
-  teacher: 'أستاذ',
+  teacher: 'مدرّس',
   student: 'طالب',
 };
 

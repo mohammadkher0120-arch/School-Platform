@@ -172,7 +172,7 @@ function NewConversationDialog({ open, onClose, onOpened }: { open: boolean; onC
     <Dialog
       open={open}
       title="محادثة جديدة"
-      description="يمكنك مراسلة أساتذة مجموعاتك أو طلابها والإدارة."
+      description="يمكنك مراسلة مدرّسي مجموعاتك أو طلابها والإدارة."
       onClose={() => {
         clear();
         onClose();

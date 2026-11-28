@@ -13,7 +13,7 @@ export const TEACHER_FIELDS: FieldSpec[] = [
   { name: 'full_name', label: 'الاسم الكامل', required: true, maxLength: 200, wide: true },
   { name: 'phone', label: 'الهاتف', dir: 'ltr', maxLength: 30 },
   { name: 'specialization', label: 'التخصص', maxLength: 150 },
-  { name: 'is_active', label: 'الأستاذ نشط ويمكن إسناد مجموعات إليه', kind: 'boolean', editOnly: true, wide: true },
+  { name: 'is_active', label: 'المدرّس نشط ويمكن إسناد مجموعات إليه', kind: 'boolean', editOnly: true, wide: true },
   ...ACCOUNT_FIELDS,
 ];
 

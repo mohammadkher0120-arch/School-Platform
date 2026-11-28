@@ -60,7 +60,7 @@ export function AuthLayout({ title, description, variant = 'card', children }: A
           <span className={styles.wordmark}>
             <Wordmark size={card ? 'auth' : 'authCompact'} label />
           </span>
-          <p className={styles.tagline}>منصة إدارة مدرسية متكاملة</p>
+          <p className={styles.tagline}>منصة متكاملة لإدارة المعاهد الخاصة</p>
         </div>
         <svg className={styles.wave} viewBox="0 0 800 260" preserveAspectRatio="none" aria-hidden="true" focusable="false">
           <path className={styles.waveFill} d={card ? 'M0 70 C 240 10, 520 30, 800 130 L 800 260 L 0 260 Z' : 'M0 110 C 140 40, 300 90, 440 260 L 0 260 Z'} />

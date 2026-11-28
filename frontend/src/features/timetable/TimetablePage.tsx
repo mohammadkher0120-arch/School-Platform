@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, ChevronLeft, ChevronRight, CircleAlert, ClipboardList, FilePen, MapPin, RotateCw, UsersRound } from 'lucide-react';
 import { useAuth } from '../../app/auth';
@@ -7,6 +7,7 @@ import { timetableApi } from '../../lib/api/timetable';
 import type { Timetable } from '../../lib/api/types';
 import { cx } from '../../lib/cx';
 import { formatTime, todayIso } from '../../lib/format';
+import { countOf, NOUNS } from '../../lib/arabicCount';
 import { EXAM_MODE, WEEKDAYS } from '../../lib/labels';
 import { useResource } from '../../lib/useKeyset';
 import { PageHeader } from '../../components/layout/PageHeader';
@@ -41,6 +42,27 @@ export function TimetablePage() {
     return entries.sort((a, b) => a.time.localeCompare(b.time));
   };
   const total = data ? data.meetings.length + data.exams.length + data.homework.length : 0;
+  const weekRef = useRef<HTMLOListElement>(null);
+
+  // Where the week scrolls sideways, bring today's column into view.
+  useEffect(() => {
+    const list = weekRef.current;
+    if (!list || list.scrollWidth <= list.clientWidth) return;
+    const today = list.querySelector<HTMLElement>('[aria-current="date"]');
+    if (!today) return;
+    const box = list.getBoundingClientRect();
+    const day = today.getBoundingClientRect();
+    // Horizontal only: the page itself must not move.
+    list.scrollBy({ left: day.left - box.left - (box.width - day.width) / 2 });
+  }, [data]);
+
+  const summary = data
+    ? [
+        data.meetings.length > 0 ? countOf(data.meetings.length, NOUNS.session) : null,
+        data.exams.length > 0 ? countOf(data.exams.length, NOUNS.exam) : null,
+        data.homework.length > 0 ? `${countOf(data.homework.length, NOUNS.homework)} يُغلق تسليمها` : null,
+      ].filter(Boolean)
+    : [];
 
   return (
     <>
@@ -82,8 +104,8 @@ export function TimetablePage() {
             </div>
           ) : (
             <>
-              {total === 0 ? <EmptyState icon={CalendarDays} title="لا حصص ولا امتحانات ولا مواعيد تسليم في هذا الأسبوع." /> : null}
-              <ol className={styles.week} aria-label="أيام الأسبوع">
+              {total === 0 ? <EmptyState icon={CalendarDays} title="لا حصص ولا امتحانات ولا مواعيد تسليم في هذا الأسبوع." /> : <p className={styles.summary}>في هذا الأسبوع {summary.join('، و')}.</p>}
+              <ol ref={weekRef} className={styles.week} aria-label="أيام الأسبوع">
                 {data.days.map((day) => {
                   const entries = entriesOf(day.date);
                   return (
@@ -96,7 +118,7 @@ export function TimetablePage() {
                         {day.is_today ? <CopperDot label="اليوم" /> : null}
                       </h2>
                       {entries.length === 0 ? (
-                        <p className={styles.free}>لا شيء</p>
+                        <p className={styles.free}>يوم بلا مواعيد</p>
                       ) : (
                         <ul className={styles.entries}>
                           {entries.map((entry) => (

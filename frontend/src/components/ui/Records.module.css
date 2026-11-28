@@ -121,12 +121,13 @@
 }
 
 .filterGrow {
-  flex: 2 1 280px;
+  flex: 2 1 240px;
 }
 
+/* Sized so search and two selects share one line from about 620px of panel width. */
 .filterItem {
-  flex: 1 1 200px;
-  max-width: 280px;
+  flex: 1 1 168px;
+  max-width: 260px;
 }
 
 .clear {

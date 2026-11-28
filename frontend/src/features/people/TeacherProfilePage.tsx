@@ -23,14 +23,14 @@ export function TeacherProfilePage() {
   return (
     <>
       <PageHeader
-        title={data?.full_name ?? 'ملف الأستاذ'}
-        breadcrumbs={[{ label: 'الأساتذة', to: '/teachers' }, { label: data?.full_name ?? 'ملف الأستاذ' }]}
+        title={data?.full_name ?? 'ملف المدرّس'}
+        breadcrumbs={[{ label: 'المدرّسون', to: '/teachers' }, { label: data?.full_name ?? 'ملف المدرّس' }]}
         actions={data ? <Button variant="secondary" icon={Pencil} onClick={() => setEditing(true)}>تعديل البيانات</Button> : undefined}
       />
       <div className={page.sections}>
         <Panel>
           {teacher.status === 'error' ? (
-            <EmptyState tone="error" icon={CircleAlert} title="تعذّر تحميل ملف الأستاذ" description={describeLoadError(teacher.error)} action={<Button variant="secondary" icon={RotateCw} onClick={teacher.reload}>إعادة المحاولة</Button>} />
+            <EmptyState tone="error" icon={CircleAlert} title="تعذّر تحميل ملف المدرّس" description={describeLoadError(teacher.error)} action={<Button variant="secondary" icon={RotateCw} onClick={teacher.reload}>إعادة المحاولة</Button>} />
           ) : !data ? (
             <div className={page.stack} aria-hidden="true">
               <Skeleton width="40%" height={24} />
@@ -64,18 +64,18 @@ export function TeacherProfilePage() {
             </div>
           )}
         </Panel>
-        <Panel title="مجموعات الأستاذ" titleId="teacher-groups">
+        <Panel title="مجموعات المدرّس" titleId="teacher-groups">
           <GroupsTable teacherId={teacherId} />
         </Panel>
       </div>
       <EntityFormDialog
         open={editing}
-        title="تعديل بيانات الأستاذ"
+        title="تعديل بيانات المدرّس"
         fields={TEACHER_FIELDS}
         record={data ? { ...data } : null}
         mode="edit"
         submitLabel="احفظ التغييرات"
-        successMessage="حُفظت بيانات الأستاذ."
+        successMessage="حُفظت بيانات المدرّس."
         send={(payload) => teachersApi.update(teacherId, payload)}
         onSaved={(saved) => {
           setEditing(false);

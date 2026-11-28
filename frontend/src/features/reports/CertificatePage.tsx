@@ -69,7 +69,7 @@ export function CertificatePage() {
             </li>
           </ul>
           <div className={styles.signatures}>
-            <span className={styles.signature}>توقيع الأستاذ</span>
+            <span className={styles.signature}>توقيع المدرّس</span>
             <span className={styles.signature}>توقيع الإدارة</span>
           </div>
           <p className={styles.number}>

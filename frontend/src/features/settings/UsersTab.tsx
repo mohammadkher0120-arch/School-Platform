@@ -133,7 +133,7 @@ export function UsersTab() {
       <EntityFormDialog
         open={editing !== null}
         title={editing === 'new' ? 'مستخدم جديد' : 'تعديل الحساب'}
-        description={editing === 'new' ? 'يُنشأ حساب الأستاذ أو الطالب عادةً مع ملفه من شاشة الأساتذة أو الطلاب.' : undefined}
+        description={editing === 'new' ? 'يُنشأ حساب المدرّس أو الطالب عادةً مع ملفه من شاشة المدرّسين أو الطلاب.' : undefined}
         fields={USER_FIELDS}
         record={record}
         mode={editing === 'new' ? 'create' : 'edit'}

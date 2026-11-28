@@ -1,0 +1,151 @@
+/* ---------- Facts band under the group title ---------- */
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+  gap: var(--hairline);
+  margin: 0;
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-panel);
+  background: var(--color-divider);
+  overflow: hidden;
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-5);
+  background: var(--color-panel);
+}
+
+.fact dt {
+  color: var(--color-text-secondary);
+  font: var(--text-label);
+}
+
+.fact dd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.factValue {
+  font: var(--text-figure-small);
+  font-variant-numeric: tabular-nums;
+  align-self: flex-start;
+}
+
+.factLine {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--text-body-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.factNote {
+  color: var(--color-text-secondary);
+  font: var(--text-helper);
+}
+
+/* The institute week: seven cells, meeting days filled; today carries the copper dot. */
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 40px;
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-control);
+  color: var(--color-text-secondary);
+  font: var(--text-chip);
+}
+
+.dayOn {
+  border-color: transparent;
+  background: var(--color-primary-bg);
+  color: var(--color-primary-fg);
+}
+
+.todayDot {
+  position: absolute;
+  inset-block-end: -4px;
+  inline-size: var(--dot-size);
+  block-size: var(--dot-size);
+  border-radius: 50%;
+  background: var(--color-current);
+  box-shadow: 0 0 0 2px var(--color-panel);
+}
+
+.meter {
+  position: relative;
+  display: block;
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--color-recessed);
+  overflow: hidden;
+}
+
+.meterFill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: 999px;
+  background: var(--color-link);
+}
+
+@media (max-width: 1279px) {
+  .facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .factWide {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fact {
+    padding: var(--space-4);
+  }
+}
+
+/* ---------- The tabs, kept in reach while the section scrolls ---------- */
+.workspace {
+  display: flex;
+  flex-direction: column;
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+}
+
+.tabsBar {
+  position: sticky;
+  inset-block-start: var(--shell-header-height, var(--topbar-height));
+  z-index: 5;
+  padding: var(--space-2) var(--card-padding) 0;
+  border-start-start-radius: var(--radius-panel);
+  border-start-end-radius: var(--radius-panel);
+  background: var(--color-panel);
+}
+
+.tabBody {
+  min-width: 0;
+  padding: var(--card-padding);
+}

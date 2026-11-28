@@ -54,7 +54,7 @@ export function SubmitHomeworkDialog({ open, assignment, onClose, onSaved }: Sub
     }
     const saved = await submission.run(() => homeworkApi.submit(assignment.id, body.trim() || null, files, removeIds));
     if (saved) {
-      toast.show('success', saved.is_late ? 'سُلّم الحل بعد الموعد وعُلّم متأخراً.' : existing ? 'حُفظ الحل.' : 'سُلّم الحل وأُبلغ الأستاذ.');
+      toast.show('success', saved.is_late ? 'سُلّم الحل بعد الموعد وعُلّم متأخراً.' : existing ? 'حُفظ الحل.' : 'سُلّم الحل وأُبلغ المدرّس.');
       onSaved(saved);
     }
   };
