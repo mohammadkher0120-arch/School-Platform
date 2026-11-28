@@ -9,26 +9,29 @@ import { LoginPage } from './features/auth/LoginPage';
 import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
 import { OverviewPage } from './features/overview/OverviewPage';
-import { NotificationsPage } from './features/notifications/NotificationsPage';
-import { GroupsPage } from './features/groups/GroupsPage';
-import { ExamTakePage } from './features/exams/ExamTakePage';
-import { ExamsPage } from './features/exams/ExamsPage';
-import { QuestionBankPage } from './features/exams/QuestionBankPage';
-import { FinancePage } from './features/finance/FinancePage';
-import { MyFinancePage } from './features/finance/MyFinancePage';
-import { HomeworkPage } from './features/homework/HomeworkPage';
-import { MessagesPage } from './features/messages/MessagesPage';
-import { CertificatePage } from './features/reports/CertificatePage';
-import { AnnouncementsPage } from './features/announcements/AnnouncementsPage';
-import { MyTranscriptPage, StudentTranscriptPage } from './features/reports/TranscriptPages';
-import { GroupHubPage } from './features/groups/hub/GroupHubPage';
-import { StudentProfilePage } from './features/people/StudentProfilePage';
-import { StudentsPage } from './features/people/StudentsPage';
-import { SettingsPage } from './features/settings/SettingsPage';
-import { TeacherProfilePage } from './features/people/TeacherProfilePage';
-import { TeachersPage } from './features/people/TeachersPage';
-import { TimetablePage } from './features/timetable/TimetablePage';
 import { Forbidden, NotFoundPage } from './features/system/SystemPages';
+
+/* Route screens load on first visit (code splitting); the dashboard and the sign-in screens ship in the main bundle. */
+const NotificationsPage = lazy(() => import('./features/notifications/NotificationsPage').then((module) => ({ default: module.NotificationsPage })));
+const GroupsPage = lazy(() => import('./features/groups/GroupsPage').then((module) => ({ default: module.GroupsPage })));
+const ExamTakePage = lazy(() => import('./features/exams/ExamTakePage').then((module) => ({ default: module.ExamTakePage })));
+const ExamsPage = lazy(() => import('./features/exams/ExamsPage').then((module) => ({ default: module.ExamsPage })));
+const QuestionBankPage = lazy(() => import('./features/exams/QuestionBankPage').then((module) => ({ default: module.QuestionBankPage })));
+const FinancePage = lazy(() => import('./features/finance/FinancePage').then((module) => ({ default: module.FinancePage })));
+const MyFinancePage = lazy(() => import('./features/finance/MyFinancePage').then((module) => ({ default: module.MyFinancePage })));
+const HomeworkPage = lazy(() => import('./features/homework/HomeworkPage').then((module) => ({ default: module.HomeworkPage })));
+const MessagesPage = lazy(() => import('./features/messages/MessagesPage').then((module) => ({ default: module.MessagesPage })));
+const CertificatePage = lazy(() => import('./features/reports/CertificatePage').then((module) => ({ default: module.CertificatePage })));
+const AnnouncementsPage = lazy(() => import('./features/announcements/AnnouncementsPage').then((module) => ({ default: module.AnnouncementsPage })));
+const GroupHubPage = lazy(() => import('./features/groups/hub/GroupHubPage').then((module) => ({ default: module.GroupHubPage })));
+const StudentProfilePage = lazy(() => import('./features/people/StudentProfilePage').then((module) => ({ default: module.StudentProfilePage })));
+const StudentsPage = lazy(() => import('./features/people/StudentsPage').then((module) => ({ default: module.StudentsPage })));
+const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })));
+const TeacherProfilePage = lazy(() => import('./features/people/TeacherProfilePage').then((module) => ({ default: module.TeacherProfilePage })));
+const TeachersPage = lazy(() => import('./features/people/TeachersPage').then((module) => ({ default: module.TeachersPage })));
+const TimetablePage = lazy(() => import('./features/timetable/TimetablePage').then((module) => ({ default: module.TimetablePage })));
+const MyTranscriptPage = lazy(() => import('./features/reports/TranscriptPages').then((module) => ({ default: module.MyTranscriptPage })));
+const StudentTranscriptPage = lazy(() => import('./features/reports/TranscriptPages').then((module) => ({ default: module.StudentTranscriptPage })));
 
 // Development-only component gallery; never part of a production build or the navigation.
 const UiKitPage = import.meta.env.DEV ? lazy(() => import('./dev/UiKitPage')) : null;

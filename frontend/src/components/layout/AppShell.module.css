@@ -59,6 +59,12 @@
 }
 
 /* The page content inside main: carries the page transition and keeps main's vertical rhythm. */
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .page {
   display: flex;
   flex-direction: column;

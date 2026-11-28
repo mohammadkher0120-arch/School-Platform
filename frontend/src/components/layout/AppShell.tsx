@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { cx } from '../../lib/cx';
 import { useBreakpoint } from '../../lib/useMediaQuery';
 import { DURATION, EASE, gsap, prefersReducedMotion, useGSAP } from '../../lib/motion/motion';
 import { useSmoothScroll } from '../../lib/motion/useSmoothScroll';
+import { Skeleton } from '../ui/Display';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import styles from './AppShell.module.css';
@@ -17,6 +18,17 @@ function savedCollapsed(): boolean {
   } catch {
     return false;
   }
+}
+
+/** While a screen's code arrives: the page shape in skeletons, inside the shell that stays in place. */
+function PageLoading() {
+  return (
+    <div className={styles.loading} role="status" aria-label="جارٍ تحميل الصفحة">
+      <Skeleton width="30%" height={40} />
+      <Skeleton width="55%" height={20} />
+      <Skeleton height={240} />
+    </div>
+  );
 }
 
 /** Authenticated layout: right sidebar (240 / rail 72 / drawer), 64px top bar, content with 24px gutters. */
@@ -92,7 +104,9 @@ export function AppShell() {
         <TopBar onOpenNavigation={() => setDrawerOpen(true)} navigationOpen={drawerOpen} navigationId={DRAWER_ID} />
         <main id="main-content" className={styles.main} tabIndex={-1}>
           <div ref={pageRef} className={styles.page}>
-            <Outlet />
+            <Suspense fallback={<PageLoading />}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>
