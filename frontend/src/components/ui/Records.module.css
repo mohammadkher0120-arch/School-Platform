@@ -7,7 +7,7 @@
 }
 
 .details {
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
 }
 
 .detailsSingle {
@@ -16,7 +16,7 @@
 
 .detailRow {
   display: grid;
-  grid-template-columns: minmax(120px, 2fr) 3fr;
+  grid-template-columns: minmax(96px, 2fr) 3fr;
   align-items: center;
   gap: var(--space-4);
   min-height: var(--row-height);
@@ -120,9 +120,18 @@
 /* ---------- Filter bar ---------- */
 .filters {
   display: flex;
+  /* Auto basis: fills the free width beside a button in a row, keeps its own height in a column stack. */
+  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Fields may shrink below their intrinsic width (a search input is ~20ch) so phones never scroll sideways. */
+.filterGrow,
+.filterItem {
+  min-width: 0;
 }
 
 .filterGrow {
