@@ -29,12 +29,20 @@ export function DetailList({ items, columns = 2 }: { items: DetailItem[]; column
   );
 }
 
-/** Identity card at the top of a profile: icon avatar, name, then meta (number, status…). */
+/** Two initials (أ ع for «أحمد علي», kept apart by a zero-width non-joiner): the avatar of a person without a photo. */
+function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/);
+  const joiner = String.fromCharCode(0x200c);
+  return words.length > 1 ? `${words[0]!.charAt(0)}${joiner}${words[words.length - 1]!.charAt(0)}` : words[0]!.charAt(0);
+}
+
+/** Identity card at the top of a profile: initials avatar (an icon for non-people), name, then meta (number, status…). */
+
 export function ProfileHeader({ icon: Icon, name, meta, aside }: { icon: LucideIcon; name: ReactNode; meta?: ReactNode; aside?: ReactNode }) {
   return (
     <div className={styles.identity}>
       <span className={styles.avatar} aria-hidden="true">
-        <Icon size={24} strokeWidth={1.75} />
+        {typeof name === 'string' && name.trim() !== '' ? <span className={styles.initials}>{initialsOf(name)}</span> : <Icon size={24} strokeWidth={1.75} />}
       </span>
       <div className={styles.identityText}>
         <h2 className={styles.name}>{name}</h2>

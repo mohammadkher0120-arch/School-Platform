@@ -1,4 +1,4 @@
-import { countOf, formatPoints, NOUNS, pointsOf } from './arabicCount';
+import { countOf, formatPoints, NOUNS, pointsOf, timeLeft } from './arabicCount';
 
 describe('countOf', () => {
   it('agrees the noun with the number', () => {
@@ -23,5 +23,19 @@ describe('points', () => {
     expect(pointsOf('2')).toBe('درجتان');
     expect(pointsOf('2.50')).toBe('2.5 درجة');
     expect(pointsOf('20.00')).toBe('20 درجة');
+  });
+});
+
+describe('timeLeft', () => {
+  const now = new Date('2026-11-28T10:00:00Z');
+  it('counts days when more than a day is left', () => {
+    expect(timeLeft(new Date('2026-12-01T10:00:00Z'), now)).toEqual({ text: 'ينتهي بعد 3 أيام', urgent: false });
+  });
+  it('turns urgent in the last day, in hours then minutes', () => {
+    expect(timeLeft(new Date('2026-11-28T12:30:00Z'), now)).toEqual({ text: 'ينتهي خلال ساعتين', urgent: true });
+    expect(timeLeft(new Date('2026-11-28T10:20:00Z'), now)).toEqual({ text: 'ينتهي خلال 20 دقيقة', urgent: true });
+  });
+  it('says when the deadline has passed', () => {
+    expect(timeLeft(new Date('2026-11-28T09:00:00Z'), now)).toEqual({ text: 'انتهى الموعد', urgent: true });
   });
 });

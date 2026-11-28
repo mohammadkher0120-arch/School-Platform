@@ -50,6 +50,13 @@
   color: var(--color-text-secondary);
 }
 
+.urgentLine {
+  font: var(--text-helper);
+  font-weight: 600;
+  /* Warning brown in light; Paper in dark, where the brown lacks contrast on Obsidian. */
+  color: var(--color-warning-marker);
+}
+
 .nowrap {
   white-space: nowrap;
 }

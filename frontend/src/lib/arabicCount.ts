@@ -26,6 +26,7 @@ export const NOUNS = {
   permission: { one: 'صلاحية واحدة', two: 'صلاحيتان', few: 'صلاحيات', many: 'صلاحية', single: 'صلاحية' },
   submission: { one: 'حل واحد', two: 'حلّان', few: 'حلول', many: 'حلاً', single: 'حل' },
   hour: { one: 'ساعة واحدة', two: 'ساعتان', few: 'ساعات', many: 'ساعة', single: 'ساعة' },
+  day: { one: 'يوم واحد', two: 'يومان', few: 'أيام', many: 'يوماً', single: 'يوم' },
   session: { one: 'جلسة واحدة', two: 'جلستان', few: 'جلسات', many: 'جلسة', single: 'جلسة' },
   exam: { one: 'امتحان واحد', two: 'امتحانان', few: 'امتحانات', many: 'امتحاناً', single: 'امتحان' },
   homework: { one: 'وظيفة واحدة', two: 'وظيفتان', few: 'وظائف', many: 'وظيفة', single: 'وظيفة' },
@@ -62,4 +63,19 @@ export function pointsOf(points: string | number | null | undefined): string {
 export function formatScore(score: string | number | null | undefined, max?: string | number | null): string {
   if (score === null || score === undefined || score === '') return '—';
   return max === null || max === undefined || max === '' ? formatPoints(score) : `${formatPoints(score)} / ${formatPoints(max)}`;
+}
+
+/**
+ * How long until a deadline, in words: «ينتهي خلال ساعتين», «ينتهي بعد 3 أيام», «انتهى الموعد». `urgent` is true in
+ * the last 24 hours (and after the deadline).
+ */
+export function timeLeft(deadline: Date, now: Date = new Date()): { text: string; urgent: boolean } {
+  // After a preposition the dual is genitive: «خلال ساعتين», «بعد يومين».
+  const after = (count: number, noun: CountedNoun, genitiveDual: string) => (count === 2 ? genitiveDual : countOf(count, noun));
+  const minutes = Math.floor((deadline.getTime() - now.getTime()) / 60_000);
+  if (minutes <= 0) return { text: 'انتهى الموعد', urgent: true };
+  if (minutes < 60) return { text: `ينتهي خلال ${after(minutes, NOUNS.minute, 'دقيقتين')}`, urgent: true };
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return { text: `ينتهي خلال ${after(hours, NOUNS.hour, 'ساعتين')}`, urgent: true };
+  return { text: `ينتهي بعد ${after(Math.floor(hours / 24), NOUNS.day, 'يومين')}`, urgent: false };
 }

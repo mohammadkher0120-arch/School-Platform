@@ -5,6 +5,30 @@
   break-inside: avoid-page;
 }
 
+.tableTitle {
+  margin-block-start: var(--space-2);
+  color: var(--color-text-secondary);
+  font: var(--text-label);
+}
+
+/* The course result as a bar under the record title (numbers stay in the figures below). */
+.meter {
+  position: relative;
+  display: block;
+  block-size: 8px;
+  border-radius: 999px;
+  background: var(--color-recessed);
+  overflow: hidden;
+}
+
+.meterFill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: 999px;
+  background: var(--color-link);
+}
+
 /* The certificate: one framed page, centred, that prints alone on A4 landscape. */
 .certificate {
   display: flex;
@@ -94,6 +118,10 @@
 }
 
 @media print {
+  .meter {
+    display: none;
+  }
+
   .certificate {
     page: certificate;
     box-sizing: border-box;

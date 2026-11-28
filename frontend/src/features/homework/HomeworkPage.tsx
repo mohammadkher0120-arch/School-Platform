@@ -5,7 +5,7 @@ import { useAuth } from '../../app/auth';
 import { homeworkApi } from '../../lib/api/learning';
 import { describeLoadError } from '../../lib/api/messages';
 import type { HomeworkAssignment, HomeworkState, HomeworkSubmission } from '../../lib/api/types';
-import { formatCount, formatDateTime } from '../../lib/format';
+import { formatCount, formatDateTime, parseInstant } from '../../lib/format';
 import { HOMEWORK_STATE } from '../../lib/labels';
 import { useKeyset } from '../../lib/useKeyset';
 import { PageHeader } from '../../components/layout/PageHeader';
@@ -17,7 +17,7 @@ import page from '../../components/layout/Page.module.css';
 import { GradeDialog } from './GradeDialog';
 import { HomeworkDetailsDialog } from './HomeworkDetailsDialog';
 import { SubmitHomeworkDialog } from './SubmitHomeworkDialog';
-import { countOf, NOUNS, formatScore } from '../../lib/arabicCount';
+import { countOf, NOUNS, formatScore, timeLeft } from '../../lib/arabicCount';
 
 /** Screen: the grading queue for a teacher, «my homework» across groups for a student. */
 export function HomeworkPage() {
@@ -147,7 +147,22 @@ function StudentHomework() {
         </span>
       ),
     },
-    { key: 'due', header: 'موعد التسليم', numeric: true, cell: (row) => <bdi dir="ltr">{formatDateTime(row.due_at)}</bdi> },
+    {
+      key: 'due',
+      header: 'موعد التسليم',
+      cell: (row) => {
+        const due = parseInstant(row.due_at);
+        const left = row.my_state === 'pending' && due ? timeLeft(due) : null;
+        return (
+          <span className={page.cellStack}>
+            <bdi dir="ltr" className={page.nowrap}>
+              {formatDateTime(row.due_at)}
+            </bdi>
+            {left ? <span className={left.urgent ? page.urgentLine : page.secondaryLine}>{left.text}</span> : null}
+          </span>
+        );
+      },
+    },
     { key: 'state', header: 'الحالة', cell: (row) => (row.my_state ? <StatusChip tone={HOMEWORK_STATE[row.my_state].tone} label={HOMEWORK_STATE[row.my_state].label} /> : null) },
     {
       key: 'grade',

@@ -60,6 +60,11 @@
   color: var(--color-link);
 }
 
+.initials {
+  font: var(--text-section);
+  letter-spacing: 0.02em;
+}
+
 .identityText {
   flex: 1;
   display: flex;

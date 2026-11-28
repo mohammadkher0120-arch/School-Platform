@@ -14,7 +14,8 @@ import { EmptyState, Panel, Skeleton, Stat, StatusChip } from '../../components/
 import page from '../../components/layout/Page.module.css';
 import styles from './Reports.module.css';
 
-const HOMEWORK_WORDS = { graded: null, submitted: 'بانتظار النتيجة', not_submitted: 'لم يُسلّم' } as const;
+/* A handed-in solution whose grade the teacher has not published reads «لم تُنشر بعد», never its value. */
+const HOMEWORK_WORDS = { graded: null, submitted: 'لم تُنشر بعد', not_submitted: 'لم يُسلّم' } as const;
 
 /** «85.5%», or «—» when nothing was scored yet. */
 export function percent(value: number | null): string {
@@ -107,6 +108,11 @@ function GroupRecord({ group, certificatePath }: { group: TranscriptGroup; certi
             ) : null}
           </span>
         </div>
+        {group.percentage !== null ? (
+          <span className={styles.meter} role="img" aria-label={`النسبة في الدورة ${percent(group.percentage)}`}>
+            <span className={styles.meterFill} style={{ inlineSize: `${Math.min(100, group.percentage)}%` }} />
+          </span>
+        ) : null}
         <div className={page.statGrid}>
           <Stat label="النسبة في الدورة" value={<bdi dir="ltr">{percent(group.percentage)}</bdi>} />
           <Stat label="نسبة الحضور" value={<bdi dir="ltr">{percent(group.attendance.rate)}</bdi>} />
@@ -115,6 +121,7 @@ function GroupRecord({ group, certificatePath }: { group: TranscriptGroup; certi
         <p className={page.muted}>
           حاضر {group.attendance.present} · متأخر {group.attendance.late} · غائب {group.attendance.absent} · معذور {group.attendance.excused}
         </p>
+        <h4 className={styles.tableTitle}>الوظائف</h4>
         <DataTable
           caption={`وظائف ${group.group.name}`}
           columns={[
@@ -126,6 +133,7 @@ function GroupRecord({ group, certificatePath }: { group: TranscriptGroup; certi
           status="ready"
           emptyState={<p className={page.muted}>لا توجد وظائف.</p>}
         />
+        <h4 className={styles.tableTitle}>الامتحانات</h4>
         <DataTable
           caption={`امتحانات ${group.group.name}`}
           columns={[
