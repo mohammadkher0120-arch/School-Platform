@@ -1,5 +1,6 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { cx } from '../../lib/cx';
+import { DURATION, EASE, gsap, prefersReducedMotion, useGSAP } from '../../lib/motion/motion';
 import styles from './Tabs.module.css';
 
 export interface TabItem<K extends string> {
@@ -18,9 +19,39 @@ interface TabsProps<K extends string> {
   idPrefix: string;
 }
 
-/** Underlined tabs (constitution §4): neutral inactive, Slate active text and underline, never copper. */
+/**
+ * Underlined tabs: neutral inactive, Slate active text and underline, never copper. One underline slides from the
+ * previous tab to the selected one (GSAP); with reduced motion it jumps.
+ */
 export function Tabs<K extends string>({ label, items, value, onChange, idPrefix }: TabsProps<K>) {
   const listRef = useRef<HTMLDivElement>(null);
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const placed = useRef(false);
+
+  const place = (animate: boolean) => {
+    const list = listRef.current;
+    const indicator = indicatorRef.current;
+    const tab = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!list || !indicator || !tab) return;
+    const geometry = { x: tab.offsetLeft, width: tab.offsetWidth, autoAlpha: 1 };
+    const changed = animate && placed.current;
+    if (!changed || prefersReducedMotion()) gsap.set(indicator, geometry);
+    else gsap.to(indicator, { ...geometry, duration: DURATION.tab, ease: EASE.out, overwrite: true });
+    placed.current = true;
+    // After a change made by the person (the tab is on screen), keep a scrolled tab strip showing the selected tab.
+    if (changed) tab.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  };
+
+  useGSAP(() => place(true), { dependencies: [value, items.length], scope: listRef });
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => place(false));
+    observer.observe(list);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const keys = items.map((item) => item.key);
@@ -60,6 +91,7 @@ export function Tabs<K extends string>({ label, items, value, onChange, idPrefix
           </button>
         );
       })}
+      <span ref={indicatorRef} className={styles.indicator} aria-hidden="true" />
     </div>
   );
 }

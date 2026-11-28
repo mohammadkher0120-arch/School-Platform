@@ -1,4 +1,5 @@
 .list {
+  position: relative;
   display: flex;
   gap: var(--space-2);
   border-block-end: var(--hairline) solid var(--color-divider);
@@ -35,13 +36,17 @@
   color: var(--color-link);
 }
 
-.selected::after {
-  content: '';
+/* The single underline that slides to the selected tab (positioned by Tabs.tsx from the physical left edge). */
+.indicator {
   position: absolute;
-  inset-inline: 0;
-  inset-block-end: calc(var(--hairline) * -1);
+  inset-block-end: 0;
+  left: 0;
+  width: 0;
   height: 2px;
+  border-radius: 2px;
   background: var(--color-link);
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .count {

@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { cx } from '../../lib/cx';
 import { useBreakpoint } from '../../lib/useMediaQuery';
+import { DURATION, EASE, gsap, prefersReducedMotion, useGSAP } from '../../lib/motion/motion';
+import { useSmoothScroll } from '../../lib/motion/useSmoothScroll';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import styles from './AppShell.module.css';
@@ -23,6 +25,18 @@ export function AppShell() {
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(savedCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const pageRef = useRef<HTMLDivElement>(null);
+
+  useSmoothScroll(pathname);
+
+  // Page transition: only the page content moves; the sidebar and the top bar stay still.
+  useGSAP(
+    () => {
+      if (!pageRef.current || prefersReducedMotion()) return;
+      gsap.fromTo(pageRef.current, { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: DURATION.page, ease: EASE.out, clearProps: 'opacity,visibility,transform' });
+    },
+    { dependencies: [pathname] },
+  );
 
   useEffect(() => setDrawerOpen(false), [pathname, breakpoint]);
 
@@ -77,7 +91,9 @@ export function AppShell() {
       <div className={styles.workspace}>
         <TopBar onOpenNavigation={() => setDrawerOpen(true)} navigationOpen={drawerOpen} navigationId={DRAWER_ID} />
         <main id="main-content" className={styles.main} tabIndex={-1}>
-          <Outlet />
+          <div ref={pageRef} className={styles.page}>
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

@@ -160,6 +160,8 @@
   --drawer-width: 280px;
   --topbar-height: 64px;
   --page-padding: 24px;
+  /* Reading width of the page content on very wide screens. */
+  --content-max: 1440px;
   --card-padding: 24px;
   --logo-shell: 40px;
   /* Measured from the approved auth references (form column ≈ 480px at 1440px). */
@@ -171,11 +173,20 @@
   --menu-max-height: 320px;
   --action-column: 64px;
 
-  /* ---------- Motion (constitution §10) ---------- */
+  /* ---------- Motion (CLAUDE.md, motion) — mirrored in lib/motion/motion.ts for GSAP ---------- */
+  --duration-press: 140ms;
   --duration-hover: 150ms;
-  --duration-menu: 180ms;
-  --duration-dialog: 200ms;
+  --duration-menu: 200ms;
+  --duration-tab: 240ms;
+  --duration-dialog: 240ms;
+  --duration-page: 280ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* power2.out and power3.out, for CSS transitions that sit next to GSAP motion. */
+  --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-out-strong: cubic-bezier(0.215, 0.61, 0.355, 1);
+
+  /* Elevation for things that lift under the pointer (cards, tiles); Obsidian at low alpha. */
+  --shadow-raised: 0 1px 0 rgb(32 44 50 / 0.05), 0 8px 24px rgb(32 44 50 / 0.1);
 
   color-scheme: light;
 }
@@ -228,6 +239,7 @@
   --color-checkbox: var(--slate-300);
   --color-tooltip-bg: var(--paper);
   --color-tooltip-fg: var(--obsidian);
+  --shadow-raised: 0 1px 0 rgb(20 28 32 / 0.4), 0 10px 28px rgb(20 28 32 / 0.55);
 
   color-scheme: dark;
 }
@@ -280,6 +292,7 @@
     --color-checkbox: var(--slate-300);
     --color-tooltip-bg: var(--paper);
     --color-tooltip-fg: var(--obsidian);
+    --shadow-raised: 0 1px 0 rgb(20 28 32 / 0.4), 0 10px 28px rgb(20 28 32 / 0.55);
 
     color-scheme: dark;
   }

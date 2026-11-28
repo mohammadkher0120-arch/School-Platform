@@ -58,6 +58,17 @@
   outline: none;
 }
 
+/* The page content inside main: carries the page transition and keeps main's vertical rhythm. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  inline-size: 100%;
+  max-inline-size: var(--content-max);
+  margin-inline: auto;
+  min-width: 0;
+}
+
 .drawerLayer {
   position: fixed;
   inset: 0;
