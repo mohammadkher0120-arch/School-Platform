@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { ChevronDown, ChevronsLeft, ChevronsRight, X } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, X } from 'lucide-react';
 import { useAuth } from '../../app/auth';
-import { visibleNavigation, type NavItem } from '../../app/navigation';
+import { visibleSections, type NavItem } from '../../app/navigation';
 import { cx } from '../../lib/cx';
+import { DURATION, EASE, gsap, prefersReducedMotion, useGSAP } from '../../lib/motion/motion';
 import { BrandMark, LogoTile } from './BrandMark';
 import styles from './Sidebar.module.css';
 
@@ -17,23 +18,38 @@ interface SidebarProps {
 
 function isActive(item: NavItem, pathname: string): boolean {
   if (item.to === '/') return pathname === '/';
-  if (pathname === item.to || pathname.startsWith(`${item.to}/`)) return true;
-  return item.children?.some((child) => pathname === child.to || pathname.startsWith(`${child.to}/`)) ?? false;
+  return pathname === item.to || pathname.startsWith(`${item.to}/`);
 }
 
+/**
+ * The main menu, in the sections of the signed-in perspective. One copper marker (the "current" dot of the identity,
+ * stretched to a bar) slides to the active page instead of each link drawing its own.
+ */
 export function Sidebar({ mode, onToggleCollapse, onClose, id }: SidebarProps) {
   const { canAny, perspective } = useAuth();
   const { pathname } = useLocation();
-  const items = visibleNavigation(perspective, canAny);
+  const sections = visibleSections(perspective, canAny);
   const rail = mode === 'rail';
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const navRef = useRef<HTMLDivElement>(null);
+  const markerRef = useRef<HTMLSpanElement>(null);
+  const placed = useRef(false);
 
-  // Open the group of the current page.
-  useEffect(() => {
-    const active = items.find((item) => item.children && item.children.length > 0 && isActive(item, pathname));
-    if (active) setExpandedGroups((current) => (current[active.key] ? current : { ...current, [active.key]: true }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  useGSAP(
+    () => {
+      const marker = markerRef.current;
+      const active = navRef.current?.querySelector<HTMLElement>('[data-nav-active="true"]');
+      if (!marker) return;
+      if (!active) {
+        gsap.set(marker, { autoAlpha: 0 });
+        return;
+      }
+      const geometry = { y: active.offsetTop, height: active.offsetHeight, autoAlpha: 1 };
+      if (!placed.current || prefersReducedMotion()) gsap.set(marker, geometry);
+      else gsap.to(marker, { ...geometry, duration: DURATION.tab, ease: EASE.out, overwrite: true });
+      placed.current = true;
+    },
+    { dependencies: [pathname, mode, sections.length], scope: navRef },
+  );
 
   return (
     <aside id={id} className={cx(styles.sidebar, styles[mode])} aria-label="القائمة الرئيسية">
@@ -46,66 +62,55 @@ export function Sidebar({ mode, onToggleCollapse, onClose, id }: SidebarProps) {
         ) : null}
       </div>
 
-      <nav className={styles.nav} aria-label="الوحدات">
-        <ul className={styles.list}>
-          {items.map((item) => {
-            const active = isActive(item, pathname);
-            const Icon = item.icon;
-            const children = item.children ?? [];
-            const hasChildren = children.length > 1 && !rail;
-            const open = hasChildren && (expandedGroups[item.key] ?? false);
-            const target = children.length > 0 ? children[0]!.to : item.to;
+      <nav className={styles.nav} aria-label="الوحدات" data-lenis-prevent>
+        <div ref={navRef} className={styles.sections}>
+          <span ref={markerRef} className={styles.marker} aria-hidden="true" />
+          {sections.map((section) => {
+            const headingId = `nav-section-${section.key}${id ? `-${id}` : ''}`;
             return (
-              <li key={item.key} className={styles.entry}>
-                <div className={styles.itemRow}>
-                  <NavLink
-                    to={target}
-                    end={target === '/'}
-                    className={cx(styles.item, active && styles.active)}
-                    aria-current={active && !hasChildren ? 'page' : undefined}
-                    onClick={() => {
-                      if (hasChildren) setExpandedGroups((current) => ({ ...current, [item.key]: true }));
-                      onClose?.();
-                    }}
-                    title={rail ? item.label : undefined}
-                    aria-label={rail ? item.label : undefined}
-                  >
-                    <Icon size={24} strokeWidth={1.75} aria-hidden="true" className={styles.icon} />
-                    {rail ? <span className={styles.tooltip} aria-hidden="true">{item.label}</span> : <span className={styles.label}>{item.label}</span>}
-                  </NavLink>
-                  {hasChildren ? (
-                    <button
-                      type="button"
-                      className={cx(styles.expand, open && styles.expandOpen)}
-                      aria-expanded={open}
-                      aria-controls={`nav-group-${item.key}`}
-                      aria-label={`${open ? 'طي' : 'توسيع'} ${item.label}`}
-                      onClick={() => setExpandedGroups((current) => ({ ...current, [item.key]: !open }))}
-                    >
-                      <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                  ) : null}
-                </div>
-                {hasChildren && open ? (
-                  <ul id={`nav-group-${item.key}`} className={styles.children}>
-                    {children.map((child) => (
-                      <li key={child.to}>
+              <section key={section.key} className={styles.section} aria-labelledby={section.title && !rail ? headingId : undefined}>
+                {section.title ? (
+                  rail ? (
+                    <span className={styles.railDivider} aria-hidden="true" />
+                  ) : (
+                    <h2 id={headingId} className={styles.sectionTitle}>
+                      {section.title}
+                    </h2>
+                  )
+                ) : null}
+                <ul className={styles.list}>
+                  {section.items.map((item) => {
+                    const active = isActive(item, pathname);
+                    const Icon = item.icon;
+                    return (
+                      <li key={item.key}>
                         <NavLink
-                          to={child.to}
-                          end
-                          className={({ isActive: childActive }) => cx(styles.child, (childActive || pathname.startsWith(`${child.to}/`)) && styles.childActive)}
+                          to={item.to}
+                          end={item.to === '/'}
+                          className={cx(styles.item, active && styles.active)}
+                          aria-current={active ? 'page' : undefined}
+                          data-nav-active={active || undefined}
                           onClick={() => onClose?.()}
+                          title={rail ? item.label : undefined}
+                          aria-label={rail ? item.label : undefined}
                         >
-                          {child.label}
+                          <Icon size={22} strokeWidth={1.75} aria-hidden="true" className={styles.icon} />
+                          {rail ? (
+                            <span className={styles.tooltip} aria-hidden="true">
+                              {item.label}
+                            </span>
+                          ) : (
+                            <span className={styles.label}>{item.label}</span>
+                          )}
                         </NavLink>
                       </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </li>
+                    );
+                  })}
+                </ul>
+              </section>
             );
           })}
-        </ul>
+        </div>
       </nav>
 
       {mode !== 'drawer' && onToggleCollapse ? (

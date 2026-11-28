@@ -1,5 +1,5 @@
 import { perspectiveOf } from './auth';
-import { visibleNavigation } from './navigation';
+import { visibleNavigation, visibleSections } from './navigation';
 import type { CurrentUser } from '../lib/api/types';
 
 const ADMIN = [
@@ -23,19 +23,23 @@ const labels = (current: CurrentUser) => {
 };
 
 describe('visibleNavigation', () => {
-  it('gives the administrator ten screens', () => {
-    expect(labels(user(ADMIN))).toEqual(['لوحة المتابعة', 'الجدول', 'الدورات والمجموعات', 'الطلاب', 'الأساتذة', 'بنك الأسئلة', 'الإعلانات', 'الرسائل', 'المالية', 'الإعدادات']);
+  it('gives the administrator eleven screens in six sections', () => {
+    expect(labels(user(ADMIN))).toEqual(['لوحة المتابعة', 'الجدول', 'الدورات والمجموعات', 'بنك الأسئلة', 'الطلاب', 'المدرّسون', 'المالية', 'الرسائل', 'الإعلانات', 'الإشعارات', 'الإعدادات']);
+    const granted = new Set(ADMIN);
+    const sections = visibleSections('admin', (required) => required.some((permission) => granted.has(permission)));
+    expect(sections.map((section) => section.title)).toEqual([null, 'الأكاديمية والتدريب', 'المجتمع', 'الإدارة المالية', 'التواصل', 'النظام']);
   });
 
   it('gives a teacher their groups, students, grading queues and messages', () => {
-    expect(labels(user(TEACHER, { teacher_id: 3 }))).toEqual(['لوحة المتابعة', 'الجدول', 'مجموعاتي', 'طلابي', 'الوظائف', 'الامتحانات', 'بنك الأسئلة', 'الإعلانات', 'الرسائل']);
+    expect(labels(user(TEACHER, { teacher_id: 3 }))).toEqual(['لوحة المتابعة', 'الجدول', 'مجموعاتي', 'تصحيح الوظائف', 'تصحيح الامتحانات', 'بنك الأسئلة', 'طلابي', 'الرسائل', 'الإعلانات', 'الإشعارات']);
+    expect(labels(user(TEACHER, { teacher_id: 3 }))).not.toContain('المالية');
   });
 
   it('gives a student their courses, homework, exams, messages and account', () => {
-    expect(labels(user(STUDENT, { student_id: 9 }))).toEqual(['لوحة المتابعة', 'الجدول', 'دوراتي', 'وظائفي', 'امتحاناتي', 'كشف الدرجات', 'الإعلانات', 'الرسائل', 'حسابي المالي']);
+    expect(labels(user(STUDENT, { student_id: 9 }))).toEqual(['لوحة المتابعة', 'الجدول', 'دوراتي', 'وظائفي', 'امتحاناتي', 'كشف الدرجات', 'حسابي المالي', 'الرسائل', 'الإعلانات', 'الإشعارات']);
   });
 
-  it('shows only the dashboard to an account without a profile', () => {
-    expect(labels(user([]))).toEqual(['لوحة المتابعة']);
+  it('shows only the dashboard and notifications to an account without a profile', () => {
+    expect(labels(user([]))).toEqual(['لوحة المتابعة', 'الإشعارات']);
   });
 });

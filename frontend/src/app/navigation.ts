@@ -1,4 +1,20 @@
-import { BookOpen, CalendarDays, ClipboardList, ContactRound, FilePen, LayoutDashboard, Library, Megaphone, MessagesSquare, ScrollText, Settings, UsersRound, Wallet, type LucideIcon } from 'lucide-react';
+import {
+  Bell,
+  BookOpen,
+  CalendarDays,
+  ClipboardCheck,
+  ContactRound,
+  FilePen,
+  LayoutDashboard,
+  Library,
+  Megaphone,
+  MessagesSquare,
+  ScrollText,
+  Settings,
+  UsersRound,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 import type { Perspective } from './auth';
 
 export interface NavItem {
@@ -10,45 +26,113 @@ export interface NavItem {
   children?: Array<{ label: string; to: string }>;
 }
 
-interface NavDefinition {
+export interface NavSection {
   key: string;
+  /** Shown above the section in the expanded sidebar; the first section of every menu has none. */
+  title: string | null;
+  items: NavItem[];
+}
+
+interface Entry {
+  key: string;
+  label: string;
   icon: LucideIcon;
   to: string;
-  /** The label per perspective; a perspective without a label does not see the item. */
-  labels: Partial<Record<Perspective, string>>;
-  /** Any one of these permissions is also required. */
+  /** Any one of these permissions is required; empty = everyone in the perspective. */
   anyOf: string[];
 }
 
-/*
- * The screens, in menu order (the timetable follows the dashboard for every role):
- * - administrator: dashboard, courses and groups, students, teachers, question bank, messages, finance, settings
- * - teacher: dashboard, my groups, my students, homework (grading queue), exams (online exams to grade), question bank,
- *   messages
- * - student: dashboard, my courses, my homework, my exams, transcript, messages, my account
- * Notifications live in the top bar; a group opens its hub page from the groups list.
- */
-const DEFINITIONS: NavDefinition[] = [
-  { key: 'dashboard', icon: LayoutDashboard, to: '/', anyOf: [], labels: { admin: 'لوحة المتابعة', teacher: 'لوحة المتابعة', student: 'لوحة المتابعة', none: 'لوحة المتابعة' } },
-  { key: 'timetable', icon: CalendarDays, to: '/timetable', anyOf: ['groups.view'], labels: { admin: 'الجدول', teacher: 'الجدول', student: 'الجدول' } },
-  { key: 'groups', icon: BookOpen, to: '/groups', anyOf: ['groups.view'], labels: { admin: 'الدورات والمجموعات', teacher: 'مجموعاتي', student: 'دوراتي' } },
-  { key: 'students', icon: UsersRound, to: '/students', anyOf: ['students.view'], labels: { admin: 'الطلاب', teacher: 'طلابي' } },
-  { key: 'teachers', icon: ContactRound, to: '/teachers', anyOf: ['teachers.manage'], labels: { admin: 'الأساتذة' } },
-  { key: 'homework', icon: ClipboardList, to: '/homework', anyOf: ['homework.manage', 'homework.submit'], labels: { teacher: 'الوظائف', student: 'وظائفي' } },
-  { key: 'exams', icon: FilePen, to: '/exams', anyOf: ['exams.manage', 'exams.take'], labels: { teacher: 'الامتحانات', student: 'امتحاناتي' } },
-  { key: 'question-bank', icon: Library, to: '/question-bank', anyOf: ['exams.manage'], labels: { admin: 'بنك الأسئلة', teacher: 'بنك الأسئلة' } },
-  { key: 'transcript', icon: ScrollText, to: '/transcript', anyOf: ['homework.submit'], labels: { student: 'كشف الدرجات' } },
-  { key: 'announcements', icon: Megaphone, to: '/announcements', anyOf: [], labels: { admin: 'الإعلانات', teacher: 'الإعلانات', student: 'الإعلانات' } },
-  { key: 'messages', icon: MessagesSquare, to: '/messages', anyOf: ['chat.use'], labels: { admin: 'الرسائل', teacher: 'الرسائل', student: 'الرسائل' } },
-  { key: 'finance', icon: Wallet, to: '/finance', anyOf: ['finance.manage'], labels: { admin: 'المالية' } },
-  { key: 'my-finance', icon: Wallet, to: '/my-finance', anyOf: ['finance.view_own'], labels: { student: 'حسابي المالي' } },
-  { key: 'settings', icon: Settings, to: '/settings', anyOf: ['settings.manage', 'users.manage'], labels: { admin: 'الإعدادات' } },
-];
+interface SectionDefinition {
+  key: string;
+  title: string | null;
+  entries: Entry[];
+}
 
-export function visibleNavigation(perspective: Perspective, canAny: (permissions: readonly string[]) => boolean): NavItem[] {
-  return DEFINITIONS.flatMap((definition) => {
-    const label = definition.labels[perspective];
-    if (!label || (definition.anyOf.length > 0 && !canAny(definition.anyOf))) return [];
-    return [{ key: definition.key, label, icon: definition.icon, to: definition.to }];
+const dashboard: Entry = { key: 'dashboard', label: 'لوحة المتابعة', icon: LayoutDashboard, to: '/', anyOf: [] };
+const timetable: Entry = { key: 'timetable', label: 'الجدول', icon: CalendarDays, to: '/timetable', anyOf: ['groups.view'] };
+const announcements: Entry = { key: 'announcements', label: 'الإعلانات', icon: Megaphone, to: '/announcements', anyOf: [] };
+const messages: Entry = { key: 'messages', label: 'الرسائل', icon: MessagesSquare, to: '/messages', anyOf: ['chat.use'] };
+const notifications: Entry = { key: 'notifications', label: 'الإشعارات', icon: Bell, to: '/notifications', anyOf: [] };
+const questionBank: Entry = { key: 'question-bank', label: 'بنك الأسئلة', icon: Library, to: '/question-bank', anyOf: ['exams.manage'] };
+
+/*
+ * The menus, by perspective and in order (docs/design/AUDIT.md, CLAUDE.md navigation):
+ * - administrator: home · academic and training · community · finance · communication · system
+ * - teacher: home · teaching · follow-up and assessment · communication — never administrative or financial screens
+ * - student: home · learning and assessment · account and communication
+ * The routes are unchanged; only their grouping and order are decided here. A group opens its hub from the groups list.
+ */
+const MENUS: Record<Perspective, SectionDefinition[]> = {
+  admin: [
+    { key: 'home', title: null, entries: [dashboard, timetable] },
+    {
+      key: 'academic',
+      title: 'الأكاديمية والتدريب',
+      entries: [{ key: 'groups', label: 'الدورات والمجموعات', icon: BookOpen, to: '/groups', anyOf: ['groups.view'] }, questionBank],
+    },
+    {
+      key: 'community',
+      title: 'المجتمع',
+      entries: [
+        { key: 'students', label: 'الطلاب', icon: UsersRound, to: '/students', anyOf: ['students.view'] },
+        { key: 'teachers', label: 'المدرّسون', icon: ContactRound, to: '/teachers', anyOf: ['teachers.manage'] },
+      ],
+    },
+    { key: 'finance', title: 'الإدارة المالية', entries: [{ key: 'finance', label: 'المالية', icon: Wallet, to: '/finance', anyOf: ['finance.manage'] }] },
+    { key: 'communication', title: 'التواصل', entries: [messages, announcements, notifications] },
+    {
+      key: 'system',
+      title: 'النظام',
+      entries: [{ key: 'settings', label: 'الإعدادات', icon: Settings, to: '/settings', anyOf: ['settings.manage', 'users.manage'] }],
+    },
+  ],
+  teacher: [
+    { key: 'home', title: null, entries: [dashboard, timetable] },
+    { key: 'teaching', title: 'التدريس', entries: [{ key: 'groups', label: 'مجموعاتي', icon: BookOpen, to: '/groups', anyOf: ['groups.view'] }] },
+    {
+      key: 'assessment',
+      title: 'المتابعة والتقييم',
+      entries: [
+        { key: 'homework', label: 'تصحيح الوظائف', icon: ClipboardCheck, to: '/homework', anyOf: ['homework.manage'] },
+        { key: 'exams', label: 'تصحيح الامتحانات', icon: FilePen, to: '/exams', anyOf: ['exams.manage'] },
+        questionBank,
+        { key: 'students', label: 'طلابي', icon: UsersRound, to: '/students', anyOf: ['students.view'] },
+      ],
+    },
+    { key: 'communication', title: 'التواصل', entries: [messages, announcements, notifications] },
+  ],
+  student: [
+    { key: 'home', title: null, entries: [dashboard, timetable] },
+    {
+      key: 'learning',
+      title: 'التعلّم والتقييم',
+      entries: [
+        { key: 'groups', label: 'دوراتي', icon: BookOpen, to: '/groups', anyOf: ['groups.view'] },
+        { key: 'homework', label: 'وظائفي', icon: ClipboardCheck, to: '/homework', anyOf: ['homework.submit'] },
+        { key: 'exams', label: 'امتحاناتي', icon: FilePen, to: '/exams', anyOf: ['exams.take'] },
+        { key: 'transcript', label: 'كشف الدرجات', icon: ScrollText, to: '/transcript', anyOf: ['homework.submit'] },
+      ],
+    },
+    {
+      key: 'account',
+      title: 'الحساب والتواصل',
+      entries: [{ key: 'my-finance', label: 'حسابي المالي', icon: Wallet, to: '/my-finance', anyOf: ['finance.view_own'] }, messages, announcements, notifications],
+    },
+  ],
+  none: [{ key: 'home', title: null, entries: [dashboard, notifications] }],
+};
+
+/** The menu of a perspective, keeping only what the account may open and dropping sections left empty. */
+export function visibleSections(perspective: Perspective, canAny: (permissions: readonly string[]) => boolean): NavSection[] {
+  return MENUS[perspective].flatMap((section) => {
+    const items = section.entries
+      .filter((entry) => entry.anyOf.length === 0 || canAny(entry.anyOf))
+      .map(({ key, label, icon, to }) => ({ key, label, icon, to }));
+    return items.length === 0 ? [] : [{ key: section.key, title: section.title, items }];
   });
+}
+
+/** The same menu without its sections, in order. */
+export function visibleNavigation(perspective: Perspective, canAny: (permissions: readonly string[]) => boolean): NavItem[] {
+  return visibleSections(perspective, canAny).flatMap((section) => section.items);
 }

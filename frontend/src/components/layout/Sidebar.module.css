@@ -63,46 +63,64 @@
 
 .rail .nav {
   padding-inline: var(--space-3);
+  overflow: visible;
 }
 
-.list,
-.children {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* Sections, each with a quiet heading; the copper marker is shared by all of them. */
+.sections {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.rail .sections {
+  gap: var(--space-2);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.sectionTitle {
+  padding-inline: var(--space-3);
+  padding-block-end: var(--space-1);
+  color: var(--slate-300);
+  font: var(--text-helper);
+}
+
+.railDivider {
+  display: block;
+  height: var(--hairline);
+  margin: var(--space-1) var(--space-2) var(--space-2);
+  background: var(--color-sidebar-divider);
 }
 
 .list {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-}
-
-.entry {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.itemRow {
-  position: relative;
-  display: flex;
-  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .item {
   position: relative;
-  flex: 1;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-height: var(--touch-target);
   padding-inline: var(--space-3);
   border-radius: var(--radius-control);
   color: var(--color-sidebar-text);
   font: var(--text-label);
   text-decoration: none;
-  transition: background-color var(--duration-hover) var(--ease-standard);
+  transition:
+    background-color var(--duration-hover) var(--ease-standard),
+    color var(--duration-hover) var(--ease-standard);
 }
 
 .rail .item {
@@ -115,86 +133,49 @@
   color: var(--color-sidebar-active-text);
 }
 
+.item:hover .icon {
+  transform: translateX(-2px);
+}
+
+.rail .item:hover .icon {
+  transform: none;
+}
+
 .item:focus-visible,
-.child:focus-visible,
-.expand:focus-visible,
 .collapse:focus-visible,
 .close:focus-visible {
   outline-color: var(--slate-300);
 }
 
-/* Active: Slate 700 surface + 3px copper bar on the inner edge (left in RTL, facing the content). */
+/* Active: Slate 700 surface; the copper bar is the shared marker below. */
 .active,
 .active:hover {
   background: var(--color-sidebar-active-bg);
   color: var(--color-sidebar-active-text);
 }
 
-.active::after {
-  content: '';
+/* The current page: a 3px copper bar on the inner edge (left in RTL, facing the content), moved by Sidebar.tsx. */
+.marker {
   position: absolute;
-  inset-block: 0;
+  top: 0;
   inset-inline-end: 0;
+  z-index: 1;
   width: var(--nav-marker);
-  border-start-end-radius: var(--radius-control);
-  border-end-end-radius: var(--radius-control);
+  height: var(--touch-target);
+  border-radius: var(--nav-marker);
   background: var(--color-current);
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .icon {
   flex: none;
+  transition: transform var(--duration-hover) var(--ease-out);
 }
 
 .label {
   flex: 1;
   min-width: 0;
-}
-
-.expand {
-  position: absolute;
-  inset-inline-end: var(--space-1);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--space-10);
-  height: var(--space-10);
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  cursor: pointer;
-  color: var(--color-sidebar-text);
-  transition: transform var(--duration-menu) var(--ease-standard);
-}
-
-.expandOpen svg {
-  transform: rotate(180deg);
-}
-
-.children {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding-inline-start: var(--space-8);
-}
-
-.child {
-  display: flex;
-  align-items: center;
-  min-height: var(--touch-target);
-  padding-inline: var(--space-3);
-  border-radius: var(--radius-control);
-  color: var(--color-sidebar-text);
-  font: var(--text-body);
-  text-decoration: none;
-}
-
-.child:hover {
-  background: var(--color-sidebar-active-bg);
-}
-
-.childActive {
-  background: var(--color-sidebar-active-bg);
-  color: var(--color-sidebar-active-text);
 }
 
 /* Collapsed rail tooltip (pointer and keyboard). */
