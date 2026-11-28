@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { CircleAlert, Library, Pencil, Plus, RotateCw, Trash2 } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { CircleAlert, CircleCheck, CircleDot, Library, ListChecks, PenLine, Pencil, Plus, RotateCw, Trash2 } from 'lucide-react';
 import { useAuth } from '../../app/auth';
 import { coursesApi } from '../../lib/api/courses';
 import { getAllPages } from '../../lib/api/endpoints';
@@ -7,24 +7,25 @@ import { describeLoadError } from '../../lib/api/messages';
 import { questionBankApi } from '../../lib/api/questionBank';
 import { groupsApi } from '../../lib/api/groups';
 import type { BankQuestion, QuestionKind } from '../../lib/api/types';
-import { formatCount } from '../../lib/format';
-import { pointsOf } from '../../lib/arabicCount';
-import { QUESTION_KIND, optionsOf } from '../../lib/labels';
+import { cx } from '../../lib/cx';
+import { useReveal } from '../../lib/motion/useReveal';
+import { countOf, NOUNS, pointsOf } from '../../lib/arabicCount';
+import { QUESTION_KIND } from '../../lib/labels';
 import { useDebouncedSearch } from '../../lib/useDebouncedSearch';
 import { useKeyset } from '../../lib/useKeyset';
 import { useOptionList } from '../../lib/useOptions';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
-import { DataTable, type Column } from '../../components/ui/DataTable';
-import { EmptyState, Panel } from '../../components/ui/Display';
+import { EmptyState, Panel, Skeleton } from '../../components/ui/Display';
 import { SearchInput } from '../../components/ui/Input';
 import { ConfirmDialog, FilterBar, FilterSlot, RowMenu } from '../../components/ui/Records';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { Select } from '../../components/ui/Select';
 import page from '../../components/layout/Page.module.css';
 import { BankQuestionDialog } from './BankQuestionDialog';
+import styles from './QuestionBank.module.css';
 
 type KindFilter = 'all' | QuestionKind;
-const KIND_FILTER: Array<{ value: KindFilter; label: string }> = [{ value: 'all', label: 'كل الأنواع' }, ...optionsOf(QUESTION_KIND)];
 
 /** Screen: the question banks of the courses the teacher teaches (every course for the administration). */
 export function QuestionBankPage() {
@@ -51,54 +52,17 @@ export function QuestionBankPage() {
     `bank-${course}-${kind}-${query}`,
   );
   const filtered = course !== 'all' || kind !== 'all' || query !== '';
+  const cardsRef = useRef<HTMLUListElement>(null);
+  useReveal(cardsRef, [list.items.length]);
 
-  const columns: Column<BankQuestion>[] = [
-    {
-      key: 'body',
-      header: 'السؤال',
-      cell: (row) => (
-        <span className={page.cellStack}>
-          <span className={page.preserved}>{row.body}</span>
-          {row.kind !== 'text' ? <span className={page.secondaryLine}>{row.options.map((option) => (option.is_correct ? `✓ ${option.body}` : option.body)).join(' · ')}</span> : null}
-        </span>
-      ),
-    },
-    { key: 'kind', header: 'النوع', hideOnMobile: true, cell: (row) => QUESTION_KIND[row.kind] },
-    { key: 'points', header: 'الدرجة', cell: (row) => pointsOf(row.points) },
-    {
-      key: 'course',
-      header: 'الدورة',
-      hideOnMobile: true,
-      cell: (row) => (
-        <span className={page.cellStack}>
-          <span>{row.course.name}</span>
-          <span className={page.secondaryLine}>{row.created_by.name}</span>
-        </span>
-      ),
-    },
-    {
-      key: 'actions',
-      header: 'الإجراءات',
-      action: true,
-      hideHeader: true,
-      cell: (row) =>
-        row.can_edit ? (
-          <RowMenu
-            label={`إجراءات السؤال`}
-            items={[
-              { key: 'edit', label: 'تعديل', icon: Pencil, onSelect: () => setEditing({ open: true, question: row }) },
-              { key: 'delete', label: 'حذف', icon: Trash2, tone: 'danger', onSelect: () => setRemoving(row) },
-            ]}
-          />
-        ) : null,
-    },
-  ];
+  const kindSegments = [{ value: 'all' as const, label: 'الكل' }, { value: 'single' as const, label: 'إجابة واحدة' }, { value: 'multiple' as const, label: 'عدة إجابات' }, { value: 'text' as const, label: 'مكتوبة' }];
+  const quickCourses = (courseList.data ?? []).length > 1 && (courseList.data ?? []).length <= 8;
 
   return (
     <>
       <PageHeader
         title="بنك الأسئلة"
-        description="أسئلة جاهزة لكل دورة، يشاركها أساتذتها ويضيفونها إلى امتحاناتهم."
+        description="أسئلة جاهزة لكل دورة، يشاركها مدرّسوها ويضيفونها إلى امتحاناتهم."
         breadcrumbs={[{ label: 'بنك الأسئلة' }]}
         actions={<Button icon={Plus} onClick={() => setEditing({ open: true, question: null })}>سؤال جديد</Button>}
       />
@@ -119,23 +83,56 @@ export function QuestionBankPage() {
             <FilterSlot grow>
               <SearchInput value={search} onValueChange={setSearch} placeholder="ابحث في نص السؤال" aria-label="ابحث في نص السؤال" maxLength={100} />
             </FilterSlot>
-            <FilterSlot>
-              <Select ariaLabel="الدورة" value={course} options={[{ value: 'all', label: 'كل الدورات' }, ...courseOptions]} onChange={setCourse} />
-            </FilterSlot>
-            <FilterSlot>
-              <Select<KindFilter> ariaLabel="نوع السؤال" value={kind} options={KIND_FILTER} onChange={setKind} />
-            </FilterSlot>
+            {quickCourses ? null : (
+              <FilterSlot>
+                <Select ariaLabel="الدورة" value={course} options={[{ value: 'all', label: 'كل الدورات' }, ...courseOptions]} onChange={setCourse} />
+              </FilterSlot>
+            )}
+            <SegmentedControl<KindFilter> label="نوع السؤال" value={kind} options={kindSegments} onChange={setKind} size="compact" />
           </FilterBar>
-          <DataTable
-            caption="بنك الأسئلة"
-            columns={columns}
-            rows={list.items}
-            rowKey={(row) => String(row.id)}
-            status={list.status}
-            errorState={<EmptyState tone="error" icon={CircleAlert} title="تعذّر تحميل بنك الأسئلة" description={describeLoadError(list.error)} action={<Button variant="secondary" icon={RotateCw} onClick={list.reload}>إعادة المحاولة</Button>} />}
-            emptyState={<EmptyState icon={Library} title={filtered ? 'لا توجد أسئلة مطابقة.' : 'البنك فارغ بعد.'} description="أضف أسئلة هنا، أو احفظها من محرّر أسئلة أي امتحان." />}
-            footer={{ hasMore: list.hasMore, loadingMore: list.loadingMore, loadMoreFailed: Boolean(list.loadMoreError), onLoadMore: list.loadMore, countLabel: `${formatCount(list.items.length)} معروض` }}
-          />
+          {quickCourses ? (
+            <div className={styles.chips} role="radiogroup" aria-label="الدورة">
+              {[{ value: 'all', label: 'كل الدورات' }, ...(courseList.data ?? []).map((item) => ({ value: String(item.id), label: item.name }))].map((chip) => (
+                <button key={chip.value} type="button" role="radio" aria-checked={course === chip.value} className={cx(styles.chip, course === chip.value && styles.chipOn)} onClick={() => setCourse(chip.value)}>
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {list.status === 'error' && list.items.length === 0 ? (
+            <EmptyState tone="error" icon={CircleAlert} title="تعذّر تحميل بنك الأسئلة" description={describeLoadError(list.error)} action={<Button variant="secondary" icon={RotateCw} onClick={list.reload}>إعادة المحاولة</Button>} />
+          ) : list.status === 'loading' && list.items.length === 0 ? (
+            <div className={styles.cards} aria-hidden="true">
+              <Skeleton height={180} />
+              <Skeleton height={180} />
+            </div>
+          ) : list.items.length === 0 ? (
+            <EmptyState icon={Library} title={filtered ? 'لا توجد أسئلة مطابقة.' : 'البنك فارغ بعد.'} description="أضف أسئلة هنا، أو احفظها من محرّر أسئلة أي امتحان." />
+          ) : (
+            <>
+              <p className={page.muted} aria-live="polite">
+                {countOf(list.items.length, NOUNS.question)}
+                {list.hasMore ? ' معروضة، وغيرها في الصفحات التالية' : ''}
+              </p>
+              <ul ref={cardsRef} className={styles.cards} aria-label="أسئلة البنك">
+                {list.items.map((question) => (
+                  <BankCard
+                    key={question.id}
+                    question={question}
+                    onEdit={() => setEditing({ open: true, question })}
+                    onRemove={() => setRemoving(question)}
+                  />
+                ))}
+              </ul>
+              {list.hasMore ? (
+                <div>
+                  <Button variant="secondary" loading={list.loadingMore} onClick={list.loadMore}>
+                    عرض المزيد
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          )}
         </div>
       </Panel>
       <BankQuestionDialog
@@ -164,5 +161,52 @@ export function QuestionBankPage() {
         onClose={() => setRemoving(null)}
       />
     </>
+  );
+}
+
+const KIND_ICON = { single: CircleDot, multiple: ListChecks, text: PenLine } as const;
+
+/** One bank question as a card: kind, points and course; the text; the options with the right ones marked in words. */
+function BankCard({ question, onEdit, onRemove }: { question: BankQuestion; onEdit: () => void; onRemove: () => void }) {
+  const Icon = KIND_ICON[question.kind];
+  return (
+    <li className={styles.card} data-reveal>
+      <div className={styles.cardHead}>
+        <span className={styles.kind}>
+          <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+          {QUESTION_KIND[question.kind]}
+        </span>
+        <span className={styles.points}>{pointsOf(question.points)}</span>
+        {question.can_edit ? (
+          <span className={styles.cardMenu}>
+            <RowMenu
+              label="إجراءات السؤال"
+              items={[
+                { key: 'edit', label: 'تعديل', icon: Pencil, onSelect: onEdit },
+                { key: 'delete', label: 'حذف', icon: Trash2, tone: 'danger', onSelect: onRemove },
+              ]}
+            />
+          </span>
+        ) : null}
+      </div>
+      <p className={cx(page.preserved, styles.cardBody)}>{question.body}</p>
+      {question.kind !== 'text' ? (
+        <ul className={styles.cardOptions} aria-label="الخيارات">
+          {question.options.map((option, index) => (
+            <li key={index} className={cx(styles.cardOption, option.is_correct && styles.cardOptionRight)}>
+              {option.is_correct ? <CircleCheck size={16} strokeWidth={1.75} aria-hidden="true" /> : <span className={styles.optionDot} aria-hidden="true" />}
+              <span>{option.body}</span>
+              {option.is_correct ? <span className={styles.rightWord}>صحيحة</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={page.muted}>يجيب الطالب كتابةً، ويصحّحه المدرّس.</p>
+      )}
+      <div className={styles.cardFoot}>
+        <span>{question.course.name}</span>
+        <span>{question.created_by.name}</span>
+      </div>
+    </li>
   );
 }

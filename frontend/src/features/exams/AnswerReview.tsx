@@ -19,18 +19,24 @@ export function AnswerReview({ question, index, viewer = 'teacher' }: { question
   return (
     <div className={page.stack}>
       <div className={page.sectionHeader}>
-        <h3 className={page.sectionTitle}>
-          السؤال {index + 1} <span className={page.muted}>— {QUESTION_KIND[question.kind]}، {pointsOf(question.points)}</span>
+        <h3 className={styles.questionHead}>
+          <span className={styles.questionNumber} aria-hidden="true">
+            <bdi dir="ltr">{index + 1}</bdi>
+          </span>
+          <span className="visually-hidden">السؤال {index + 1}</span>
+          <span className={styles.questionMeta}>
+            {QUESTION_KIND[question.kind]}، {pointsOf(question.points)}
+          </span>
         </h3>
         {question.answer.is_correct === true ? <StatusChip tone="success" label="إجابة صحيحة" /> : question.answer.is_correct === false ? <StatusChip tone="error" label="إجابة خاطئة" /> : null}
       </div>
-      <p className={page.preserved}>{question.body}</p>
+      <p className={cx(page.preserved, styles.questionBody)}>{question.body}</p>
       {question.kind === 'text' ? (
         question.answer.text ? <p className={cx(page.preserved, styles.questionCard)}>{question.answer.text}</p> : <p className={page.muted}>{viewer === 'student' ? 'لم تكتب إجابة.' : 'لم يكتب الطالب إجابة.'}</p>
       ) : (
         <ul className={styles.options} aria-label={`خيارات السؤال ${index + 1}`}>
           {question.options.map((option) => (
-            <li key={option.id} className={cx(styles.choice, styles.choiceStatic, chosen.has(option.id) && styles.choiceChosen)}>
+            <li key={option.id} className={cx(styles.choice, styles.choiceStatic, chosen.has(option.id) && styles.choiceChosen, known && option.is_correct && styles.choiceCorrect, known && chosen.has(option.id) && !option.is_correct && styles.choiceWrong)}>
               {chosen.has(option.id) ? <CircleDot size={18} strokeWidth={1.75} aria-hidden="true" /> : <span aria-hidden="true" className={styles.choiceSpacer} />}
               <span className={styles.choiceText}>{option.body}</span>
               {chosen.has(option.id) ? <span className={styles.verdict}>{chosenLabel}</span> : null}

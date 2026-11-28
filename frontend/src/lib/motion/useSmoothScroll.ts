@@ -13,6 +13,15 @@ import { gsap, prefersReducedMotion } from './motion';
  */
 const NATIVE_SCROLL = '[role="dialog"], [role="menu"], [role="listbox"], [data-lenis-prevent]';
 
+/** The running instance, so a programmatic page scroll goes through Lenis instead of being undone by it. */
+let active: Lenis | null = null;
+
+/** Scrolls the page to `top` (pixels): through Lenis when it runs, natively otherwise. */
+export function scrollPageTo(top: number) {
+  if (active) active.scrollTo(top, { duration: 0.6 });
+  else window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+}
+
 export function useSmoothScroll(routeKey: string) {
   const lenisRef = useRef<Lenis | null>(null);
 
@@ -30,10 +39,12 @@ export function useSmoothScroll(routeKey: string) {
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
     lenisRef.current = lenis;
+    active = lenis;
     return () => {
       gsap.ticker.remove(tick);
       lenis.destroy();
       lenisRef.current = null;
+      active = null;
     };
   }, []);
 

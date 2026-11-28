@@ -39,6 +39,17 @@ export function ProfileTab() {
   const [logoError, setLogoError] = useState('');
   const uploading = useSubmission(['logo']);
   const [brokenLogo, setBrokenLogo] = useState<string | null>(null);
+  // A local preview of the chosen logo before it is uploaded; the object URL is released when it changes.
+  const [preview, setPreview] = useState<string | null>(null);
+  useEffect(() => {
+    if (!logo) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(logo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [logo]);
 
   useEffect(() => {
     reset(initial);
@@ -94,23 +105,26 @@ export function ProfileTab() {
     );
   }
 
+  const shownLogo = preview ?? (profile.data.logo_url && brokenLogo !== profile.data.logo_url ? profile.data.logo_url : null);
+  const shownName = text('name') ?? profile.data.name;
+
   return (
     <div className={page.sections}>
       {!profile.data.is_configured ? <Alert tone="warning" title="لم تُحفظ بيانات المعهد بعد">أكمل البيانات واحفظها لتظهر في الواجهة والفواتير.</Alert> : null}
-      <form onSubmit={submit} noValidate className={page.stack}>
-        <h2 className={page.sectionTitle}>بيانات المعهد</h2>
-        {form.formError ? <Alert tone="error" live="assertive">{form.formError}</Alert> : null}
-        <FormFields fields={PROFILE_FIELDS} form={form} mode="edit" />
-        <div className={page.actionsRow}>
-          <Button type="submit" icon={Save} loading={form.saving} disabled={!form.dirty}>
-            احفظ التغييرات
-          </Button>
+      <section className={styles.card} aria-labelledby="logo-title">
+        <div className={styles.cardHead}>
+          <h2 id="logo-title" className={styles.cardTitle}>
+            هوية المعهد
+          </h2>
+          <p className={page.muted}>هكذا يظهر المعهد في أعلى المنصة وعلى الشهادات.</p>
         </div>
-      </form>
-      <section className={page.stack} aria-labelledby="logo-title">
-        <h2 id="logo-title" className={page.sectionTitle}>
-          الشعار
-        </h2>
+        <div className={styles.brandPreview} aria-label="معاينة الهوية">
+          <span className={styles.previewLogo}>
+            {shownLogo ? <img src={shownLogo} alt="" onError={() => !preview && setBrokenLogo(profile.data?.logo_url ?? null)} /> : <span aria-hidden="true">{shownName.trim().charAt(0)}</span>}
+          </span>
+          <span className={styles.previewName}>{shownName}</span>
+          {preview ? <span className={styles.previewTag}>معاينة قبل الرفع</span> : null}
+        </div>
         <div className={styles.logoRow}>
           {profile.data.logo_url && brokenLogo !== profile.data.logo_url ? (
             <img src={profile.data.logo_url} alt="شعار المعهد الحالي" className={styles.logo} onError={() => setBrokenLogo(profile.data?.logo_url ?? null)} />
@@ -119,7 +133,7 @@ export function ProfileTab() {
           )}
           <div className={styles.logoForm}>
             {uploading.formError ? <Alert tone="error" live="assertive">{uploading.formError}</Alert> : null}
-            <FormField label="صورة الشعار" hint="JPG أو PNG أو WEBP حتى 2 MB." error={logoError || uploading.fieldErrors.logo}>
+            <FormField label="صورة الشعار" hint="JPG أو PNG أو WEBP حتى 2 MB. يُفضَّل شعار مربع بخلفية شفافة." error={logoError || uploading.fieldErrors.logo}>
               {(control) => (
                 <FileInput
                   {...control}
@@ -142,6 +156,26 @@ export function ProfileTab() {
             </div>
           </div>
         </div>
+      </section>
+      <section className={styles.card} aria-labelledby="profile-title">
+        <form onSubmit={submit} noValidate className={page.stack}>
+          <div className={styles.cardHead}>
+            <h2 id="profile-title" className={styles.cardTitle}>
+              بيانات المعهد
+            </h2>
+            <p className={page.muted}>تظهر على الفواتير والشهادات وكشوف الدرجات.</p>
+          </div>
+          {form.formError ? <Alert tone="error" live="assertive">{form.formError}</Alert> : null}
+          <FormFields fields={PROFILE_FIELDS} form={form} mode="edit" />
+          <div className={styles.saveRow}>
+            <span className={page.muted} aria-live="polite">
+              {form.dirty ? 'تغييرات لم تُحفظ بعد.' : 'كل التغييرات محفوظة.'}
+            </span>
+            <Button type="submit" icon={Save} loading={form.saving} disabled={!form.dirty}>
+              احفظ التغييرات
+            </Button>
+          </div>
+        </form>
       </section>
     </div>
   );

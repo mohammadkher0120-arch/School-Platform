@@ -11,9 +11,9 @@ import { useDebouncedSearch } from '../../lib/useDebouncedSearch';
 import { useResource } from '../../lib/useKeyset';
 import { useBreakpoint } from '../../lib/useMediaQuery';
 import { PageHeader } from '../../components/layout/PageHeader';
-import { Button } from '../../components/ui/Button';
+import { Button, IconButton } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
-import { CopperDot, EmptyState, Panel, Skeleton } from '../../components/ui/Display';
+import { CopperDot, EmptyState, Skeleton } from '../../components/ui/Display';
 import { SearchInput } from '../../components/ui/Input';
 import { useToast } from '../../components/ui/Toast';
 import page from '../../components/layout/Page.module.css';
@@ -54,57 +54,61 @@ export function MessagesPage() {
         breadcrumbs={[{ label: 'الرسائل' }]}
         actions={can('chat.use') ? <Button icon={MessageCirclePlus} onClick={() => setStarting(true)}>محادثة جديدة</Button> : undefined}
       />
-      <div className={styles.layout}>
+      <div className={cx(styles.messenger, mobile && selectedId !== null && styles.threadOnly, mobile && selectedId === null && styles.listOnly)}>
         {showList ? (
-          <Panel padding="flush">
-            <nav aria-label="المحادثات" className={styles.inbox}>
-              {inbox.status === 'error' && !inbox.data ? (
-                <EmptyState tone="error" icon={CircleAlert} title="تعذّر تحميل المحادثات" description={describeLoadError(inbox.error)} action={<Button variant="secondary" icon={RotateCw} onClick={inbox.reload}>إعادة المحاولة</Button>} />
-              ) : !inbox.data ? (
-                <div className={styles.inboxLoading} aria-hidden="true">
-                  {[0, 1, 2].map((index) => (
-                    <Skeleton key={index} width="90%" height={40} />
-                  ))}
-                </div>
-              ) : conversations.length === 0 ? (
-                <EmptyState
-                  icon={MessagesSquare}
-                  title="لا توجد محادثات بعد."
-                  description={perspective === 'admin' ? 'افتح دردشة أي مجموعة من صفحتها، أو ابدأ محادثة مباشرة.' : 'ستظهر هنا دردشة كل مجموعة تنضم إليها.'}
-                />
-              ) : (
-                <ul className={styles.list}>
-                  {conversations.map((conversation) => (
-                    <InboxLine key={conversation.id} conversation={conversation} selected={conversation.id === selectedId} />
-                  ))}
-                </ul>
-              )}
-            </nav>
-          </Panel>
+          <nav aria-label="المحادثات" className={styles.inbox} data-lenis-prevent>
+            {inbox.status === 'error' && !inbox.data ? (
+              <EmptyState tone="error" icon={CircleAlert} title="تعذّر تحميل المحادثات" description={describeLoadError(inbox.error)} action={<Button variant="secondary" icon={RotateCw} onClick={inbox.reload}>إعادة المحاولة</Button>} />
+            ) : !inbox.data ? (
+              <div className={styles.inboxLoading} aria-hidden="true">
+                {[0, 1, 2, 3].map((index) => (
+                  <Skeleton key={index} height={56} />
+                ))}
+              </div>
+            ) : conversations.length === 0 ? (
+              <EmptyState
+                icon={MessagesSquare}
+                title="لا توجد محادثات بعد."
+                description={perspective === 'admin' ? 'افتح دردشة أي مجموعة من صفحتها، أو ابدأ محادثة مباشرة.' : 'ستظهر هنا دردشة كل مجموعة تنضم إليها.'}
+              />
+            ) : (
+              <ul className={styles.list}>
+                {conversations.map((conversation) => (
+                  <InboxLine key={conversation.id} conversation={conversation} selected={conversation.id === selectedId} />
+                ))}
+              </ul>
+            )}
+          </nav>
         ) : null}
         {showThread ? (
-          <Panel>
+          <section className={styles.threadPane} aria-label={selected ? selected.title : 'المحادثة'}>
             {selected ? (
-              <div className={page.stack}>
-                <div className={page.sectionHeader}>
-                  <div className={page.actionsRow}>
-                    {mobile ? <Button variant="ghost" icon={ChevronRight} onClick={() => navigate('/messages')}>المحادثات</Button> : null}
-                    <h2 className={page.sectionTitle}>{selected.title}</h2>
+              <>
+                <header className={styles.threadHead}>
+                  {mobile ? <IconButton icon={ChevronRight} label="العودة إلى المحادثات" onClick={() => navigate('/messages')} /> : null}
+                  <Avatar conversation={selected} />
+                  <div className={styles.lineText}>
+                    <h2 className={styles.threadTitle}>{selected.title}</h2>
+                    <span className={styles.preview}>{selected.type === 'group' ? 'دردشة المجموعة' : 'محادثة مباشرة'}</span>
                   </div>
                   {selected.type === 'group' && selected.group_id ? (
-                    <Link to={`/groups/${selected.group_id}`} className={page.link}>
+                    <Link to={`/groups/${selected.group_id}`} className={styles.headLink}>
                       صفحة المجموعة
                     </Link>
                   ) : null}
+                </header>
+                <div className={styles.threadBody}>
+                  <ChatThread conversationId={selected.id} canModerate={selected.type === 'group' && (can('chat.moderate') || perspective === 'teacher')} onActivity={inbox.reload} />
                 </div>
-                <ChatThread conversationId={selected.id} canModerate={selected.type === 'group' && (can('chat.moderate') || perspective === 'teacher')} onActivity={inbox.reload} />
-              </div>
+              </>
             ) : selectedId !== null && inbox.data ? (
               <EmptyState icon={CircleAlert} title="لم نجد هذه المحادثة." description="ربما لم تعد مشاركاً فيها." />
             ) : (
-              <EmptyState icon={MessagesSquare} title="اختر محادثة لعرضها." />
+              <div className={styles.pick}>
+                <EmptyState icon={MessagesSquare} title="اختر محادثة لعرضها." description="أو ابدأ محادثة جديدة مع مدرّس أو طالب أو الإدارة." />
+              </div>
             )}
-          </Panel>
+          </section>
         ) : null}
       </div>
       <NewConversationDialog
@@ -120,29 +124,53 @@ export function MessagesPage() {
   );
 }
 
+/** A round avatar: the person's initials, or the group icon. */
+function Avatar({ conversation }: { conversation: Conversation }) {
+  if (conversation.type === 'group')
+    return (
+      <span className={cx(styles.avatar, styles.avatarGroup)} aria-hidden="true">
+        <UsersRound size={20} strokeWidth={1.75} />
+      </span>
+    );
+  const words = conversation.title.trim().split(/\s+/);
+  const initials = words.length > 1 ? `${words[0]!.charAt(0)}${String.fromCharCode(0x200c)}${words[words.length - 1]!.charAt(0)}` : (words[0] ?? '').charAt(0);
+  return (
+    <span className={styles.avatar} aria-hidden="true">
+      {initials}
+    </span>
+  );
+}
+
 function InboxLine({ conversation, selected }: { conversation: Conversation; selected: boolean }) {
   const last = conversation.last_message;
   const unread = conversation.unread_count > 0;
-  const Icon = conversation.type === 'group' ? UsersRound : UserRound;
   const day = last ? formatDate(last.created_at) : '';
   const preview = last ? (last.is_deleted ? 'حُذفت هذه الرسالة.' : `${last.sender?.name ?? ''}: ${last.body ?? ''}`) : 'لا توجد رسائل بعد.';
 
   return (
     <li>
-      <Link to={`/messages/${conversation.id}`} className={cx(styles.line, selected && styles.selected)} aria-current={selected ? 'page' : undefined}>
-        <Icon size={20} strokeWidth={1.75} aria-hidden="true" className={styles.icon} />
+      <Link to={`/messages/${conversation.id}`} className={cx(styles.line, selected && styles.selected, unread && styles.lineUnread)} aria-current={selected ? 'page' : undefined}>
+        <Avatar conversation={conversation} />
         <span className={styles.lineText}>
-          <span className={styles.title}>{conversation.title}</span>
-          <span className={styles.preview}>{preview}</span>
-        </span>
-        <span className={styles.side}>
-          {last ? <bdi dir="ltr" className={styles.time}>{day === todayIso() ? formatTime(last.created_at) : day}</bdi> : null}
-          {unread ? (
-            <span className={styles.unread}>
-              <CopperDot label={`${conversation.unread_count} غير مقروءة`} />
-              <bdi dir="ltr">{conversation.unread_count}</bdi>
-            </span>
-          ) : null}
+          <span className={styles.lineTop}>
+            <span className={styles.title}>{conversation.title}</span>
+            {last ? (
+              <bdi dir="ltr" className={styles.time}>
+                {day === todayIso() ? formatTime(last.created_at) : day}
+              </bdi>
+            ) : null}
+          </span>
+          <span className={styles.lineTop}>
+            <span className={styles.preview}>{preview}</span>
+            {unread ? (
+              <span className={styles.unread}>
+                <CopperDot label={`${conversation.unread_count} غير مقروءة`} />
+                <bdi dir="ltr" className={styles.badge}>
+                  {conversation.unread_count}
+                </bdi>
+              </span>
+            ) : null}
+          </span>
         </span>
       </Link>
     </li>

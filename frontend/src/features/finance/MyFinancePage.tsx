@@ -17,6 +17,7 @@ import page from '../../components/layout/Page.module.css';
 import { InvoiceDialog } from './InvoiceDialog';
 import { PaymentDialog } from './PaymentDialog';
 import { StatementPanel, SummaryStats } from './StatementPanel';
+import styles from './Finance.module.css';
 
 type Tab = 'invoices' | 'payments' | 'statement';
 
@@ -30,6 +31,9 @@ export function MyFinancePage() {
   const finance = useResource((signal) => financeApi.mine(signal), 'my-finance');
   const status = finance.status === 'error' ? 'error' : finance.data ? 'ready' : 'loading';
   const today = todayIso();
+  const nextDue = (finance.data?.invoices ?? [])
+    .filter((invoice) => invoice.status !== 'paid' && invoice.status !== 'void' && Number(invoice.balance_due) > 0)
+    .sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'))[0];
   const errorState = <EmptyState tone="error" icon={CircleAlert} title="تعذّر تحميل حسابك المالي" description={describeLoadError(finance.error)} action={<Button variant="secondary" icon={RotateCw} onClick={finance.reload}>إعادة المحاولة</Button>} />;
 
   const invoiceColumns: Column<Invoice>[] = [
@@ -63,7 +67,28 @@ export function MyFinancePage() {
     <>
       <PageHeader title="حسابي المالي" description="فواتيرك ودفعاتك ورصيدك لدى المعهد." breadcrumbs={[{ label: 'حسابي المالي' }]} />
       <div className={page.sections}>
-        <Panel>{finance.status === 'error' ? errorState : <SummaryStats summary={finance.data?.summary ?? null} />}</Panel>
+        {finance.status === 'error' ? <Panel>{errorState}</Panel> : <SummaryStats summary={finance.data?.summary ?? null} />}
+        {nextDue ? (
+          <div className={styles.nextDue}>
+            <span className={styles.nextDueText}>
+              <strong>
+                أقرب استحقاق: فاتورة <bdi dir="ltr">{nextDue.invoice_number}</bdi>
+              </strong>
+              <span className={page.muted}>
+                المتبقي <bdi dir="ltr">{formatMoney(nextDue.balance_due, currency)}</bdi>
+                {nextDue.due_date ? (
+                  <>
+                    {nextDue.due_date < today ? '، تجاوزت موعدها ' : '، تستحق في '}
+                    <bdi dir="ltr">{formatDate(nextDue.due_date)}</bdi>
+                  </>
+                ) : null}
+              </span>
+            </span>
+            <Button variant="secondary" onClick={() => setOpenInvoice(nextDue.id)}>
+              اعرض الفاتورة
+            </Button>
+          </div>
+        ) : null}
         <Panel>
           <div className={page.stack}>
             <Tabs

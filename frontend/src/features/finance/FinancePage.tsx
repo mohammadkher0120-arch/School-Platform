@@ -18,12 +18,13 @@ import { EntityFormDialog } from '../../components/forms/EntityFormDialog';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { DataTable, type Column } from '../../components/ui/DataTable';
-import { EmptyState, Panel, Stat, StatusChip } from '../../components/ui/Display';
+import { EmptyState, Panel, StatusChip } from '../../components/ui/Display';
 import { FilterBar, FilterSlot } from '../../components/ui/Records';
 import { Select } from '../../components/ui/Select';
 import { Tabs } from '../../components/ui/Tabs';
 import page from '../../components/layout/Page.module.css';
 import { InvoiceDialog } from './InvoiceDialog';
+import { MoneyBand } from './MoneyBand';
 import { NewInvoiceDialog } from './NewInvoiceDialog';
 import { PaymentDialog } from './PaymentDialog';
 
@@ -77,18 +78,23 @@ export function FinancePage() {
         }
       />
       <div className={page.sections}>
-        <Panel>
-          {dashboard.status === 'error' ? (
+        {dashboard.status === 'error' ? (
+          <Panel>
             <EmptyState tone="error" icon={CircleAlert} title="تعذّر تحميل الأرقام المالية" description={describeLoadError(dashboard.error)} action={<Button variant="secondary" icon={RotateCw} onClick={dashboard.reload}>إعادة المحاولة</Button>} />
-          ) : (
-            <div className={page.statGrid}>
-              <Stat label="إجمالي المفوتر" icon={ReceiptText} value={money(figures?.invoiced)} />
-              <Stat label="المحصّل" icon={Wallet} value={money(figures?.collected)} />
-              <Stat label="المستحق على الطلاب" icon={Banknote} value={money(figures?.outstanding)} />
-              <Stat label="فواتير متأخرة" icon={CircleAlert} value={figures ? formatCount(figures.overdue_invoices) : null} />
-            </div>
-          )}
-        </Panel>
+          </Panel>
+        ) : (
+          <MoneyBand
+            lead={{ label: 'المحصّل حتى اليوم', value: figures ? money(figures.collected) : undefined }}
+            note={figures ? (Number(figures.outstanding) > 0 ? 'المبالغ المستحقة تنتظر التحصيل؛ سجّل الدفعات من «تسجيل دفعة».' : 'لا مبالغ مستحقة على الطلاب الآن.') : undefined}
+            bar={figures && Number(figures.invoiced) > 0 ? { ratio: Number(figures.collected) / Number(figures.invoiced), label: `حُصّل ${Math.round((Number(figures.collected) / Number(figures.invoiced)) * 100)}% من إجمالي المفوتر` } : null}
+            figures={[
+              { key: 'invoiced', label: 'إجمالي المفوتر', value: figures ? money(figures.invoiced) : undefined },
+              { key: 'outstanding', label: 'المستحق على الطلاب', value: figures ? money(figures.outstanding) : undefined, attention: figures ? Number(figures.outstanding) > 0 : false },
+              { key: 'overdue', label: 'فواتير متأخرة', value: figures ? formatCount(figures.overdue_invoices) : undefined, attention: figures ? figures.overdue_invoices > 0 : false },
+              { key: 'collected', label: 'المحصّل', value: figures ? money(figures.collected) : undefined },
+            ]}
+          />
+        )}
         <Panel>
           <div className={page.stack}>
             <Tabs

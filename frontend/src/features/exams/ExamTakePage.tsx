@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { CircleAlert, FilePen, RotateCw, Send, Upload } from 'lucide-react';
+import { CircleAlert, CloudCheck, CloudOff, FilePen, LoaderCircle, PencilLine, RotateCw, Send, Upload } from 'lucide-react';
 import { attachmentsApi, attemptsApi, examsApi, type AnswerInput } from '../../lib/api/learning';
 import { describeError, describeLoadError } from '../../lib/api/messages';
 import type { AttemptQuestion, Exam, ExamAttempt } from '../../lib/api/types';
@@ -8,6 +8,7 @@ import { cx } from '../../lib/cx';
 import { formatDateTime } from '../../lib/format';
 import { ATTEMPT_STATUS, QUESTION_KIND } from '../../lib/labels';
 import { MAX_FILES, UPLOAD_LIMITS } from '../../lib/uploads';
+import { scrollPageTo } from '../../lib/motion/useSmoothScroll';
 import { useResource } from '../../lib/useKeyset';
 import { useSubmission } from '../../components/forms/useSubmission';
 import { PageHeader } from '../../components/layout/PageHeader';
@@ -18,7 +19,7 @@ import { Alert, EmptyState, Panel, Skeleton, StatusChip } from '../../components
 import { FilesInput } from '../../components/ui/FilesInput';
 import { FormField } from '../../components/ui/FormField';
 import { Textarea } from '../../components/ui/Input';
-import { ConfirmDialog, DetailList } from '../../components/ui/Records';
+import { ConfirmDialog } from '../../components/ui/Records';
 import { useToast } from '../../components/ui/Toast';
 import page from '../../components/layout/Page.module.css';
 import { AnswerReview } from './AnswerReview';
@@ -110,35 +111,63 @@ function BeforeStart({ exam, onStarted }: { exam: Exam; onStarted: (attempt: Exa
   };
 
   return (
-    <Panel>
-      <div className={page.stack}>
-        <DetailList
-          items={[
-            { label: 'يبدأ', value: <bdi dir="ltr">{formatDateTime(exam.opens_at)}</bdi> },
-            { label: 'يُغلق', value: <bdi dir="ltr">{formatDateTime(exam.closes_at)}</bdi> },
-            { label: 'المدة', value: countOf(exam.duration_minutes ?? 0, NOUNS.minute) },
-            { label: 'الدرجة القصوى', value: <bdi dir="ltr">{formatPoints(exam.max_score)}</bdi> },
-          ]}
-        />
-        {exam.instructions ? <p className={page.preserved}>{exam.instructions}</p> : null}
-        {exam.is_open ? (
-          <>
-            <Alert tone="info" title="قبل أن تبدأ">
-              يبدأ العد التنازلي عند الضغط على «ابدأ الامتحان» ولا يتوقف إذا أغلقت الصفحة. تُحفظ إجاباتك تلقائياً، ويُسلَّم الامتحان وحده عند انتهاء الوقت.
-            </Alert>
-            <div>
-              <Button icon={FilePen} loading={starting} onClick={() => void start()}>
-                ابدأ الامتحان
-              </Button>
-            </div>
-          </>
-        ) : notYet ? (
-          <Alert tone="info">الامتحان لم يبدأ بعد. يمكنك البدء من <bdi dir="ltr">{formatDateTime(exam.opens_at)}</bdi>.</Alert>
-        ) : (
-          <Alert tone="warning">انتهى وقت هذا الامتحان ولم تبدأه.</Alert>
-        )}
+    <section className={styles.cover} aria-labelledby="exam-cover-title">
+      <div className={styles.coverHead}>
+        <span className={styles.coverIcon} aria-hidden="true">
+          <FilePen size={28} strokeWidth={1.5} />
+        </span>
+        <div className={page.cellStack}>
+          <h2 id="exam-cover-title" className={styles.coverTitle}>
+            قبل أن تبدأ
+          </h2>
+          <span className={page.muted}>امتحان إلكتروني{exam.group ? ` في «${exam.group.name}»` : ''}</span>
+        </div>
       </div>
-    </Panel>
+      <dl className={styles.coverFacts}>
+        <div>
+          <dt>المدة</dt>
+          <dd>{countOf(exam.duration_minutes ?? 0, NOUNS.minute)}</dd>
+        </div>
+        <div>
+          <dt>الدرجة القصوى</dt>
+          <dd>
+            <bdi dir="ltr">{formatPoints(exam.max_score)}</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt>يبدأ</dt>
+          <dd>
+            <bdi dir="ltr">{formatDateTime(exam.opens_at)}</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt>يُغلق</dt>
+          <dd>
+            <bdi dir="ltr">{formatDateTime(exam.closes_at)}</bdi>
+          </dd>
+        </div>
+      </dl>
+      {exam.instructions ? (
+        <div className={styles.instructions}>
+          <h3 className={styles.blockTitle}>التعليمات</h3>
+          <p className={page.preserved}>{exam.instructions}</p>
+        </div>
+      ) : null}
+      {exam.is_open ? (
+        <div className={styles.coverStart}>
+          <p className={page.muted}>يبدأ العد التنازلي عند الضغط على «ابدأ الامتحان» ولا يتوقف إذا أغلقت الصفحة. تُحفظ إجاباتك تلقائياً، ويُسلَّم الامتحان وحده عند انتهاء الوقت.</p>
+          <Button icon={FilePen} loading={starting} onClick={() => void start()}>
+            ابدأ الامتحان
+          </Button>
+        </div>
+      ) : notYet ? (
+        <Alert tone="info">
+          الامتحان لم يبدأ بعد. يمكنك البدء من <bdi dir="ltr">{formatDateTime(exam.opens_at)}</bdi>.
+        </Alert>
+      ) : (
+        <Alert tone="warning">انتهى وقت هذا الامتحان ولم تبدأه.</Alert>
+      )}
+    </section>
   );
 }
 
@@ -167,6 +196,30 @@ function RunningAttempt({ initial, onFinished, onExpired }: { initial: ExamAttem
   const versions = useRef<Record<number, number>>({});
   const [retry, setRetry] = useState(0);
   const failing = useRef(false);
+
+  // The question in view, for the map (the copper "now" marker); scrolling to one from the map.
+  const listRef = useRef<HTMLOListElement>(null);
+  const [current, setCurrent] = useState(0);
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (visible) setCurrent(Number((visible.target as HTMLElement).dataset.index ?? 0));
+      },
+      { rootMargin: '-30% 0px -55% 0px' },
+    );
+    list.querySelectorAll('li[data-index]').forEach((item) => observer.observe(item));
+    return () => observer.disconnect();
+  }, [attempt.questions.length]);
+  const goTo = (questionId: number) => {
+    const target = document.getElementById(`question-${questionId}`);
+    if (!target) return;
+    const offset = target.getBoundingClientRect().top + window.scrollY - 160;
+    scrollPageTo(offset);
+    target.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true });
+  };
 
   const flush = useCallback(async (ids: number[]): Promise<boolean> => {
     if (ids.length === 0) return true;
@@ -271,81 +324,134 @@ function RunningAttempt({ initial, onFinished, onExpired }: { initial: ExamAttem
   };
 
   const low = remaining <= 300;
+  const total = Math.max(1, attempt.exam.duration_minutes ? attempt.exam.duration_minutes * 60 : Math.round((Date.parse(attempt.deadline_at) - Date.parse(attempt.started_at)) / 1000));
+  const answeredCount = attempt.questions.length - unanswered;
+  const isAnswered = (question: AttemptQuestion) => {
+    const answer = answers[question.id];
+    return question.kind === 'text' ? Boolean(answer?.text.trim()) : (answer?.option_ids.length ?? 0) > 0;
+  };
+  const SaveIcon = saveState === 'saving' ? LoaderCircle : saveState === 'failed' ? CloudOff : saveState === 'pending' ? PencilLine : CloudCheck;
 
   return (
-    <div className={page.sections}>
-      <div className={styles.timerBar}>
-        <span className={page.cellStack}>
-          <span className={page.muted}>الوقت المتبقي</span>
+    <div className={styles.attempt}>
+      <div className={styles.focusBar}>
+        <div className={styles.timerBlock}>
+          <span className={styles.timerLabel}>الوقت المتبقي</span>
           <span className={cx(styles.timer, low && styles.timerLow)} role="timer" aria-label={`الوقت المتبقي ${clock(remaining)}`}>
             <bdi dir="ltr">{clock(remaining)}</bdi>
           </span>
-        </span>
-        <span className={styles.saveState} aria-live="polite">
-          {saveState === 'saving' ? 'جارٍ حفظ إجاباتك…' : saveState === 'pending' ? 'تغييرات لم تُحفظ بعد' : saveState === 'failed' ? 'تعذّر الحفظ — تحقق من اتصالك' : 'إجاباتك محفوظة'}
+        </div>
+        {attempt.questions.length > 0 ? (
+          <div className={styles.progressBlock}>
+            <span className={styles.timerLabel}>
+              أجبت عن <bdi dir="ltr">{answeredCount}</bdi> من <bdi dir="ltr">{attempt.questions.length}</bdi>
+            </span>
+            <span className={styles.progressTrack} aria-hidden="true">
+              <span className={styles.progressFill} style={{ inlineSize: `${(answeredCount / attempt.questions.length) * 100}%` }} />
+            </span>
+          </div>
+        ) : null}
+        <span className={cx(styles.saveState, saveState === 'failed' && styles.saveFailed)} aria-live="polite">
+          <SaveIcon size={16} strokeWidth={1.75} aria-hidden="true" className={saveState === 'saving' ? styles.spin : undefined} />
+          {saveState === 'saving' ? 'جارٍ الحفظ…' : saveState === 'pending' ? 'تغييرات لم تُحفظ بعد' : saveState === 'failed' ? 'تعذّر الحفظ — تحقق من اتصالك' : 'إجاباتك محفوظة'}
         </span>
         <Button icon={Send} onClick={() => setConfirming(true)}>
           سلّم الامتحان
         </Button>
+        <span className={styles.timeTrack} aria-hidden="true">
+          <span className={cx(styles.timeFill, low && styles.timeFillLow)} style={{ inlineSize: `${Math.min(100, (remaining / total) * 100)}%` }} />
+        </span>
       </div>
       <span className="visually-hidden" aria-live="assertive">
         {announcement}
       </span>
       {low ? <Alert tone="warning">اقترب انتهاء الوقت. يُسلَّم الامتحان تلقائياً عند الصفر.</Alert> : null}
-      {attempt.exam.instructions || attempt.exam.attachments.length > 0 ? (
-        <Panel title="التعليمات وورقة الامتحان">
-          <div className={page.stack}>
-            {attempt.exam.instructions ? <p className={page.preserved}>{attempt.exam.instructions}</p> : null}
-            <AttachmentList label="ورقة الامتحان" files={attempt.exam.attachments} />
-          </div>
-        </Panel>
-      ) : null}
-      {attempt.questions.length > 0 ? (
-        <Panel title="الأسئلة">
-          <ol className={styles.questions}>
-            {attempt.questions.map((question, index) => (
-              <li key={question.id} className={styles.questionCard}>
-                <QuestionInputView question={question} index={index} value={answers[question.id] ?? { option_ids: [], text: '' }} onChange={(next) => change(question, next)} />
-              </li>
-            ))}
-          </ol>
-        </Panel>
-      ) : null}
-      <Panel title="أوراق الإجابة">
-        <div className={page.stack}>
-          <p className={page.muted}>{attempt.questions.length === 0 ? 'اكتب إجاباتك على ورق ثم ارفع صورها أو ملف PDF.' : 'اختياري: ارفع صوراً أو ملفات إن طلب المدرّس ذلك.'}</p>
-          {uploading.formError ? <Alert tone="error">{uploading.formError}</Alert> : null}
-          <AttachmentList label="أوراق إجابتي" files={attempt.attachments} onRemove={(file) => void removeFile(file.id)} removingIds={removing} />
-          <FormField label="أضف ملفات" error={fileError || uploading.fieldErrors.attachments}>
-            {(control) => (
-              <FilesInput
-                {...control}
-                value={files}
-                onChange={(next) => {
-                  setFiles(next);
-                  setFileError('');
-                }}
-                extensions={UPLOAD_LIMITS.homework.extensions}
-                maxKb={UPLOAD_LIMITS.homework.maxKb}
-                maxFiles={MAX_FILES - attempt.attachments.length}
-                onReject={setFileError}
-                disabled={uploading.saving}
-              />
-            )}
-          </FormField>
-          <div>
-            <Button variant="secondary" icon={Upload} onClick={() => void upload()} loading={uploading.saving} disabled={files.length === 0}>
-              ارفع الملفات
-            </Button>
-          </div>
+
+      <div className={cx(styles.attemptLayout, attempt.questions.length === 0 && styles.attemptSingle)}>
+        <div className={styles.attemptMain}>
+          {attempt.exam.instructions || attempt.exam.attachments.length > 0 ? (
+            <section className={styles.paper} aria-labelledby="exam-paper-title">
+              <h2 id="exam-paper-title" className={styles.blockTitle}>
+                التعليمات وورقة الامتحان
+              </h2>
+              {attempt.exam.instructions ? <p className={page.preserved}>{attempt.exam.instructions}</p> : null}
+              <AttachmentList label="ورقة الامتحان" files={attempt.exam.attachments} />
+            </section>
+          ) : null}
+          {attempt.questions.length > 0 ? (
+            <ol ref={listRef} className={styles.questions} aria-label="الأسئلة">
+              {attempt.questions.map((question, index) => (
+                <li key={question.id} id={`question-${question.id}`} data-index={index} className={cx(styles.questionCard, isAnswered(question) && styles.questionAnswered)}>
+                  <QuestionInputView question={question} index={index} value={answers[question.id] ?? { option_ids: [], text: '' }} onChange={(next) => change(question, next)} />
+                </li>
+              ))}
+            </ol>
+          ) : null}
+          <section className={styles.paper} aria-labelledby="answer-sheets-title">
+            <h2 id="answer-sheets-title" className={styles.blockTitle}>
+              أوراق الإجابة
+            </h2>
+            <p className={page.muted}>{attempt.questions.length === 0 ? 'اكتب إجاباتك على ورق ثم ارفع صورها أو ملف PDF.' : 'اختياري: ارفع صوراً أو ملفات إن طلب المدرّس ذلك.'}</p>
+            {uploading.formError ? <Alert tone="error">{uploading.formError}</Alert> : null}
+            <AttachmentList label="أوراق إجابتي" files={attempt.attachments} onRemove={(file) => void removeFile(file.id)} removingIds={removing} />
+            <FormField label="أضف ملفات" error={fileError || uploading.fieldErrors.attachments}>
+              {(control) => (
+                <FilesInput
+                  {...control}
+                  value={files}
+                  onChange={(next) => {
+                    setFiles(next);
+                    setFileError('');
+                  }}
+                  extensions={UPLOAD_LIMITS.homework.extensions}
+                  maxKb={UPLOAD_LIMITS.homework.maxKb}
+                  maxFiles={MAX_FILES - attempt.attachments.length}
+                  onReject={setFileError}
+                  disabled={uploading.saving}
+                />
+              )}
+            </FormField>
+            <div>
+              <Button variant="secondary" icon={Upload} onClick={() => void upload()} loading={uploading.saving} disabled={files.length === 0}>
+                ارفع الملفات
+              </Button>
+            </div>
+          </section>
         </div>
-      </Panel>
+        {attempt.questions.length > 0 ? (
+          <nav className={styles.map} aria-label="خريطة الأسئلة">
+            <h2 className={styles.blockTitle}>الأسئلة</h2>
+            <ol className={styles.mapList}>
+              {attempt.questions.map((question, index) => {
+                const answered = isAnswered(question);
+                return (
+                  <li key={question.id}>
+                    <button
+                      type="button"
+                      className={cx(styles.mapItem, answered && styles.mapAnswered, current === index && styles.mapCurrent)}
+                      aria-label={`السؤال ${index + 1}${answered ? '، أُجيب' : '، بلا إجابة'}`}
+                      aria-current={current === index ? 'step' : undefined}
+                      onClick={() => goTo(question.id)}
+                    >
+                      <bdi dir="ltr">{index + 1}</bdi>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+            <p className={styles.mapLegend}>
+              <span className={cx(styles.legendSwatch, styles.mapAnswered)} aria-hidden="true" /> أُجيب
+              <span className={styles.legendSwatch} aria-hidden="true" /> بلا إجابة
+            </p>
+          </nav>
+        ) : null}
+      </div>
       <ConfirmDialog
         open={confirming}
         title="تسليم الامتحان"
         description={
           <p>
-            {unanswered > 0 ? `بقي ${countOf(unanswered, NOUNS.question)} بلا إجابة. ` : ''}
+            {unanswered > 0 ? `بقي ${countOf(unanswered, NOUNS.question)} بلا إجابة. ` : 'أجبت عن كل الأسئلة. '}
             بعد التسليم لا يمكن تعديل إجاباتك.
           </p>
         }
@@ -363,10 +469,16 @@ function QuestionInputView({ question, index, value, onChange }: { question: Att
   const legend = `السؤال ${index + 1}`;
   return (
     <fieldset className={styles.options}>
-      <legend className={page.sectionTitle}>
-        {legend} <span className={page.muted}>— {QUESTION_KIND[question.kind]}، {pointsOf(question.points)}</span>
+      <legend className={styles.questionHead}>
+        <span className={styles.questionNumber} aria-hidden="true">
+          <bdi dir="ltr">{index + 1}</bdi>
+        </span>
+        <span className="visually-hidden">{legend}</span>
+        <span className={styles.questionMeta}>
+          {QUESTION_KIND[question.kind]}، {pointsOf(question.points)}
+        </span>
       </legend>
-      <p className={page.preserved}>{question.body}</p>
+      <p className={cx(page.preserved, styles.questionBody)}>{question.body}</p>
       {question.kind === 'text' ? (
         <Textarea aria-label={`إجابة ${legend}`} rows={5} maxLength={20000} value={value.text} onChange={(event) => onChange({ text: event.target.value })} />
       ) : question.kind === 'single' ? (
@@ -395,31 +507,48 @@ function AttemptResult({ attempt }: { attempt: ExamAttempt }) {
   const published = attempt.score !== null;
   // Before publishing, a graded attempt reads as handed in: the student learns the result when it is published.
   const status = attempt.status === 'in_progress' ? ATTEMPT_STATUS.in_progress : published ? ATTEMPT_STATUS.graded : { label: 'سُلّم — بانتظار النتيجة', tone: 'neutral' as const };
+  const ratio = published ? Number(attempt.score) / Math.max(1, Number(attempt.exam.max_score)) : 0;
   return (
     <div className={page.sections}>
-      <Panel>
-        <div className={page.stack}>
-          <div className={page.actionsRow}>
-            <StatusChip tone={status.tone} label={status.label} />
-            {attempt.submitted_at ? (
-              <span className={page.muted}>
-                سُلّم في <bdi dir="ltr">{formatDateTime(attempt.submitted_at)}</bdi>
-              </span>
-            ) : null}
+      <section className={styles.result} aria-labelledby="exam-result-title">
+        <div className={styles.resultHead}>
+          <div className={page.cellStack}>
+            <h2 id="exam-result-title" className={styles.blockTitle}>
+              {published ? 'نتيجتك' : 'سُلّم امتحانك'}
+            </h2>
+            <span className={page.actionsRow}>
+              <StatusChip tone={status.tone} label={status.label} />
+              {attempt.submitted_at ? (
+                <span className={page.muted}>
+                  سُلّم في <bdi dir="ltr">{formatDateTime(attempt.submitted_at)}</bdi>
+                </span>
+              ) : null}
+            </span>
           </div>
           {published ? (
-            <DetailList
-              items={[
-                { label: 'درجتي', value: <bdi dir="ltr">{`${formatPoints(attempt.score)} / ${formatPoints(attempt.exam.max_score)}`}</bdi> },
-                ...(attempt.feedback ? [{ label: 'ملاحظات المدرّس', value: attempt.feedback }] : []),
-              ]}
-            />
-          ) : (
-            <Alert tone="info">سلّمت الامتحان. تظهر النتيجة والإجابات الصحيحة عندما ينشرها المدرّس.</Alert>
-          )}
-          <AttachmentList label="أوراق إجابتي" files={attempt.attachments} />
+            <span className={styles.score}>
+              <bdi dir="ltr">
+                {formatPoints(attempt.score)}
+                <span className={styles.scoreMax}> / {formatPoints(attempt.exam.max_score)}</span>
+              </bdi>
+            </span>
+          ) : null}
         </div>
-      </Panel>
+        {published ? (
+          <span className={styles.progressTrack} role="img" aria-label={`${Math.round(ratio * 100)}% من الدرجة القصوى`}>
+            <span className={styles.progressFill} style={{ inlineSize: `${Math.min(100, ratio * 100)}%` }} />
+          </span>
+        ) : (
+          <Alert tone="info">سلّمت الامتحان. تظهر النتيجة والإجابات الصحيحة عندما ينشرها المدرّس.</Alert>
+        )}
+        {published && attempt.feedback ? (
+          <div className={styles.feedback}>
+            <h3 className={styles.timerLabel}>ملاحظات المدرّس</h3>
+            <p className={page.preserved}>{attempt.feedback}</p>
+          </div>
+        ) : null}
+        <AttachmentList label="أوراق إجابتي" files={attempt.attachments} />
+      </section>
       {attempt.questions.length > 0 ? (
         <Panel title="إجاباتي">
           <ol className={styles.questions}>

@@ -5,7 +5,7 @@ import { chatApi } from '../../lib/api/chat';
 import { isAbort } from '../../lib/api/client';
 import { describeError, describeLoadError } from '../../lib/api/messages';
 import type { ChatMessage } from '../../lib/api/types';
-import { formatDate, formatTime, todayIso } from '../../lib/format';
+import { formatDate, formatLongDate, formatTime, todayIso } from '../../lib/format';
 import { Button, IconButton } from '../../components/ui/Button';
 import { ChatBubble, MessageComposer, MessageList } from '../../components/ui/Chat';
 import { EmptyState, Skeleton } from '../../components/ui/Display';
@@ -171,7 +171,7 @@ export function ChatThread({ conversationId, canModerate, onActivity, readOnlyRe
 
   return (
     <div className={styles.thread}>
-      <div ref={scrollerRef} className={styles.scroller} onScroll={onScroll} aria-live="polite" aria-busy={status === 'loading' || undefined}>
+      <div ref={scrollerRef} className={styles.scroller} onScroll={onScroll} aria-live="polite" aria-busy={status === 'loading' || undefined} data-lenis-prevent>
         {olderCursor !== null ? (
           <div className={styles.older}>
             <Button variant="ghost" loading={loadingOlder} onClick={() => void loadOlder()}>
@@ -189,24 +189,30 @@ export function ChatThread({ conversationId, canModerate, onActivity, readOnlyRe
           <EmptyState icon={MessagesSquare} title="لا توجد رسائل بعد." description="ابدأ المحادثة برسالة." />
         ) : (
           <MessageList label="الرسائل">
-            {messages.map((message) => {
+            {messages.map((message, index) => {
               const own = message.sender?.id === user?.id;
               const day = formatDate(message.created_at);
-              return (
+              const newDay = index === 0 || formatDate(messages[index - 1]!.created_at) !== day;
+              return [
+                newDay ? (
+                  <li key={`day-${day}`} className={styles.daySeparator}>
+                    <span>{day === today ? 'اليوم' : formatLongDate(day)}</span>
+                  </li>
+                ) : null,
                 <ChatBubble
                   key={message.id}
                   own={own}
                   sender={message.sender?.name ?? ''}
                   body={message.body}
                   deleted={message.is_deleted}
-                  time={day === today ? formatTime(message.created_at) : `${day} ${formatTime(message.created_at)}`}
+                  time={formatTime(message.created_at)}
                   actions={
                     !message.is_deleted && (own || canModerate) ? (
                       <IconButton icon={Trash2} label="حذف الرسالة" onClick={() => setRemoving(message)} />
                     ) : undefined
                   }
-                />
-              );
+                />,
+              ];
             })}
           </MessageList>
         )}

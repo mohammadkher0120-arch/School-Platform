@@ -1,18 +1,22 @@
+/* Fills the pane it sits in (the messenger) or a fixed height in the group hub. */
 .thread {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-3);
-  block-size: min(70vh, 640px);
+  block-size: 100%;
   min-block-size: 360px;
+  max-block-size: min(72vh, 680px);
 }
 
 .scroller {
   flex: 1;
+  min-block-size: 0;
   overflow-y: auto;
-  padding: var(--space-3);
-  border: var(--hairline) solid var(--color-divider);
+  padding: var(--space-4);
   border-radius: var(--radius-panel);
   background: var(--color-recessed);
+  overscroll-behavior: contain;
 }
 
 .older {
@@ -25,6 +29,21 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+/* A date between the messages of two days. */
+.daySeparator {
+  display: flex;
+  justify-content: center;
+  margin-block: var(--space-2);
+}
+
+.daySeparator span {
+  padding: 2px var(--space-3);
+  border-radius: 999px;
+  background: var(--color-panel);
+  color: var(--color-text-secondary);
+  font: var(--text-helper);
 }
 
 .readOnly {

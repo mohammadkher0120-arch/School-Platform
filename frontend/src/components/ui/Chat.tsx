@@ -67,6 +67,7 @@ export function MessageComposer({ onSend, maxLength, disabled, placeholder = 'ا
   return (
     <form className={styles.composer} onSubmit={send}>
       <Textarea
+        aria-describedby="composer-hint"
         aria-label="نص الرسالة"
         value={text}
         rows={2}
@@ -77,8 +78,11 @@ export function MessageComposer({ onSend, maxLength, disabled, placeholder = 'ا
         onKeyDown={onKeyDown}
       />
       <Button type="submit" icon={SendHorizontal} loading={sending} disabled={!trimmed || disabled}>
-        إرسال
+        أرسل
       </Button>
+      <span id="composer-hint" className="visually-hidden">
+        Enter للإرسال، وShift مع Enter لسطر جديد.
+      </span>
     </form>
   );
 }

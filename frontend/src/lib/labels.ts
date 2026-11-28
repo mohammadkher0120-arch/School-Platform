@@ -107,3 +107,50 @@ export function optionsOf<K extends string>(labels: Record<K, StatusLabel | stri
     return { value, label: typeof entry === 'string' ? entry : entry.label };
   });
 }
+
+/** The areas of the permission codes, in the order the roles screen lists them. */
+export const PERMISSION_AREAS: ReadonlyArray<{ key: string; label: string }> = [
+  { key: 'courses', label: 'الدورات' },
+  { key: 'groups', label: 'المجموعات' },
+  { key: 'teachers', label: 'المدرّسون' },
+  { key: 'students', label: 'الطلاب' },
+  { key: 'enrollments', label: 'التسجيل' },
+  { key: 'materials', label: 'المحاضرات' },
+  { key: 'homework', label: 'الوظائف' },
+  { key: 'attendance', label: 'الحضور' },
+  { key: 'exams', label: 'الامتحانات' },
+  { key: 'chat', label: 'المحادثات' },
+  { key: 'announcements', label: 'الإعلانات' },
+  { key: 'finance', label: 'المالية' },
+  { key: 'settings', label: 'الإعدادات' },
+  { key: 'users', label: 'المستخدمون' },
+];
+
+/** Arabic names of the permissions (the same wording as the backend's config/institute_rbac.php). */
+export const PERMISSION_LABELS: Record<string, string> = {
+  'courses.view': 'عرض الدورات',
+  'courses.manage': 'إدارة الدورات',
+  'groups.view': 'عرض المجموعات',
+  'groups.manage': 'إدارة كل المجموعات',
+  'teachers.manage': 'إدارة المدرّسين',
+  'students.view': 'عرض الطلاب',
+  'students.manage': 'إدارة الطلاب',
+  'enrollments.manage': 'إدارة التسجيل في المجموعات',
+  'materials.view': 'عرض المحاضرات والمواد',
+  'materials.manage': 'إدارة المحاضرات والمواد',
+  'homework.view': 'عرض الوظائف',
+  'homework.manage': 'إدارة الوظائف وتصحيحها',
+  'homework.submit': 'تسليم الوظائف',
+  'attendance.view': 'عرض الحضور',
+  'attendance.manage': 'تسجيل الحضور وتصحيحه',
+  'exams.view': 'عرض الامتحانات والدرجات',
+  'exams.manage': 'إدارة الامتحانات ورصد الدرجات',
+  'exams.take': 'تقديم الامتحانات الإلكترونية',
+  'chat.use': 'استخدام المحادثات',
+  'chat.moderate': 'الإشراف على كل المحادثات',
+  'finance.manage': 'إدارة الفواتير والدفعات',
+  'finance.view_own': 'عرض الحساب المالي الشخصي',
+  'settings.manage': 'إدارة ملف المعهد',
+  'users.manage': 'إدارة المستخدمين',
+  'announcements.publish': 'نشر الإعلانات',
+};

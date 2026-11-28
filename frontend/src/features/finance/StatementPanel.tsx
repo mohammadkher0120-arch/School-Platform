@@ -9,24 +9,40 @@ import { LEDGER_ENTRY } from '../../lib/labels';
 import { useKeyset } from '../../lib/useKeyset';
 import { Button } from '../../components/ui/Button';
 import { DataTable, type Column } from '../../components/ui/DataTable';
-import { EmptyState, Stat } from '../../components/ui/Display';
+import { EmptyState } from '../../components/ui/Display';
 import page from '../../components/layout/Page.module.css';
+import { MoneyBand } from './MoneyBand';
 import { describeBalance } from './money';
 
 /** «INV-2026-000021» out of the ledger's English description, so the line reads in Arabic. */
 const DOCUMENT_NUMBER = /[A-Z]{2,4}-\d{4}-\d+/;
 
+/** The state of a student's account in one sentence: settled, owing, or in credit. */
+function accountState(balance: string): string {
+  const value = Number(balance);
+  if (value > 0) return 'يُسدَّد المبلغ المستحق لدى إدارة المعهد، وتظهر كل دفعة هنا فور تسجيلها.';
+  if (value < 0) return 'لك رصيد دائن لدى المعهد يُخصم من فواتيرك القادمة.';
+  return 'الحساب مسدّد بالكامل. لا مبالغ مستحقة.';
+}
+
 export function SummaryStats({ summary }: { summary: AccountSummary | null }) {
   const { currency } = useShellData();
-  const money = (value: string | undefined) => (summary && value !== undefined ? <bdi dir="ltr">{formatMoney(value, currency)}</bdi> : null);
+  const money = (value: string) => <bdi dir="ltr">{formatMoney(value, currency)}</bdi>;
+  const balance = summary ? describeBalance(summary.balance) : null;
+  const invoiced = summary ? Number(summary.invoiced) : 0;
+  const settled = summary ? Number(summary.paid) - Number(summary.refunded) : 0;
   return (
-    <div className={page.statGrid}>
-      <Stat label="إجمالي الفواتير" value={money(summary?.invoiced)} />
-      <Stat label="المدفوع" value={money(summary?.paid)} />
-      <Stat label="المسترد" value={money(summary?.refunded)} />
-      <Stat label={summary ? describeBalance(summary.balance).label : 'الرصيد المستحق'} value={money(summary ? describeBalance(summary.balance).amount : undefined)} />
-      <Stat label="رصيد دائن غير موزّع" value={money(summary?.unallocated_credit)} />
-    </div>
+    <MoneyBand
+      lead={{ label: balance?.label ?? 'الرصيد المستحق', value: summary && balance ? money(balance.amount) : undefined }}
+      note={summary ? accountState(summary.balance) : undefined}
+      bar={summary && invoiced > 0 ? { ratio: settled / invoiced, label: `سُدّد ${Math.round(Math.min(1, Math.max(0, settled / invoiced)) * 100)}% من إجمالي الفواتير` } : null}
+      figures={[
+        { key: 'invoiced', label: 'إجمالي الفواتير', value: summary ? money(summary.invoiced) : undefined },
+        { key: 'paid', label: 'المدفوع', value: summary ? money(summary.paid) : undefined },
+        { key: 'refunded', label: 'المسترد', value: summary ? money(summary.refunded) : undefined },
+        { key: 'credit', label: 'رصيد دائن غير موزّع', value: summary ? money(summary.unallocated_credit) : undefined },
+      ]}
+    />
   );
 }
 
