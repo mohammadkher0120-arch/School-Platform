@@ -66,7 +66,7 @@ export function TopBar({ onOpenNavigation, navigationOpen, navigationId }: TopBa
             <>
               {schoolName ? (
                 <p className={styles.school}>
-                  <House size={20} strokeWidth={1.75} aria-hidden="true" />
+                  <InstituteMark logoUrl={profile?.logo_url ?? null} />
                   <span>{schoolName}</span>
                 </p>
               ) : null}
@@ -84,7 +84,7 @@ export function TopBar({ onOpenNavigation, navigationOpen, navigationId }: TopBa
         <div className={styles.subBar}>
           {schoolName ? (
             <p className={styles.school}>
-              <House size={20} strokeWidth={1.75} aria-hidden="true" />
+              <InstituteMark logoUrl={profile?.logo_url ?? null} />
               <span>{schoolName}</span>
             </p>
           ) : null}
@@ -95,6 +95,13 @@ export function TopBar({ onOpenNavigation, navigationOpen, navigationId }: TopBa
 }
 
 /* ------------------------------------------------------------------ */
+
+/** The institute's logo beside its name; the house icon when there is none or the image fails to load. */
+function InstituteMark({ logoUrl }: { logoUrl: string | null }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (!logoUrl || failed === logoUrl) return <House size={20} strokeWidth={1.75} aria-hidden="true" />;
+  return <img src={logoUrl} alt="" className={styles.instituteLogo} onError={() => setFailed(logoUrl)} />;
+}
 
 function ThemeToggle() {
   const { theme, toggle } = useTheme();

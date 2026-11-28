@@ -45,6 +45,15 @@
   white-space: nowrap;
 }
 
+.instituteLogo {
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: var(--radius-logo);
+  object-fit: contain;
+  background: var(--color-recessed);
+}
+
 .school span {
   overflow: hidden;
   text-overflow: ellipsis;
