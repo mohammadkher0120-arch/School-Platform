@@ -1,4 +1,5 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
 import { cx } from '../../lib/cx';
 import styles from './Button.module.css';
@@ -42,6 +43,23 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     </button>
   );
 });
+
+interface ButtonLinkProps {
+  to: string;
+  variant?: Exclude<ButtonVariant, 'danger'>;
+  icon?: LucideIcon;
+  children: ReactNode;
+}
+
+/** Navigation that looks like a button (quick actions): a real link, so it opens in a new tab and reads as a link. */
+export function ButtonLink({ to, variant = 'primary', icon: Icon, children }: ButtonLinkProps) {
+  return (
+    <Link to={to} className={cx(styles.button, styles[variant], styles.link)}>
+      {Icon ? <Icon size={20} strokeWidth={1.75} aria-hidden="true" /> : null}
+      <span className={styles.label}>{children}</span>
+    </Link>
+  );
+}
 
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'style' | 'children'> {
   icon: LucideIcon;

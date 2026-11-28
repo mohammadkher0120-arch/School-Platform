@@ -1,0 +1,122 @@
+.hero {
+  /* Dark colour roles, local to the hero, whatever the page theme. */
+  --color-text: var(--paper);
+  --color-text-secondary: var(--mist);
+  --color-link: var(--slate-300);
+  --color-focus: var(--slate-300);
+  --color-divider: var(--dark-hairline);
+  --color-panel: var(--obsidian);
+  --color-recessed: var(--obsidian-900);
+  --color-primary-bg: var(--paper);
+  --color-primary-fg: var(--obsidian);
+  --color-primary-hover-bg: var(--mist);
+  --color-primary-pressed-bg: var(--slate-300);
+  --color-secondary-bg: transparent;
+  --color-secondary-fg: var(--paper);
+  --color-secondary-border: var(--slate);
+  --color-secondary-hover-bg: var(--obsidian-900);
+  --color-secondary-pressed-bg: var(--obsidian-900);
+  --color-ghost-hover-bg: var(--obsidian-900);
+  --color-skeleton: var(--dark-hairline);
+  --color-status-text: var(--paper);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-10) var(--space-10) var(--space-8);
+  border: var(--hairline) solid var(--dark-hairline);
+  border-radius: var(--radius-panel);
+  background: var(--hero-wash);
+  color: var(--color-text);
+}
+
+/* The facade sits on the inline end (left in RTL) and fades out towards the text. */
+.visual {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: -1;
+  inline-size: min(56%, 620px);
+  -webkit-mask-image: linear-gradient(to right, black 35%, transparent 100%);
+  mask-image: linear-gradient(to right, black 35%, transparent 100%);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  max-inline-size: 640px;
+}
+
+.title {
+  font: var(--text-hero);
+  color: var(--paper);
+}
+
+.lead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  color: var(--mist);
+  font: var(--text-auth-lead);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  font: var(--text-label);
+  color: var(--slate-300);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-block-start: var(--space-2);
+}
+
+.body {
+  min-width: 0;
+}
+
+@media (max-width: 1023px) {
+  .hero {
+    padding: var(--space-8) var(--space-6) var(--space-6);
+  }
+
+  .visual {
+    inline-size: 70%;
+    opacity: 0.6;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero {
+    gap: var(--space-6);
+    padding: var(--space-6) var(--space-5) var(--space-5);
+  }
+
+  .title {
+    font: var(--text-hero-mobile);
+  }
+
+  .visual {
+    inline-size: 100%;
+    opacity: 0.35;
+  }
+
+  .actions > * {
+    flex: 1 1 auto;
+  }
+}
+
+@media print {
+  .hero {
+    display: none;
+  }
+}

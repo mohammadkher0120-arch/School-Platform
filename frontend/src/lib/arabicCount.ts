@@ -26,6 +26,11 @@ export const NOUNS = {
   permission: { one: 'صلاحية واحدة', two: 'صلاحيتان', few: 'صلاحيات', many: 'صلاحية', single: 'صلاحية' },
   submission: { one: 'حل واحد', two: 'حلّان', few: 'حلول', many: 'حلاً', single: 'حل' },
   hour: { one: 'ساعة واحدة', two: 'ساعتان', few: 'ساعات', many: 'ساعة', single: 'ساعة' },
+  session: { one: 'جلسة واحدة', two: 'جلستان', few: 'جلسات', many: 'جلسة', single: 'جلسة' },
+  exam: { one: 'امتحان واحد', two: 'امتحانان', few: 'امتحانات', many: 'امتحاناً', single: 'امتحان' },
+  homework: { one: 'وظيفة واحدة', two: 'وظيفتان', few: 'وظائف', many: 'وظيفة', single: 'وظيفة' },
+  invoice: { one: 'فاتورة واحدة', two: 'فاتورتان', few: 'فواتير', many: 'فاتورة', single: 'فاتورة' },
+  group: { one: 'مجموعة واحدة', two: 'مجموعتان', few: 'مجموعات', many: 'مجموعة', single: 'مجموعة' },
 } satisfies Record<string, CountedNoun>;
 
 /** «3 أسئلة», «سؤال واحد», «11 سؤالاً» — the number in Western digits with the agreeing form of the noun. */

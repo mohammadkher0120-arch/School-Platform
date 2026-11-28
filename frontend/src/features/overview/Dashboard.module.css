@@ -1,0 +1,390 @@
+/* ---------- The bento grid under the hero ---------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.span4 {
+  grid-column: span 4;
+}
+.span5 {
+  grid-column: span 5;
+}
+.span6 {
+  grid-column: span 6;
+}
+.span7 {
+  grid-column: span 7;
+}
+.span8 {
+  grid-column: span 8;
+}
+.span12 {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 1279px) {
+  .span4,
+  .span5,
+  .span6,
+  .span7,
+  .span8 {
+    grid-column: span 6;
+  }
+}
+
+@media (max-width: 1023px) {
+  .grid {
+    gap: var(--space-4);
+  }
+
+  .span4,
+  .span5,
+  .span6,
+  .span7,
+  .span8 {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Tiles ---------- */
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--card-padding);
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+}
+
+.quiet {
+  background: transparent;
+  border-style: dashed;
+}
+
+.tileHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.tileTitle {
+  font: var(--text-section);
+  color: var(--color-text);
+}
+
+.tileLink {
+  font: var(--text-label);
+  color: var(--color-link);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tileLink:hover {
+  text-decoration: underline;
+}
+
+.calm {
+  color: var(--color-text-secondary);
+}
+
+.skeletonRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* ---------- Rows (attention, queues, upcoming) ---------- */
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li + li {
+  border-block-start: var(--hairline) solid var(--color-divider);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 60px;
+  padding: var(--space-2) var(--space-2);
+  margin-inline: calc(var(--space-2) * -1);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background-color var(--duration-hover) var(--ease-standard);
+}
+
+a.row:hover {
+  background: var(--color-row-hover);
+}
+
+a.row:hover .rowChevron {
+  transform: translateX(-3px);
+}
+
+.rowIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--radius-control);
+  background: var(--color-recessed);
+  color: var(--color-link);
+}
+
+.rowIconWarning {
+  box-shadow: inset 0 0 0 var(--hairline) var(--color-warning-marker);
+  color: var(--color-warning-marker);
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rowTitle {
+  display: -webkit-box;
+  font: var(--text-body-strong);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.rowDetail {
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowAside {
+  flex: none;
+  color: var(--color-text-secondary);
+  font: var(--text-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.rowChevron {
+  flex: none;
+  color: var(--color-text-secondary);
+  transition: transform var(--duration-hover) var(--ease-out);
+}
+
+/* ---------- Stat strip ---------- */
+.strip {
+  container-type: inline-size;
+  min-width: 0;
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+  overflow: hidden;
+}
+
+.stripList {
+  /* Hairline grid: the 1px gaps show the divider colour; items grow so a short last row still fills the band. */
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hairline);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--color-divider);
+}
+
+.stripList > li {
+  flex: 1 1 30%;
+  background: var(--color-panel);
+}
+
+/* Room for every figure on one line: one row, equal columns. */
+@container (min-width: 760px) {
+  .stripList > li {
+    flex-basis: 0;
+  }
+}
+
+.stripItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  block-size: 100%;
+  padding: var(--space-5) var(--space-6);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background-color var(--duration-hover) var(--ease-standard);
+}
+
+a.stripItem:hover {
+  background: var(--color-row-hover);
+}
+
+.stripLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font: var(--text-label);
+}
+
+.stripValue {
+  font: var(--text-figure);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: end;
+  align-self: flex-start;
+}
+
+@media (max-width: 767px) {
+  .stripList > li {
+    flex-basis: 40%;
+  }
+
+  .stripItem {
+    padding: var(--space-4);
+  }
+
+  .stripValue {
+    font: var(--text-figure-small);
+  }
+}
+
+/* ---------- Finance ---------- */
+.money {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.moneyLead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.moneyLabel {
+  color: var(--color-text-secondary);
+  font: var(--text-label);
+}
+
+.moneyFigure {
+  font: var(--text-figure);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  position: relative;
+  block-size: 10px;
+  border-radius: 999px;
+  background: var(--color-recessed);
+  overflow: hidden;
+}
+
+.barFill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: 999px;
+  background: var(--color-link);
+  transform-origin: right;
+}
+
+.moneyPairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.moneyPairs div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.moneyPairs dt {
+  color: var(--color-text-secondary);
+  font: var(--text-label);
+}
+
+.moneyPairs dd {
+  margin: 0;
+  font: var(--text-body-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Hero helpers ---------- */
+.todayHeading {
+  margin-block-end: var(--space-4);
+  color: var(--paper);
+  font: var(--text-section);
+}
+
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ---------- Big counts inside a tile (grading queue, open exams) ---------- */
+.counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.count {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--color-recessed);
+  color: var(--color-text);
+  text-decoration: none;
+  transition:
+    background-color var(--duration-hover) var(--ease-standard),
+    transform var(--duration-hover) var(--ease-out);
+}
+
+a.count:hover {
+  transform: translateY(-2px);
+}
+
+.countValue {
+  font: var(--text-figure);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+  align-self: flex-start;
+}
+
+.countLabel {
+  color: var(--color-text-secondary);
+  font: var(--text-label);
+}
+
+.dateChip {
+  flex: none;
+  min-inline-size: 56px;
+  color: var(--color-text-secondary);
+  font: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}

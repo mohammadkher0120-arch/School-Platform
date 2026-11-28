@@ -97,6 +97,8 @@
   --auth-feature-divider: rgb(244 246 247 / 0.24);
   --auth-edge-fade: linear-gradient(270deg, var(--obsidian) 0%, rgb(32 44 50 / 0.55) 35%, rgb(32 44 50 / 0) 100%);
   --auth-mobile-wash: linear-gradient(180deg, rgb(32 44 50 / 0.15) 0%, rgb(32 44 50 / 0.82) 100%);
+  /* Dashboard hero surface (both themes): Obsidian deepening to Obsidian 900, a breath of Slate at the start edge. */
+  --hero-wash: linear-gradient(200deg, var(--slate-700) 0%, var(--obsidian) 42%, var(--obsidian-900) 100%);
 
   /* ---------- Typography (constitution §3) ---------- */
   --font-display: 'Aref Ruqaa', serif;
@@ -104,6 +106,12 @@
 
   --text-page-title: 700 32px/48px var(--font-display);
   --text-page-title-mobile: 700 28px/40px var(--font-display);
+  /* The dashboard hero greeting. */
+  --text-hero: 700 44px/60px var(--font-display);
+  --text-hero-mobile: 700 32px/44px var(--font-display);
+  /* Big figures on dashboards and summaries. */
+  --text-figure: 600 40px/48px var(--font-ui);
+  --text-figure-small: 600 24px/32px var(--font-ui);
   --text-auth-headline: 700 40px/56px var(--font-display);
   --text-auth-headline-mobile: 700 24px/36px var(--font-display);
   /* Auth screens read larger than the dense app (references): labels and lead copy at 16px. */

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useQueryAction } from '../../lib/useQueryAction';
 import { Link, useNavigate } from 'react-router-dom';
 import { CircleAlert, Eye, Pencil, Plus, RotateCw, SearchX, UsersRound } from 'lucide-react';
 import { useAuth } from '../../app/auth';
@@ -34,6 +35,7 @@ export function StudentsPage() {
   const [status, setStatus] = useState<'all' | StudentStatus>('all');
   const [groupId, setGroupId] = useState('all');
   const [editing, setEditing] = useState<{ open: boolean; student: Student | null }>({ open: false, student: null });
+  useQueryAction('1', () => setEditing({ open: true, student: null }), canManage);
 
   const groups = useOptionList((signal) => getAllPages((after, s) => groupsApi.page({}, after, s), signal), true, 'students-groups');
   const groupOptions = useMemo(

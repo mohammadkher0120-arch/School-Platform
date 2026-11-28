@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQueryAction } from '../../lib/useQueryAction';
 import { CircleAlert, Megaphone, Pencil, Pin, Plus, RotateCw, Trash2 } from 'lucide-react';
 import { useAuth } from '../../app/auth';
 import { announcementsApi } from '../../lib/api/announcements';
@@ -21,6 +22,7 @@ export function AnnouncementsPage() {
   const list = useKeyset<Announcement>((afterId, signal) => announcementsApi.page(undefined, afterId, signal), 'announcements');
   const [editing, setEditing] = useState<{ open: boolean; announcement: Announcement | null }>({ open: false, announcement: null });
   const [removing, setRemoving] = useState<Announcement | null>(null);
+  useQueryAction('1', () => setEditing({ open: true, announcement: null }), canPublish);
 
   return (
     <>

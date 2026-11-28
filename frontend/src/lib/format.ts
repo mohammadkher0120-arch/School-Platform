@@ -93,6 +93,32 @@ export function todayIso(now: Date = new Date()): string {
   return `${p.year}-${p.month}-${p.day}`;
 }
 
+/** The minute of the day (0–1439) on the school clock. */
+export function minuteOfDay(now: Date = new Date()): number {
+  const p = parts(now);
+  return Number(p.hour) * 60 + Number(p.minute);
+}
+
+/** `HH:mm` or `HH:mm:ss` → minute of the day. */
+export function clockMinutes(time: string): number {
+  const [hours = '0', minutes = '0'] = time.split(':');
+  return Number(hours) * 60 + Number(minutes);
+}
+
+/** «السبت، 28 تشرين الثاني 2026» for a calendar date (Levantine month names, Western digits). */
+export function formatLongDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  if (!year || !month || !day) return isoDate;
+  return new Intl.DateTimeFormat('ar-JO-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(year, month - 1, day)),
+  );
+}
+
+/** «صباح الخير» before noon on the school clock, «مساء الخير» after. */
+export function greetingFor(now: Date = new Date()): string {
+  return minuteOfDay(now) < 12 * 60 ? 'صباح الخير' : 'مساء الخير';
+}
+
 /**
  * Formats a 2-decimal money string without converting it to a float: "1150.5" → "1,150.50 JOD".
  * Returns the original text when it is not a decimal string.

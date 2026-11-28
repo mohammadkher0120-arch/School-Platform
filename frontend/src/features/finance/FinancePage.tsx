@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useQueryAction } from '../../lib/useQueryAction';
 import { Banknote, CircleAlert, FilePlus2, ReceiptText, RotateCw, Wallet } from 'lucide-react';
 import { useShellData } from '../../app/shell-data';
 import { dashboardApi } from '../../lib/api/dashboard';
@@ -38,6 +39,7 @@ export function FinancePage() {
   const studentFilter = params.get('student_id') ?? 'all';
   const [creating, setCreating] = useState<'invoice' | 'payment' | null>(null);
   const [generation, setGeneration] = useState(0);
+  useQueryAction('invoice', () => setCreating('invoice'));
   const dashboard = useResource((signal) => dashboardApi.get(signal), `finance-figures-${generation}`);
   const students = useOptionList((signal) => getAllPages((after, s) => studentsApi.page({}, after, s), signal), true, 'finance-students');
   const figures = dashboard.data?.perspective === 'institute_admin' ? dashboard.data.metrics.finance : null;

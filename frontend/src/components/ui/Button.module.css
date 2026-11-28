@@ -33,6 +33,14 @@
   width: 100%;
 }
 
+.link {
+  text-decoration: none;
+}
+
+.link:active {
+  transform: scale(0.97);
+}
+
 .label {
   display: inline-block;
 }
