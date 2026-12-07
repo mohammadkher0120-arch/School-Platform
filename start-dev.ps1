@@ -12,11 +12,16 @@
   .\start-dev.ps1               # four windows
   .\start-dev.ps1 -Background   # hidden, logs in backend\storage\logs
   .\start-dev.ps1 -Stop         # stop them all
+  .\start-dev.ps1 -Background -ApiPort 8100 -WebPort 5180   # when 8000 or 5173 belong to another project
 #>
 [CmdletBinding()]
 param(
     [switch]$Background,
-    [switch]$Stop
+    [switch]$Stop,
+    # Other ports for a machine where 8000 or 5173 are taken by another project. The web server is pointed at the API
+    # on its port, and the API's APP_URL follows it, so uploaded logos load from the right address.
+    [int]$ApiPort = 8000,
+    [int]$WebPort = 5173
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,8 +29,13 @@ $root = $PSScriptRoot
 $backend = Join-Path $root 'backend'
 $frontend = Join-Path $root 'frontend'
 $logs = Join-Path $backend 'storage\logs'
-$apiPort = 8000
-$webPort = 5173
+$apiPort = $ApiPort
+$webPort = $WebPort
+$customPorts = ($apiPort -ne 8000) -or ($webPort -ne 5173)
+if ($customPorts) {
+    $env:NASAQ_API_TARGET = "http://127.0.0.1:$apiPort"
+    $env:APP_URL = "http://127.0.0.1:$apiPort"
+}
 $shell = (Get-Process -Id $PID).Path
 
 $artisan = Join-Path $backend 'artisan'
@@ -33,7 +43,7 @@ $services = @(
     @{ Name = 'api';      Dir = $backend;  Exe = 'php';     Args = @($artisan, 'serve', '--host=127.0.0.1', "--port=$apiPort"); Port = $apiPort; Match = "artisan serve*--port=$apiPort" },
     @{ Name = 'queue';    Dir = $backend;  Exe = 'php';     Args = @($artisan, 'queue:work');                                    Port = $null;    Match = 'artisan queue:work' },
     @{ Name = 'schedule'; Dir = $backend;  Exe = 'php';     Args = @($artisan, 'schedule:work');                                 Port = $null;    Match = 'artisan schedule:work' },
-    @{ Name = 'web';      Dir = $frontend; Exe = 'npm.cmd'; Args = @('run', 'dev');                                              Port = $webPort; Match = 'vite.js'; Exclude = '*--port*' }
+    @{ Name = 'web';      Dir = $frontend; Exe = 'npm.cmd'; Args = $(if ($webPort -eq 5173) { @('run', 'dev') } else { @('run', 'dev', '--', '--port', "$webPort") }); Port = $webPort; Match = $(if ($webPort -eq 5173) { 'vite.js' } else { "vite.js*--port $webPort" }); Exclude = $(if ($webPort -eq 5173) { '*--port*' } else { $null }) }
 )
 
 # This project's processes for a service: the command names the service and a path inside this working tree.
