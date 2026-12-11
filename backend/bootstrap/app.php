@@ -30,12 +30,30 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         then: function (): void {
             Route::middleware(['web', AssignRequestContext::class])->prefix('api')->group(__DIR__.'/../routes/api.php');
+
+            // The built frontend (public/spa.html, added by the Docker image) answers every other page address, so a
+            // reload or a direct link to /groups/1 opens the app. No session starts for it; API and file addresses
+            // that match nothing stay 404.
+            Route::fallback(function (Request $request) {
+                $app = public_path('spa.html');
+                abort_if($request->is('api/*', 'storage/*', 'up') || ! is_file($app), 404);
+
+                return response()->file($app, ['Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'no-cache']);
+            });
         },
     )
     ->withCommands([__DIR__.'/../app/Console/Commands'])
     ->withMiddleware(function (Middleware $middleware): void {
         // The platform has no HTML login page. Guests always receive a 401 response.
         $middleware->redirectGuestsTo(fn () => null);
+
+        // Behind a load balancer (Render) the request arrives over HTTP from the proxy; trusting its forwarded headers
+        // makes the app see https, so secure cookies and absolute URLs are right. Set TRUSTED_PROXIES=* only where the
+        // proxy is the sole way in; unset (local development), no forwarded header is trusted.
+        $trusted = env('TRUSTED_PROXIES');
+        if (is_string($trusted) && trim($trusted) !== '') {
+            $middleware->trustProxies(at: trim($trusted) === '*' ? '*' : array_map('trim', explode(',', $trusted)));
+        }
     })
     ->withExceptions(function (Exceptions $exceptions) use ($envelope): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request): bool => $request->is('api/*') || $request->expectsJson());

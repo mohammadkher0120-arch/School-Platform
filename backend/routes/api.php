@@ -214,6 +214,7 @@ Route::middleware(['auth:web', EnsureUserIsActive::class, 'throttle:api', BoundL
 
     // Institute settings and administration
     Route::get('settings/profile', [InstituteProfileController::class, 'show']);
+    Route::get('settings/profile/logo', [InstituteProfileController::class, 'logo']);
     Route::put('settings/profile', [InstituteProfileController::class, 'update'])->can('update', InstituteProfile::class);
     Route::post('settings/profile/logo', [InstituteProfileController::class, 'uploadLogo'])->can('update', InstituteProfile::class);
 

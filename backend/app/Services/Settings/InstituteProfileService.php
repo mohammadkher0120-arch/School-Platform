@@ -9,6 +9,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 final class InstituteProfileService
@@ -72,9 +73,30 @@ final class InstituteProfileService
 
     public function logoUrl(InstituteProfile $profile): ?string
     {
-        return $profile->logo_path === null
-            ? null
-            : Storage::disk((string) config('institute.uploads.public_disk'))->url($profile->logo_path);
+        if ($profile->logo_path === null) {
+            return null;
+        }
+        $name = (string) config('institute.uploads.public_disk');
+
+        // A local public disk is served by the web server from /storage. Any other disk (an object-storage bucket kept
+        // private) is read through the application, so the bucket never needs to be public.
+        return config("filesystems.disks.{$name}.driver") === 'local'
+            ? Storage::disk($name)->url($profile->logo_path)
+            : url('/api/settings/profile/logo').'?v='.substr(hash('sha256', $profile->logo_path), 0, 12);
+    }
+
+    /** Streams the current logo, or null when there is none (or the file is missing). */
+    public function logoResponse(InstituteProfile $profile): ?StreamedResponse
+    {
+        if ($profile->logo_path === null) {
+            return null;
+        }
+        $disk = Storage::disk((string) config('institute.uploads.public_disk'));
+        if (! $disk->exists($profile->logo_path)) {
+            return null;
+        }
+
+        return $disk->response($profile->logo_path, null, ['Cache-Control' => 'private, max-age=86400']);
     }
 
     private function locked(): ?InstituteProfile

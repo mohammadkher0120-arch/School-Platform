@@ -7,7 +7,7 @@ teacher; group and direct chat;
 invoices, payments and an append-only ledger; in-app notifications. Three roles: `institute_admin`, `teacher`,
 `student`.
 
-The API contract for the frontend is in [`docs/api/`](docs/api/00_OVERVIEW_AND_CONVENTIONS.md) (119 routes, checked
+The API contract for the frontend is in [`docs/api/`](docs/api/00_OVERVIEW_AND_CONVENTIONS.md) (120 routes, checked
 against the router by the test suite).
 
 Each institute is its own deployment. Several institutes can share one PostgreSQL server: give each its own database,
@@ -96,6 +96,29 @@ scheduler and the Vite server on localhost:5173, each in its own window (`-Backg
 
 Uploaded materials and homework live under `storage/app/private`, which is never served directly; back it up with the
 database.
+
+### Hosted deployment (Render + Neon + an S3-compatible bucket)
+
+The repository root holds the files for it: `Dockerfile` (API and built frontend in one image, Apache on `$PORT`),
+`docker-entrypoint.sh` (cleans the environment, migrates, caches, starts the queue worker and the scheduler beside
+Apache) and `render.yaml` (the Blueprint). The values to set are listed in `.private/render-env.txt` (git-ignored).
+
+- **Database.** `DB_URL` is the Neon connection string with `sslmode=require`. Use the *direct* connection (the host
+  without `-pooler`): migrations take locks that a transaction pooler does not keep.
+- **Files.** `INSTITUTE_PRIVATE_DISK=s3` and `INSTITUTE_PUBLIC_DISK=s3` put every upload and the logo on the bucket named
+  by `AWS_ENDPOINT`, `AWS_BUCKET`, `AWS_DEFAULT_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (with
+  `AWS_USE_PATH_STYLE_ENDPOINT=true`). The bucket stays private: materials and homework stream through the authorized
+  endpoints, and the logo through `GET /api/settings/profile/logo`. The container's own disk is erased on every
+  deploy and restart, so nothing may be stored there.
+- **Behind the load balancer.** `TRUSTED_PROXIES=*` makes the app see `https`; `SESSION_SECURE_COOKIE=true` keeps the
+  session cookie on https only. `GET /up` answers 200 for the health check.
+- **Frontend.** The image serves the built SPA from the same origin as the API (`public/spa.html`, answered for every
+  page address that is not `/api`), so no CORS or cross-site cookie setting is needed.
+- **First administrator.** With `INSTITUTE_ADMIN_NAME`, `INSTITUTE_ADMIN_EMAIL` and `INSTITUTE_ADMIN_PASSWORD` set,
+  the start creates the administrator once (`institute:provision-admin-from-env`) and never touches it again. Remove
+  `INSTITUTE_ADMIN_PASSWORD` from the environment afterwards. Hosts with a shell use `institute:provision-admin`.
+- **Free tier.** The service sleeps after about 15 minutes without traffic and wakes in under a minute; the queue
+  worker and scheduler stop with it and catch up on the next start (exams also finalize when they are next read).
 
 ### Local development data
 

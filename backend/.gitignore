@@ -46,3 +46,8 @@ pgpass.conf
 *.tmp
 *.swp
 *~
+
+# The built frontend the Docker image puts beside index.php.
+/public/spa.html
+/public/assets
+/public/favicon.png

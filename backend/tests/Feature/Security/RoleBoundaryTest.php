@@ -242,6 +242,7 @@ final class RoleBoundaryTest extends TestCase
             'POST api/notifications/{notification}/read' => ['admin' => 404, 'teacher_in' => 404, 'teacher_out' => 404, 'student_in' => 'ok', 'student_out' => 404],
 
             'GET api/settings/profile' => $everyone,
+            'GET api/settings/profile/logo' => $everyone,
             'PUT api/settings/profile' => $adminOnly,
             'POST api/settings/profile/logo' => $adminOnly,
             'GET api/admin/users' => $adminOnly,

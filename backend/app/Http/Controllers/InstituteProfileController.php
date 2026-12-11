@@ -9,6 +9,7 @@ use App\Http\Requests\Settings\UploadLogoRequest;
 use App\Http\Resources\InstituteProfileResource;
 use App\Services\Settings\InstituteProfileService;
 use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 final class InstituteProfileController extends Controller
 {
@@ -18,6 +19,12 @@ final class InstituteProfileController extends Controller
     public function show(): JsonResponse
     {
         return $this->respond(new InstituteProfileResource($this->profiles->current()));
+    }
+
+    /** The logo image for every signed-in user; 204 when the institute has none. */
+    public function logo(): Response
+    {
+        return $this->profiles->logoResponse($this->profiles->current()) ?? response()->noContent();
     }
 
     public function update(UpdateInstituteProfileRequest $request): JsonResponse

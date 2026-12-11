@@ -95,6 +95,11 @@ Before the administrator saves it, `is_configured` is false and `name` is the ap
 institute's clock (`INSTITUTE_TIMEZONE`, read-only here): show and enter times in it, so every user sees the same time
 as the notification texts.
 
+### `GET /api/settings/profile/logo`
+Signed in. The logo image itself (the file's own content type, cached by the browser for a day), or 204 when the
+institute has no logo. `logo_url` in the profile points here (with a `?v=` version) when the logo lives on a private
+object-storage bucket, and at `/storage/...` when it lives on a local disk.
+
 ### `PUT /api/settings/profile`
 `settings.manage`. Full replacement: `name` (required, ≤200), `phone` (present, nullable, ≤30, digits `+ ( ) -` and
 spaces), `email` (present, nullable, email), `address` (present, nullable, ≤500), `currency_code` (required, three

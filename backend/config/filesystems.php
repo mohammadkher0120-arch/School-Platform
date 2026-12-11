@@ -50,16 +50,23 @@ return [
             'report' => false,
         ],
 
+        // Any S3-compatible store (Cloudflare R2, Backblaze B2, MinIO, AWS S3): set AWS_ENDPOINT and, for most
+        // of them, AWS_USE_PATH_STYLE_ENDPOINT=true. The bucket stays private: files leave only through the
+        // application's authorized endpoints (INSTITUTE_PRIVATE_DISK=s3, INSTITUTE_PUBLIC_DISK=s3).
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
             'secret' => env('AWS_SECRET_ACCESS_KEY'),
-            'region' => env('AWS_DEFAULT_REGION'),
+            'region' => env('AWS_DEFAULT_REGION', 'auto'),
             'bucket' => env('AWS_BUCKET'),
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
-            'throw' => false,
+            'visibility' => 'private',
+            // Newer AWS SDKs add checksum headers that several S3-compatible stores reject; send them only when required.
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
+            'throw' => true,
             'report' => false,
         ],
 

@@ -1,0 +1,6 @@
+# Deployment values and secrets never leave this machine.
+.private/
+.env
+.env.*
+!.env.example
+node_modules/

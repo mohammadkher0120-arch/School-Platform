@@ -2,7 +2,7 @@
 
 The backend of a private institute management system: courses run as groups, each group has one teacher and enrolled
 students, and everything else (lecture materials, homework, attendance, exams, chat, invoices) hangs off a group.
-One deployment serves one institute. This contract covers all **119** `/api` routes and is checked against the router
+One deployment serves one institute. This contract covers all **120** `/api` routes and is checked against the router
 by `tests/Feature/Docs/ApiDocumentationTest.php`.
 
 | File | Routes |
@@ -165,6 +165,7 @@ Domain conflict codes (all 409 unless noted): `email_taken`, `account_protected`
 | PATCH | /api/announcements/{announcement} | announcements.publish, author or administration |
 | DELETE | /api/announcements/{announcement} | announcements.publish, author or administration |
 | GET | /api/settings/profile | signed in |
+| GET | /api/settings/profile/logo | signed in |
 | PUT | /api/settings/profile | settings.manage |
 | POST | /api/settings/profile/logo | settings.manage |
 | GET | /api/admin/users | users.manage |
